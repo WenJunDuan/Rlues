@@ -28,15 +28,15 @@ function sprintsNamed(slugs, text) {
 }
 
 // Archived slugs number in the thousands and include short words (tts, x, boundaries), so prose
-// mentions are not ownership: only a conventional-commit scope `type(slug):` names an archived sprint.
-function archivedNamed(archived, text) {
-  const scopes = new Set([...text.matchAll(/^[a-z]+\(([^)\s]+)\)!?:/gm)].map(m => m[1]));
+// mentions are not ownership: only a conventional-commit scope in a subject names an archived sprint.
+function archivedNamed(archived, subjects) {
+  const scopes = new Set([...subjects.matchAll(/^[a-z]+\(([^)\s]+)\)!?:/gm)].map(m => m[1]));
   return archived.filter(slug => scopes.has(slug) || scopes.has(undated(slug)));
 }
 
-/** Owners named in `text`: hot sprints by any whole-token mention, archived ones by commit scope. */
-function ownersNamed(slugs, text) {
-  return [...sprintsNamed(slugs.hot, text), ...archivedNamed(slugs.archived, text)];
+/** Hot sprint ownership uses whole-token mentions in messages. Archived ownership uses subject scopes. */
+function ownersNamed(slugs, messages, subjects) {
+  return [...sprintsNamed(slugs.hot, messages), ...archivedNamed(slugs.archived, subjects)];
 }
 
 function revList(root, ...args) {
@@ -51,7 +51,9 @@ function archivedSlugs(ctx) {
 }
 
 function commitOwners(ctx, commit, slugs) {
-  const named = ownersNamed(slugs, git(ctx.root, ['log', '-1', '--format=%B', commit]) || '');
+  const message = git(ctx.root, ['log', '-1', '--format=%B', commit]) || '';
+  const subject = git(ctx.root, ['log', '-1', '--format=%s', commit]) || '';
+  const named = ownersNamed(slugs, message, subject);
   if (named.length) return named;
   const files = (git(ctx.root, ['diff-tree', '--no-commit-id', '--name-only', '-r', commit]) || '').split('\n').filter(Boolean);
   const dirs = new Set(files.map(f => (f.match(/^\.ai_state\/sprints\/([^/]+)\//) || [])[1]));
@@ -60,8 +62,11 @@ function commitOwners(ctx, commit, slugs) {
 
 function mergeOwners(ctx, commit, parents, slugs, dispatches) {
   const message = git(ctx.root, ['log', '-1', '--format=%B', commit]) || '';
-  const sideMessages = git(ctx.root, ['log', '--format=%B', ...sideRange(parents)]) || '';
-  const owners = new Set(ownersNamed(slugs, `${message}\n${sideMessages}`));
+  const subject = git(ctx.root, ['log', '-1', '--format=%s', commit]) || '';
+  const range = sideRange(parents);
+  const sideMessages = git(ctx.root, ['log', '--format=%B', ...range]) || '';
+  const sideSubjects = git(ctx.root, ['log', '--format=%s', ...range]) || '';
+  const owners = new Set(ownersNamed(slugs, `${message}\n${sideMessages}`, `${subject}\n${sideSubjects}`));
   const branch = (message.match(/^Merge (?:remote-tracking )?branch '([^']+)'/) || [])[1];
   const mapped = branch && attribution.sprintForWorktree(ctx, '', branch);
   if (mapped) owners.add(mapped);
