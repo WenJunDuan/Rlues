@@ -181,10 +181,7 @@ class ReviewPauseAttribution(unittest.TestCase):
         self.assertNotIn('foreign.js', changes(packet))
         self.assert_exclusions(packet, kept=(merge,), excluded=(foreign,))
 
-
-    def test_prose_mention_of_an_archived_slug_is_not_ownership(self) -> None:
-        # review P2: archived slugs include short words; a writer subject that merely mentions one
-        # must not be excluded as that archived sprint's work, while an explicit scope still is.
+    def add_archive_redirects(self) -> None:
         archive = self.root / '.ai_state' / 'archive'
         archive.mkdir(parents=True, exist_ok=True)
         (archive / 'README.md').write_text(
@@ -195,6 +192,9 @@ class ReviewPauseAttribution(unittest.TestCase):
         )
         git(self.root, 'add', '-A')
         git(self.root, 'commit', '-qm', 'chore: archive table')
+
+    def test_prose_mention_of_an_archived_slug_is_not_ownership(self) -> None:
+        self.add_archive_redirects()
         self.pause()
         side, merge = branch_merge(self.root, 'writer/opaque', 'writer.js', 'fix(web): add route error boundaries')
         scoped = commit(self.root, 'legacy.js', 'fix(legacy-old): old sprint follow-up')
@@ -203,6 +203,23 @@ class ReviewPauseAttribution(unittest.TestCase):
         packet = prepare(self, self.root)
         self.assert_changes(packet, 'writer.js')
         self.assert_exclusions(packet, kept=(side, merge), excluded=(scoped,))
+
+    def test_archived_scope_example_in_a_commit_body_is_not_ownership(self) -> None:
+        self.add_archive_redirects()
+        self.pause()
+        example = '\n\nfix(legacy-old): example commit'
+        plain = self.source_commit('plain.js', 'fix: update util' + example)
+        side, merge = branch_merge(self.root, 'writer/opaque', 'writer.js', 'fix: update writer' + example)
+        git(self.root, 'switch', '-qc', 'other/opaque')
+        other = self.source_commit('other.js', 'fix: update integration')
+        git(self.root, 'switch', '-q', self.main)
+        git(self.root, 'merge', '--no-ff', '-qm', 'Merge integration' + example, 'other/opaque')
+        other_merge = head(self.root)
+        self.resume()
+
+        packet = prepare(self, self.root)
+        self.assert_exclusions(packet, kept=(plain, side, merge, other, other_merge), excluded=())
+        self.assert_changes(packet, 'plain.js', 'writer.js', 'other.js')
 
 
 if __name__ == '__main__':
