@@ -19,7 +19,7 @@
            "does": "主仓 .runtime/evidence/<sprint>.jsonl 有 provable exit 0 记录且 tree_sha = 当前源码树"},
     "H3": {"name": "review", "event": "stop", "stages": ["ship"],
            "paths": ["Bugfix", "Feature", "Refactor", "System"],
-           "does": "review.json verdict PASS 且 tree_sha = 当前源码树"},
+           "does": "review.json 的结论与发现满足 reviewer 合同的放行条件，tree_sha 与 AC 摘要匹配当前"},
     "H4": {"name": "isolation", "event": "pre_tool agent", "stages": [],
            "paths": ["Refactor", "System"],
            "does": "红区或 parallel_writers ≥2：写者子 agent 须 worktree 隔离；豁免 h4_worktree"},

@@ -8,7 +8,7 @@
 |---|---|---|
 | H1 | 写文件前（仓库内、`.ai_state` 外） | 当前 sprint design.md 有 ≥1 条非占位 `- ACn:`（行首锚定，如 `- AC1: 导出 CSV 含表头`） |
 | H2 | ship 时 Stop | 主仓 `.ai_state/.runtime/evidence/<sprint>.jsonl` 有 provable、exit 0、tree_sha 等于当前源码树的记录 |
-| H3 | ship 时 Stop | `sprints/<slug>/review.json` PASS、tree_sha 与 AC 摘要都等于当前 |
+| H3 | ship 时 Stop | `sprints/<slug>/review.json` 的结论与发现满足 reviewer 合同的放行条件，tree_sha 与 AC 摘要匹配当前 |
 | H4 | 派子 agent 前 | 红区（Refactor/System 或 `parallel_writers ≥2`）的写者隔离：CC `isolation: worktree`，或任务里写 `worktree: /abs/path`（已注册的非主 worktree） |
 | H5 | 执行 shell 前 | 危险命令表；推送本项目仓库只在 ship、brainstorm、roadmap 或空闲时放行；直接改门禁账本被拦 |
 
