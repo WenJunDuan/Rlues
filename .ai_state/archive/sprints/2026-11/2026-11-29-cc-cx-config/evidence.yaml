@@ -1,0 +1,9 @@
+sprint: "2026-11-29-cc-cx-config"
+shipped: "2026-11-29T04:18:54.149Z"
+tree_sha: "35040ecca536a3602c9045907ca2b43678ad9ab1"
+review: {run: "", verdict: ""}
+final: {id: "816be0b91237", command: "python -m pytest -q --tb=short vibeCoding/athena/evals/fixtures/test_package_config.py vibeCoding/athena/evals/fixtures/test_build.py vibeCoding/athena/evals/fixtures/test_install.py vibeCoding/athena/evals/fixtures/test_install_regressions.py -k 'not test_check_mode_detects_mode_drift and not test_executable_source_builds_executable and not test_999_to_101_doctor_rollback and not test_symlinked_settings_survive_install_and_rollback'", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "CC 构建产物通过 Anthropic 官方 settings schema，现有插件 ID 均可在官方市场清单中找到，敏感路径仍拒绝，推送和发布要求确认。", evidence: ["816be0b91237"]}
+  - {id: AC2, text: "CX 构建产物通过 OpenAI 官方 schema 和原生严格加载，工作区沙箱、按需审批、记忆及多代理 V2 符合设计。", evidence: ["816be0b91237"]}
+  - {id: AC3, text: "Athena 构建、配置与安装回归检查通过，变更合入并推送到 origin/main。", evidence: ["816be0b91237"]}

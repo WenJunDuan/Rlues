@@ -31,7 +31,7 @@ DELTA = {  # S2 gate core · S3 review CLI · S6 installer (entries ending in "/
     'claude': {'removed': ['.claude/hooks/', '.claude/skills/pace/scripts/review-binding.cjs', '.claude/skills/athena-review/REVIEW.md',
                            '.claude/skills/athena-migrate/', '.claude/skills/athena-setup/scripts/', '.claude/skills/athena-setup/tests/',
                            'RELEASE.md', 'AI-MIGRATION-GUIDE.md'],  # 10.1.5: pointer stubs dropped; docs ship in dist/athena
-               'changed': ['.claude/settings.json', '.claude/agents/reviewer.md', '.claude/skills/athena-review/SKILL.md',
+               'changed': ['.claude/settings.json', '.claude/settings.proxy.json', '.claude/agents/reviewer.md', '.claude/skills/athena-review/SKILL.md',
                            '.claude/skills/athena-setup/SKILL.md'],
                'added': ['.claude/workflows/athena-review.js']},
     'codex': {'removed': ['.codex/hooks/', '.codex/skills/athena-review/REVIEW.md', '.codex/skills/athena-migrate/',

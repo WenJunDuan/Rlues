@@ -3,13 +3,9 @@
 # 仅首装生效：已有 ~/.codex/config.toml 时安装器保留用户文件，只改写 VIBECODING_VERSION。
 # 原生 schema: https://learn.chatgpt.com/docs/config-file/config-reference
 
-project_root_markers = [".git", ".hg", ".sl"]
-project_doc_max_bytes = 65536
-
-model_provider = "openai"
 model = "gpt-6.2-sol"
 web_search = "live"
-suppress_unstable_features_warning = true
+project_doc_max_bytes = 65536
 
 # 官方默认：可写工作区 + 需要时询问。完全放开（never + danger-full-access）官方标注 not recommended，
 # 需要时在个人 ~/.codex/config.toml 或单次 `codex --yolo` 中自行开启。
@@ -22,14 +18,12 @@ network_access = true
 
 [features]
 memories = true
-prevent_idle_sleep = true
+# Stable on current Codex; opt in to the new multi-agent backend.
+multi_agent_v2 = true
 
 [memories]
-generate_memories = true
-use_memories = true
 disable_on_external_context = true
 
-# Codex 0.169.1 的多代理功能已稳定；并发数使用官方 agents 配置。
 [agents]
 max_concurrent_threads_per_session = 9
 

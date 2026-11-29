@@ -1,0 +1,9 @@
+sprint: "2026-11-29-local-codex-config"
+shipped: "2026-11-29T04:12:22.978Z"
+tree_sha: "bc64c06c3d50f5d0209daeba638607404609efe0"
+review: {run: "", verdict: ""}
+final: {id: "b3192e4cbdec", command: "python -m pytest -q -s --rootdir 'C:\\Users\\Mi_Manchi\\AppData\\Local\\Temp\\rlues-codex-config-review-01a11b9c' 'C:\\Users\\Mi_Manchi\\AppData\\Local\\Temp\\rlues-codex-config-review-01a11b9c\\test_local_codex_config.py'", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "本机配置通过官方 JSON schema 和已装客户端严格加载，无未知字段。", evidence: ["b3192e4cbdec"]}
+  - {id: AC2, text: "代理地址、鉴权方式、模型和 high 推理保留，config/read 返回正确选择、审批和沙箱，多代理 V2 启用，稳定默认能由本机特性列表确认。", evidence: ["b3192e4cbdec"]}
+  - {id: AC3, text: "当前插件、市场源、MCP、通知和 Athena hooks 信任不受结构整理影响，athena doctor 无漂移。", evidence: ["b3192e4cbdec"]}

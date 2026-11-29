@@ -48,7 +48,7 @@ class ClaudeSettings(unittest.TestCase):
 
     def test_irreversible_commands_ask(self):
         ask = cc()['permissions']['ask']
-        for rule in ('Bash(git push --force*)', 'Bash(npm publish*)'):
+        for rule in ('Bash(git push *)', 'Bash(git reset --hard *)', 'Bash(npm publish *)'):
             self.assertIn(rule, ask)
 
     def test_no_pinned_or_undocumented_env(self):
@@ -89,7 +89,7 @@ class CodexConfig(unittest.TestCase):
 
     def test_no_deprecated_or_unknown_root_keys(self):
         t = self.text()
-        for key in ('personality', 'windows_wsl_setup_acknowledged'):
+        for key in ('personality', 'provider', 'windows_wsl_setup_acknowledged'):
             self.assertNotRegex(t, rf'(?m)^{key}\s*=')
 
     def test_parses(self):

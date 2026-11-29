@@ -79,3 +79,5 @@
 | sprints/2026-11-18-codex-reference-sync/ | archive/sprints/2026-11/2026-11-18-codex-reference-sync/ |
 | sprints/nov18-tidy-release/ | archive/sprints/2026-11/nov18-tidy-release/ |
 | sprints/nov18-doctor-index/ | archive/sprints/2026-11/nov18-doctor-index/ |
+| sprints/2026-11-29-local-codex-config/ | archive/sprints/2026-11/2026-11-29-local-codex-config/ |
+| sprints/2026-11-29-cc-cx-config/ | archive/sprints/2026-11/2026-11-29-cc-cx-config/ |
