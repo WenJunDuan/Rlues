@@ -5,7 +5,7 @@ paths:
 
 # Coding
 
-严重度（全部 rules 通用）：P0 违反 = REWORK；P1 = CONCERNS；P2 = 建议。一个 finding 违反多条，取最高。
+严重度与审查结论见 reviewer 合同。
 
 ## P0
 - 重复逻辑提取；配置不硬编码。

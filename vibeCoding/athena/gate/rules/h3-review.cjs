@@ -1,5 +1,5 @@
 'use strict';
-// H3 independent review (design §5.3, §6): review.json PASS bound to the current source tree.
+// H3 independent review (design §5.3, §6): a non-blocking review.json bound to the current source tree.
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -19,7 +19,9 @@ function check(ev, ctx, tree, ignore = []) {
   const { file, data, error } = readReview(ctx);
   const rel = path.relative(ctx.mainRoot, file);
   if (error) return { rule: 'H3', reason: `H3 review: ${rel} ${error}; run \`athena review prepare\`, dispatch a reviewer, then \`athena review accept\`` };
-  if (data.verdict !== 'PASS') return { rule: 'H3', reason: `H3 review: verdict is ${data.verdict || 'absent'}; fix the findings and review again` };
+  if (data.verdict !== 'PASS' && data.verdict !== 'CONCERNS') return { rule: 'H3', reason: `H3 review: verdict is ${data.verdict || 'absent'}; fix the findings and review again` };
+  const blocker = (data.findings || []).find(f => f.sev === 'P0' || f.sev === 'P1');
+  if (blocker) return { rule: 'H3', reason: `H3 review: verdict ${data.verdict} has a blocking ${blocker.sev} finding; fix the findings and review again` };
   if (!tree || data.tree_sha !== tree || JSON.stringify(data.ignore || []) !== JSON.stringify(ignore)) {
     return { rule: 'H3', reason: `H3 review: reviewed tree ${String(data.tree_sha).slice(0, 12)} ≠ current tree ${String(tree).slice(0, 12)}; source changed after review — \`athena review prepare\` a new run` };
   }
