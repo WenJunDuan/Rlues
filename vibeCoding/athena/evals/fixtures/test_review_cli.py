@@ -53,6 +53,65 @@ class ReviewFlow(unittest.TestCase):
         self.assertEqual(stored.returncode, 3, stored.stderr)
         ok(self, athena('ship', cwd=root))
 
+    def test_accept_appends_tagged_and_legacy_findings_across_runs(self):
+        root = v2project(tmpdir(self))
+        ready(self, root)
+        state = root / '.ai_state'
+        sprint = state / 'sprints/s-x'
+        ledger = state / 'findings.jsonl'
+
+        ok(self, athena('review', 'prepare', cwd=root))
+        ok(self, accept(root, PASS_OUT, '--family', 'anthropic'))
+        first = json.loads((sprint / 'review.json').read_text())
+        self.assertTrue(ledger.is_file())
+        (sprint / 'external-writer.json').write_text(json.dumps({'family': 'openai'}), encoding='utf-8')
+
+        packet = ok(self, athena('review', 'prepare', cwd=root)).stdout
+        run = re.search(r'^run (\S+)', packet, re.M).group(1)
+        self.assertIn('[tag]', (state / f'.runtime/review/{run}/packet.md').read_text(encoding='utf-8'))
+        output = ('- [P1][contract] src/my file.js:42 — invalid input is accepted\n'
+                  '- [P2] evidence:123 — fixture exercises a different input\nVERDICT: REWORK\n')
+        stored = accept(root, output, '--family', 'anthropic')
+        self.assertEqual(stored.returncode, 3, stored.stderr)
+        second = json.loads((sprint / 'review.json').read_text())
+        self.assertNotEqual(first['run'], second['run'])
+        self.assertEqual(second['findings'][0], {'sev': 'P1', 'loc': 'src/my file.js:42',
+                                                 'text': 'invalid input is accepted', 'tag': 'contract'})
+        self.assertIn(output.splitlines()[0], ok(self, athena('review', 'show', cwd=root)).stdout)
+        rows = [json.loads(line) for line in ledger.read_text(encoding='utf-8').splitlines()]
+        self.assertEqual(rows, [
+            {'sprint': 's-x', 'run': first['run'], 'severity': 'P3', 'file': 'app.js', 'line': 1,
+             'text': 'naming nit', 'verdict': 'PASS', 'at': first['accepted_at']},
+            {'sprint': 's-x', 'run': second['run'], 'severity': 'P1', 'file': 'src/my file.js', 'line': 42,
+             'text': 'invalid input is accepted', 'tag': 'contract', 'writer_family': 'openai',
+             'verdict': 'REWORK', 'at': second['accepted_at']},
+            {'sprint': 's-x', 'run': second['run'], 'severity': 'P2', 'file': 'evidence:123', 'line': None,
+             'text': 'fixture exercises a different input', 'writer_family': 'openai',
+             'verdict': 'REWORK', 'at': second['accepted_at']},
+        ])
+
+    def test_tag_must_be_from_the_reviewer_contract(self):
+        root = v2project(tmpdir(self))
+        ready(self, root)
+        ok(self, athena('review', 'prepare', cwd=root))
+        result = accept(root, '- [P2][made-up] app.js:1 — edge case\nVERDICT: CONCERNS\n')
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn('unknown finding tag', result.stderr)
+        self.assertFalse((root / '.ai_state/findings.jsonl').exists())
+
+    def test_accept_refuses_when_findings_cannot_be_written(self):
+        root = v2project(tmpdir(self))
+        ready(self, root)
+        ok(self, athena('review', 'prepare', cwd=root))
+        state = root / '.ai_state'
+        (state / 'findings.jsonl').mkdir()
+        result = accept(root, PASS_OUT)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn('findings.jsonl', result.stderr)
+        self.assertFalse((state / 'sprints/s-x/review.json').exists())
+        (state / 'findings.jsonl').rmdir()
+        ok(self, accept(root, PASS_OUT))
+
     def test_changes_list_excludes_ai_state_like_the_tree(self):
         # G-003: base tree kept .ai_state (and review_ignore), current tree drops it → every
         # tracked .ai_state file was listed as deleted.
