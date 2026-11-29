@@ -45,6 +45,14 @@ class ReviewFlow(unittest.TestCase):
         self.assertIn('current', ok(self, athena('review', 'show', cwd=root)).stdout)
         ok(self, athena('ship', cwd=root))
 
+    def test_ship_accepts_concerns_with_only_p2_and_p3(self):
+        root = v2project(tmpdir(self))
+        ready(self, root)
+        ok(self, athena('review', 'prepare', cwd=root))
+        stored = accept(root, '- [P2] app.js:1 — edge case\n- [P3] app.js:1 — naming nit\nVERDICT: CONCERNS\n')
+        self.assertEqual(stored.returncode, 3, stored.stderr)
+        ok(self, athena('ship', cwd=root))
+
     def test_changes_list_excludes_ai_state_like_the_tree(self):
         # G-003: base tree kept .ai_state (and review_ignore), current tree drops it → every
         # tracked .ai_state file was listed as deleted.

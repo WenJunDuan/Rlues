@@ -113,8 +113,6 @@ class H2H3Ship(unittest.TestCase):
         self.assertIn('missing', verdict.reason)
         tree = json.loads((root / '.ai_state/.runtime/evidence/2026-09-24-s.jsonl').read_text().splitlines()[-1])['tree_sha']
         review = sprint_dir(root) / 'review.json'
-        review.write_text(json.dumps({'verdict': 'CONCERNS', 'tree_sha': tree}), encoding='utf-8')
-        self.assertIn('CONCERNS', self.stop(root, session='d').reason)
         review.write_text(json.dumps({'verdict': 'PASS', 'tree_sha': tree, 'reviewer': {'family': 'openai'}}), encoding='utf-8')
         for platform in PLATFORMS:
             with self.subTest(platform=platform, step='pass'):
@@ -126,6 +124,31 @@ class H2H3Ship(unittest.TestCase):
         (sprint_dir(root) / 'log.md').write_text('- note\n', encoding='utf-8')
         (root / 'app.js').write_text('module.exports = 1;\n', encoding='utf-8')
         self.assertFalse(self.stop(root, session='g').blocked, '.ai_state edits never invalidate the tree')
+
+    def test_h3_checks_verdict_and_finding_severities(self):
+        root = self.ship_project()
+        set_index(root, stage='ship')
+        self.assertEqual(green(root).returncode, 0)
+        tree = json.loads((root / '.ai_state/.runtime/evidence/2026-09-24-s.jsonl').read_text().splitlines()[-1])['tree_sha']
+        review = sprint_dir(root) / 'review.json'
+        cases = (
+            ('CONCERNS', ['P2', 'P3'], None),
+            ('CONCERNS', ['P1', 'P2'], 'P1'),
+            ('REWORK', ['P2'], 'REWORK'),
+            ('PASS', ['P0'], 'P0'),
+            ('PASS', ['P1'], 'P1'),
+            ('FAIL', [], 'FAIL'),
+        )
+        for index, (verdict, severities, reason) in enumerate(cases):
+            review.write_text(json.dumps({'verdict': verdict, 'tree_sha': tree,
+                                          'findings': [{'sev': sev} for sev in severities]}), encoding='utf-8')
+            for platform in PLATFORMS:
+                with self.subTest(verdict=verdict, severities=severities, platform=platform):
+                    result = self.stop(root, platform, session=f'h3-{index}-{platform}')
+                    self.assertEqual(result.blocked, reason is not None, result.reason)
+                    if reason:
+                        self.assertIn('H3', result.reason)
+                        self.assertIn(reason, result.reason)
 
     def test_block_reasons_carry_reference_and_hard_constraint(self):
         """athena-pd-1 AC3: the rule behind H2 / H3 is visible at the block, with the skill reference to read."""
