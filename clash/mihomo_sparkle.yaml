@@ -1,7 +1,15 @@
 # ==========================================
-# 🚀 Mihomo 配置 · v5.3 · 2026-11-06
+# 🚀 Mihomo 配置 · v5.6 · 2026-11-27
 # ==========================================
 # 更新记录
+# v5.6: 适配 mihomo v1.19.34 新特性 + 深度对齐最新 Surge 配置
+#       - TUN 升级自研 stack: mips（v1.19.32+ 默认栈）+ congestion-controller: bbr3（BBRv3 拥塞控制，免系统防火墙放行烦恼）
+#       - 新增 🇺🇳 AI 节点 专属组（匹配 US-Frontier 与自建 USGQ），并从常规地区组排除，防日常下载挤占干净 AI 节点
+#       - 过滤正则新增排除「弃用/连接/时间」，拦截订阅中的「🇸🇸 SS协议已弃用」等提示节点混入冷门/全部节点
+#       - 启用 PROCESS-NAME-WILDCARD 补齐 Claude Helper / Antigravity / codex 进程及子进程分流（置于直连白名单后，保护本地/中转直连）
+#       - 健康检查统一升级为 HTTPS（https://cp.cloudflare.com/generate_204），真实检测 TLS/Reality/AnyTLS 握手质量
+#       - 补齐 Surge 新增项：Apple 推送授权直连、sub.store / meslcloud.com / Grok 规则、fake-ip-filter 漏项、代理白名单境外 DoH 策略与国内 DoQ 并发
+#       - 新增 BaseSS (sticky-sessions) 粘性会话锚点说明；Airport provider 显式 proxy: DIRECT + override.udp: true
 # v5.5: 修 baidu 打不开（厂商 DNS 单点无兜底）；国内 DoH 扩到 4 个 IP；dns-mode 恢复留空（native 改 Linux 宿主机 DNS）
 # v5.4: 新增韩国策略（select + 自动/散列/轮询），并入节点选择/故障转移/AI/社交/测速，冷门节点排除韩国
 # v5.3: 对齐 Surge + Fries 通用模块；适配 mihomo v1.19.33
@@ -20,7 +28,7 @@
 # v4.8: Speedtest 优先于 QUIC 阻断并补充测速域名
 # v4.7: 适配 mihomo v1.19.27; 收紧控制器; 优化 geodata/DNS
 #
-# 内核要求: mihomo ≥ v1.19.31（ts 出站方案 B）；其余 v1.19.2x 可用
+# 内核要求: mihomo ≥ v1.19.32（tun.stack: mips + congestion-controller: bbr3），推荐 v1.19.34+
 #
 # 平台说明
 # Linux 可本地启用 auto-redirect/gso; Windows 使用客户端覆盖接口名
@@ -38,9 +46,9 @@
 #    1️⃣ DIRECT vs 🏠 国内流量
 #         DIRECT      = 基础设施 / 确定性直连 (不可被误切)
 #         🏠 国内流量 = 仅 GEOIP,CN 兜底 (保留手动切换)
-#    2️⃣ 🌐 DNS: respect-rules + direct-nameserver, 全 IP 形式 DoH, 无 fallback
+#    2️⃣ 🌐 DNS: respect-rules + direct-nameserver, 全 IP 形式 DoH/DoQ, 无 fallback
 #         与 Surge 分工差异：fake-ip 下代理流量远端解析，本地 nameserver 只服务规则匹配，
-#         故默认走境外 DoH（经节点）防污染；直连出站由 direct-nameserver（国内 DoH）解析
+#         故默认走境外 DoH（经节点）防污染；直连出站由 direct-nameserver（国内 DoH/DoQ）解析
 #    3️⃣ 📏 规则: 域名类在前且带 no-resolve；需要解析的 IP 类集中在末尾（同 Surge）
 #    4️⃣ 🎛️ 策略组: 节点选择(select) → 故障转移(fallback) → 地区策略(select) → 地区自动(url-test)
 # ==========================================
@@ -51,7 +59,7 @@ BaseFB:
     type: fallback,
     interval: 300,
     lazy: true,
-    url: "http://www.gstatic.com/generate_204",
+    url: "https://cp.cloudflare.com/generate_204",
     timeout: 5000,
     expected-status: 204,
   }
@@ -60,8 +68,18 @@ BaseCH:
     type: load-balance,
     interval: 300,
     lazy: true,
-    url: "http://www.gstatic.com/generate_204",
+    url: "https://cp.cloudflare.com/generate_204",
     strategy: consistent-hashing,
+    timeout: 5000,
+    expected-status: 204,
+  }
+BaseSS:
+  &BaseSS {
+    type: load-balance,
+    interval: 300,
+    lazy: true,
+    url: "https://cp.cloudflare.com/generate_204",
+    strategy: sticky-sessions,
     timeout: 5000,
     expected-status: 204,
   }
@@ -70,7 +88,7 @@ BaseCR:
     type: load-balance,
     interval: 300,
     lazy: true,
-    url: "http://www.gstatic.com/generate_204",
+    url: "https://cp.cloudflare.com/generate_204",
     strategy: round-robin,
     timeout: 5000,
     expected-status: 204,
@@ -81,27 +99,28 @@ BaseUT:
     interval: 300,
     tolerance: 50,
     lazy: true,
-    url: "http://www.gstatic.com/generate_204",
+    url: "https://cp.cloudflare.com/generate_204",
     timeout: 5000,
     expected-status: 204,
   }
 
-# 节点筛选正则（regexp2；英文缩写加词边界，避免 US 命中 Australia/Russia/Business）
-FilterHK: &FilterHK "(?i)^(?=.*(港|🇭🇰|Hong ?Kong|(?<![A-Za-z])(HK|HKG)(?![A-Za-z])))(?!.*(游戏|GAME|5x|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
-FilterSG: &FilterSG "(?i)^(?=.*(新加坡|坡|狮城|🇸🇬|Singapore|(?<![A-Za-z])(SG|SGP|SIN|XSP)(?![A-Za-z])))(?!.*(游戏|GAME|5x|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
-FilterJP: &FilterJP "(?i)^(?=.*(日本|东京|大阪|🇯🇵|Japan|Tokyo|Osaka|(?<![A-Za-z])(JP|JPN|NRT|HND|KIX|CTS|FUK)(?![A-Za-z])))(?!.*(游戏|GAME|5x|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
-FilterUS: &FilterUS "(?i)^(?=.*(美|🇺🇸|United States|America|洛杉矶|圣何塞|西雅图|硅谷|纽约|芝加哥|达拉斯|(?<![A-Za-z])(US|USA|SJC|JFK|LAX|ORD|ATL|DFW|SFO|MIA|SEA|IAD)(?![A-Za-z])))(?!.*(游戏|GAME|5x|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
-FilterTW: &FilterTW "(?i)^(?=.*(台|臺|🇹🇼|Taiwan|Taipei|Taichung|Tainan|Kaohsiung|Hsinchu|Taoyuan|新竹|桃园|桃園|彰化|高雄|(?<![A-Za-z])(TW|TWN|TPE|TSA|KHH|RMQ|TNN)(?![A-Za-z])))(?!.*(游戏|GAME|5x|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
-FilterKR: &FilterKR "(?i)^(?=.*(韩国|韓國|韓国|南韩|南韓|首尔|首爾|春川|🇰🇷|South ?Korea|Korea|Seoul|(?<![A-Za-z])(KR|KOR|ICN|SEL)(?![A-Za-z])))(?!.*(游戏|GAME|5x|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
-FilterEU: &FilterEU "(?i)^(?=.*(英国|英國|法国|德国|荷兰|意大利|西班牙|瑞士|瑞典|芬兰|丹麦|挪威|波兰|爱尔兰|奥地利|比利时|葡萄牙|伦敦|巴黎|法兰克福|阿姆斯特丹|🇬🇧|🇫🇷|🇩🇪|🇳🇱|🇮🇹|🇪🇸|🇨🇭|🇸🇪|🇫🇮|🇩🇰|🇳🇴|🇵🇱|🇮🇪|🇦🇹|🇧🇪|🇪🇺|United Kingdom|France|Germany|Netherlands|London|Paris|Frankfurt|Amsterdam|(?<![A-Za-z])(UK|GB|FR|DE|NL|CDG|FRA|AMS|LHR|MUC)(?![A-Za-z])))(?!.*(游戏|GAME|5x|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
-FilterOT: &FilterOT "(?i)^(?!.*(DIRECT|直连|韩国|韓國|韓国|南韩|南韓|首尔|首爾|春川|🇰🇷|South ?Korea|Korea|Seoul|(?<![A-Za-z])(KR|KOR|ICN|SEL)(?![A-Za-z])|港|🇭🇰|Hong ?Kong|(?<![A-Za-z])(HK|HKG)(?![A-Za-z])|新加坡|坡|狮城|🇸🇬|Singapore|(?<![A-Za-z])(SG|SGP|SIN|XSP)(?![A-Za-z])|日本|东京|大阪|🇯🇵|Japan|Tokyo|Osaka|(?<![A-Za-z])(JP|JPN|NRT|HND|KIX|CTS|FUK)(?![A-Za-z])|美|🇺🇸|United States|America|洛杉矶|圣何塞|西雅图|硅谷|纽约|芝加哥|达拉斯|(?<![A-Za-z])(US|USA|SJC|JFK|LAX|ORD|ATL|DFW|SFO|MIA|SEA|IAD)(?![A-Za-z])|台|臺|🇹🇼|Taiwan|Taipei|Taichung|Tainan|Kaohsiung|Hsinchu|Taoyuan|新竹|桃园|桃園|彰化|高雄|(?<![A-Za-z])(TW|TWN|TPE|TSA|KHH|RMQ|TNN)(?![A-Za-z])|英国|英國|法国|德国|荷兰|意大利|西班牙|瑞士|瑞典|芬兰|丹麦|挪威|波兰|爱尔兰|奥地利|比利时|葡萄牙|伦敦|巴黎|法兰克福|阿姆斯特丹|🇬🇧|🇫🇷|🇩🇪|🇳🇱|🇮🇹|🇪🇸|🇨🇭|🇸🇪|🇫🇮|🇩🇰|🇳🇴|🇵🇱|🇮🇪|🇦🇹|🇧🇪|🇪🇺|United Kingdom|France|Germany|Netherlands|London|Paris|Frankfurt|Amsterdam|(?<![A-Za-z])(UK|GB|FR|DE|NL|CDG|FRA|AMS|LHR|MUC)(?![A-Za-z])))(?!.*(游戏|GAME|5x|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
-FilterAL: &FilterAL "(?i)^(?!.*(DIRECT|直连|群|邀请|返利|循环|官网|客服|网站|过期|到期|剩余|流量|套餐|(?<![A-Za-z])(USE|USED|TOTAL|EXPIRE)(?![A-Za-z]))).*$"
+# 节点筛选正则（regexp2；英文缩写加词边界，且常规组排除 US-Frontier/USGQ AI 专属节点与弃用/流量提示节点）
+FilterAI: &FilterAI "(?i)^(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*(US-Frontier|USGQ).*$"
+FilterHK: &FilterHK "(?i)^(?!.*(US-Frontier|USGQ))(?=.*(港|🇭🇰|Hong ?Kong|(?<![A-Za-z])(HK|HKG)(?![A-Za-z])))(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
+FilterSG: &FilterSG "(?i)^(?!.*(US-Frontier|USGQ))(?=.*(新加坡|坡|狮城|🇸🇬|Singapore|(?<![A-Za-z])(SG|SGP|SIN|XSP)(?![A-Za-z])))(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
+FilterJP: &FilterJP "(?i)^(?!.*(US-Frontier|USGQ))(?=.*(日本|东京|大阪|🇯🇵|Japan|Tokyo|Osaka|(?<![A-Za-z])(JP|JPN|NRT|HND|KIX|CTS|FUK)(?![A-Za-z])))(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
+FilterUS: &FilterUS "(?i)^(?!.*(US-Frontier|USGQ))(?=.*(美|🇺🇸|United States|America|洛杉矶|圣何塞|西雅图|硅谷|纽约|芝加哥|达拉斯|(?<![A-Za-z])(US|USA|SJC|JFK|LAX|ORD|ATL|DFW|SFO|MIA|SEA|IAD)(?![A-Za-z])))(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
+FilterTW: &FilterTW "(?i)^(?!.*(US-Frontier|USGQ))(?=.*(台|臺|🇹🇼|Taiwan|Taipei|Taichung|Tainan|Kaohsiung|Hsinchu|Taoyuan|台北|台中|台南|新竹|桃园|桃園|彰化|高雄|(?<![A-Za-z])(TW|TWN|TPE|TSA|KHH|RMQ|TNN)(?![A-Za-z])))(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
+FilterKR: &FilterKR "(?i)^(?!.*(US-Frontier|USGQ))(?=.*(韩国|韓國|韓国|南韩|南韓|首尔|首爾|春川|🇰🇷|South[ -]?Korea|Korea|Seoul|(?<![A-Za-z])(KR|KOR|ICN|SEL)(?![A-Za-z])))(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
+FilterEU: &FilterEU "(?i)^(?!.*(US-Frontier|USGQ))(?=.*(英国|英國|法国|德国|荷兰|意大利|西班牙|瑞士|瑞典|芬兰|丹麦|挪威|波兰|爱尔兰|奥地利|比利时|葡萄牙|伦敦|巴黎|法兰克福|阿姆斯特丹|🇬🇧|🇫🇷|🇩🇪|🇳🇱|🇮🇹|🇪🇸|🇨🇭|🇸🇪|🇫🇮|🇩🇰|🇳🇴|🇵🇱|🇮🇪|🇦🇹|🇧🇪|🇪🇺|United Kingdom|France|Germany|Netherlands|London|Paris|Frankfurt|Amsterdam|(?<![A-Za-z])(UK|GB|FR|DE|NL|CDG|FRA|AMS|LHR|MUC)(?![A-Za-z])))(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
+FilterOT: &FilterOT "(?i)^(?!.*(US-Frontier|USGQ))(?!.*(DIRECT|直连|韩国|韓國|韓国|南韩|南韓|首尔|首爾|春川|🇰🇷|South[ -]?Korea|Korea|Seoul|(?<![A-Za-z])(KR|KOR|ICN|SEL)(?![A-Za-z])|港|🇭🇰|Hong ?Kong|(?<![A-Za-z])(HK|HKG)(?![A-Za-z])|新加坡|坡|狮城|🇸🇬|Singapore|(?<![A-Za-z])(SG|SGP|SIN|XSP)(?![A-Za-z])|日本|东京|大阪|🇯🇵|Japan|Tokyo|Osaka|(?<![A-Za-z])(JP|JPN|NRT|HND|KIX|CTS|FUK)(?![A-Za-z])|美|🇺🇸|United States|America|洛杉矶|圣何塞|西雅图|硅谷|纽约|芝加哥|达拉斯|(?<![A-Za-z])(US|USA|SJC|JFK|LAX|ORD|ATL|DFW|SFO|MIA|SEA|IAD)(?![A-Za-z])|台|臺|🇹🇼|Taiwan|Taipei|Taichung|Tainan|Kaohsiung|Hsinchu|Taoyuan|台北|台中|台南|新竹|桃园|桃園|彰化|高雄|(?<![A-Za-z])(TW|TWN|TPE|TSA|KHH|RMQ|TNN)(?![A-Za-z])|英国|英國|法国|德国|荷兰|意大利|西班牙|瑞士|瑞典|芬兰|丹麦|挪威|波兰|爱尔兰|奥地利|比利时|葡萄牙|伦敦|巴黎|法兰克福|阿姆斯特丹|🇬🇧|🇫🇷|🇩🇪|🇳🇱|🇮🇹|🇪🇸|🇨🇭|🇸🇪|🇫🇮|🇩🇰|🇳🇴|🇵🇱|🇮🇪|🇦🇹|🇧🇪|🇪🇺|United Kingdom|France|Germany|Netherlands|London|Paris|Frankfurt|Amsterdam|(?<![A-Za-z])(UK|GB|FR|DE|NL|CDG|FRA|AMS|LHR|MUC)(?![A-Za-z])))(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
+FilterAL: &FilterAL "(?i)^(?!.*(DIRECT|直连|群|邀请|返利|循环|官网|客服|网站|过期|到期|剩余|流量|套餐|弃用|连接|时间|(?<![A-Za-z])(USE|USED|TOTAL|EXPIRE)(?![A-Za-z]))).*$"
 
 # 策略组代理列表模板
 SelectFB:
   &SelectFB {
     type: select,
-    url: "http://www.gstatic.com/generate_204",
+    url: "https://cp.cloudflare.com/generate_204",
     proxies:
       [
         故障转移,
@@ -120,7 +139,7 @@ SelectFB:
 SelectPY:
   &SelectPY {
     type: select,
-    url: "http://www.gstatic.com/generate_204",
+    url: "https://cp.cloudflare.com/generate_204",
     proxies:
       [
         🎯 节点选择,
@@ -132,6 +151,7 @@ SelectPY:
         台湾策略,
         韩国策略,
         欧盟策略,
+        🇺🇳 AI 节点,
         冷门节点,
         全部节点,
         DIRECT,
@@ -140,28 +160,41 @@ SelectPY:
 SelectDC:
   &SelectDC {
     type: select,
-    url: "http://www.gstatic.com/generate_204",
+    url: "https://cp.cloudflare.com/generate_204",
     proxies:
-      [DIRECT, 🎯 节点选择, 故障转移, 香港策略, 狮城策略, 日本策略, 美国策略],
+      [
+        DIRECT,
+        🎯 节点选择,
+        故障转移,
+        香港策略,
+        狮城策略,
+        日本策略,
+        美国策略,
+        🇺🇳 AI 节点,
+      ],
   }
-SelectSG:
-  &SelectSG {
+SelectAI:
+  &SelectAI {
     type: select,
-    url: "http://www.gstatic.com/generate_204",
-    proxies: [狮城策略, 日本策略, 美国策略, 韩国策略, 欧盟策略],
+    url: "https://cp.cloudflare.com/generate_204",
+    proxies:
+      [美国策略, 日本策略, 狮城策略, 韩国策略, 欧盟策略, 🇺🇳 AI 节点, DIRECT],
   }
 SelectSM:
   &SelectSM {
     type: select,
-    url: "http://www.gstatic.com/generate_204",
+    url: "https://cp.cloudflare.com/generate_204",
     proxies:
       [
-        🎯 节点选择,
         美国策略,
         日本策略,
+        香港策略,
+        台湾策略,
         狮城策略,
         韩国策略,
         欧盟策略,
+        🇺🇳 AI 节点,
+        🎯 节点选择,
         冷门节点,
         全部节点,
         DIRECT,
@@ -264,7 +297,7 @@ geox-url:
   asn: "https://cdn.jsdelivr.net/gh/xishang0128/geoip@release/GeoLite2-ASN.mmdb" # claude.list 含 IP-ASN，需要此库
 
 # 👃 ============================= 域名嗅探 =============================
-# v1.19.30+ 已内置 H2C / QUICv2 嗅探，无需额外配置
+# v1.19.30+ 已内置 H2C / QUICv2 嗅探与跨 TLS Record ClientHello 重组
 sniffer:
   enable: true
   force-dns-mapping: true
@@ -295,16 +328,19 @@ sniffer:
     - "+.tailscale.com"
     - "+.tailscale.io"
 
-# 🧱 ============================= TUN 配置 (Tailscale 共存) =============================
+# 🧱 ============================= TUN 配置 (mips + BBRv3 + Tailscale 共存) =============================
 tun:
   enable: true
-  stack: mixed
+  # v1.19.32+ 默认推荐自研 mips 用户态协议栈：支持 RX 校验和卸载与零拷贝惰性读，且免除 mixed/system 的系统防火墙拦截问题
+  stack: mips
+  # v1.19.32+ 新增 congestion-controller（仅 mips 栈生效）：启用 BBRv3 拥塞控制提升高延迟/弱网吞吐
+  congestion-controller: bbr3
   auto-route: true
   auto-detect-interface: true
   strict-route: false
   # v1.19.33 新增 dns-mode。留空 = 旧行为：Linux/Windows 开 auto-route 时默认 hijack，macOS 默认 disabled
   # 不写死：native 在 Linux 会改宿主机系统 DNS（旁路由/服务器上副作用大）
-  # 仅 macOS 需要：在客户端覆写里加 dns-mode: native，或开客户端自带的「接管系统 DNS」
+  # 仅 macOS 裸跑内核时需要：在客户端覆写里加 dns-mode: native，或开客户端自带的「接管系统 DNS」
   # dns-mode: native
   dns-hijack:
     - any:53
@@ -333,13 +369,14 @@ dns:
   ipv6: false
   enhanced-mode: fake-ip
   fake-ip-range: 198.18.0.1/16
+  fake-ip-filter-mode: blacklist
   respect-rules: true # ≈ encrypted-dns-follow-outbound-mode = true
-  prefer-h3: false # 与 respect-rules 同时开官方不推荐
+  prefer-h3: false # 与 respect-rules 同时开官方不推荐；单条 DoQ/H3 在服务器地址上显式声明即可
   use-hosts: true
   use-system-hosts: true
   cache-algorithm: arc
 
-  # ≈ Surge always-real-ip（主配置 + Fries General 模块合并），列表见 rule-providers.fakeip_filter
+  # ≈ Surge always-real-ip（主配置 + Fries General 模块完整对齐），列表见 rule-providers.fakeip_filter
   fake-ip-filter:
     - "rule-set:fakeip_filter"
     - "geosite:private"
@@ -350,21 +387,22 @@ dns:
     - 223.6.6.6
     - 119.29.29.29
 
-  # 解析代理节点域名：国内 DoH 直连，不依赖节点（原 1.1.1.1 直连在国内不稳定，已去掉）
+  # 解析代理节点域名：国内 DoQ + DoH 直连并发，不依赖节点
   proxy-server-nameserver:
+    - quic://223.5.5.5
     - https://223.5.5.5/dns-query
     - https://223.6.6.6/dns-query
     - https://1.12.12.12/dns-query
     - https://120.53.53.53/dns-query
 
   # 默认：境外 DoH 走节点（只服务规则匹配 / 末尾 IP 规则解析；代理流量本身远端解析）
-  # 原 AdGuard DNS 默认过滤广告域名，会让未被规则拦截的域名莫名解析失败 → 换 Google
   nameserver:
     - "https://1.1.1.1/dns-query#🎯 节点选择"
     - "https://8.8.8.8/dns-query#🎯 节点选择"
 
-  # 直连出站解析 ≈ Surge encrypted-dns-server（国内 DoH）
+  # 直连出站解析 ≈ Surge encrypted-dns-server（国内 DoQ + DoH 并发）
   direct-nameserver:
+    - quic://223.5.5.5
     - https://223.5.5.5/dns-query
     - https://223.6.6.6/dns-query
     - https://1.12.12.12/dns-query
@@ -373,7 +411,7 @@ dns:
 
   # 有序，自上而下首个命中生效
   nameserver-policy:
-    # Tailscale MagicDNS（保持）
+    # Tailscale MagicDNS
     "+.ts.net":
       - 100.100.100.100
     "tailscale.com,+.tailscale.com":
@@ -382,7 +420,7 @@ dns:
     "+.tailscale.io":
       - system
 
-    # 路由器管理页 ≈ Fries DNS 模块 server:syslib（取常用子集）
+    # 路由器管理页 ≈ Fries DNS 模块 server:syslib
     "+.home.arpa,miwifi.com,www.miwifi.com,router.asus.com,routerlogin.net,router.synology.com,tplogin.cn,tplinkwifi.net,melogin.cn,falogin.cn,tendawifi.com,mediarouter.home":
       - system
 
@@ -403,23 +441,29 @@ dns:
       - https://223.5.5.5/dns-query
       - https://1.12.12.12/dns-query
 
+    # 代理白名单个人常用域名：显式境外 DoH（对齐 Surge [Host]）
+    "+.openrouter.ai,+.meslcloud.com,+.makerworld.com,+.pages.dev,+.vercel.app,+.indevs.in,+.cnqq.de,+.linux.do,+.ldstatic.com,+.openlist.team,+.ecosia.org":
+      - "https://1.1.1.1/dns-query#🎯 节点选择"
+      - "https://8.8.8.8/dns-query#🎯 节点选择"
+
     # 国内 / 私有：国内加密 DNS（直连）
     "geosite:cn,private":
+      - quic://223.5.5.5
       - https://223.5.5.5/dns-query
       - https://223.6.6.6/dns-query
       - https://1.12.12.12/dns-query
       - https://120.53.53.53/dns-query
 
-    # 常见国际站：显式走境外（与默认一致，保留以防默认被改）
+    # 常见国际站：显式走境外
     "geosite:google,youtube,telegram,twitter":
       - "https://1.1.1.1/dns-query#🎯 节点选择"
       - "https://8.8.8.8/dns-query#🎯 节点选择"
 
 # 🔗 ============================= 出站 =============================
-# 方案 B（v1.19.31+ 内置 Tailscale 出站，≈ Surge 的 ts-home）：
+# 方案 B（v1.19.31+ 内置 Tailscale / ZeroTier / EasyTier 出站，≈ Surge 的 ts-home）：
 #   不装 Tailscale 客户端也能访问 tailnet；适合 iOS/Android（不能同时跑两个 VPN）
 #   启用后：取消下方注释 → 规则段 100.64.0.0/10 / ts.net 改指向 ts-home → nameserver-policy "+.ts.net" 改为 ts://ts-home
-#   注意：会作为独立设备登录 tailnet（hostname 勿与 Surge 的 surge-mac/surge-ios 重名）；与系统 Tailscale 客户端二选一
+#   注意：会作为独立设备登录 tailnet（hostname 勿与 Surge 的 surge-akari-mac/ios 重名）；与系统 Tailscale 客户端二选一
 # proxies:
 #   - name: ts-home
 #     type: tailscale
@@ -436,15 +480,17 @@ proxy-providers:
     url: "http://192.168.31.2:3331/Hglld6HeaFxUIGg4DOjcpXrjBHk76W2iGMfh5aTK/download/collection/multAirport?target=ClashMeta"
     path: ./proxy_providers/airport.yaml
     interval: 3600
+    proxy: DIRECT
     health-check:
       enable: true
-      url: "http://www.gstatic.com/generate_204"
+      url: "https://cp.cloudflare.com/generate_204"
       interval: 300
       timeout: 5000
       lazy: true
       expected-status: 204
     override:
-      additional-prefix: "AirPort"
+      udp: true
+      additional-prefix: "AirPort "
 
 # 🎛️ ============================= 策略组配置 =============================
 proxy-groups:
@@ -487,13 +533,13 @@ proxy-groups:
     }
   - {
       name: 🤖 人工智能,
-      <<: *SelectSG,
+      <<: *SelectAI,
       icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Bot.png",
     }
   - {
       name: 📱 社交媒体,
       <<: *SelectSM,
-      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Discord.png",
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Twitter.png",
     }
   - {
       name: ✈️ 电报消息,
@@ -539,7 +585,7 @@ proxy-groups:
   - {
       name: speedtest,
       type: select,
-      url: "http://www.gstatic.com/generate_204",
+      url: "https://cp.cloudflare.com/generate_204",
       proxies:
         [
           DIRECT,
@@ -555,12 +601,23 @@ proxy-groups:
       icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Speedtest.png",
     }
 
+  # AI 专属节点组（对齐 Surge 🇺🇳 AI 节点：自动捕获 US-Frontier / USGQ 干净节点）
+  - {
+      name: 🇺🇳 AI 节点,
+      type: select,
+      url: "https://cp.cloudflare.com/generate_204",
+      include-all: true,
+      filter: *FilterAI,
+      empty-fallback: DIRECT,
+      icon: "https://raw.githubusercontent.com/Orz-3/mini/master/Color/UN.png",
+    }
+
   # 地区策略组
   - {
       name: 香港策略,
       type: select,
-      url: "http://www.gstatic.com/generate_204",
-      proxies: [香港自动, 香港均衡-散列, 香港均衡-轮询],
+      url: "https://cp.cloudflare.com/generate_204",
+      proxies: [香港自动, 香港均衡-散列, 香港均衡-粘性, 香港均衡-轮询],
       include-all: true,
       filter: *FilterHK,
       icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Hong_Kong.png",
@@ -568,8 +625,8 @@ proxy-groups:
   - {
       name: 台湾策略,
       type: select,
-      url: "http://www.gstatic.com/generate_204",
-      proxies: [台湾自动, 台湾均衡-散列, 台湾均衡-轮询],
+      url: "https://cp.cloudflare.com/generate_204",
+      proxies: [台湾自动, 台湾均衡-散列, 台湾均衡-粘性, 台湾均衡-轮询],
       include-all: true,
       filter: *FilterTW,
       icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Taiwan.png",
@@ -577,8 +634,8 @@ proxy-groups:
   - {
       name: 狮城策略,
       type: select,
-      url: "http://www.gstatic.com/generate_204",
-      proxies: [狮城自动, 狮城均衡-散列, 狮城均衡-轮询],
+      url: "https://cp.cloudflare.com/generate_204",
+      proxies: [狮城自动, 狮城均衡-散列, 狮城均衡-粘性, 狮城均衡-轮询],
       include-all: true,
       filter: *FilterSG,
       icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Singapore.png",
@@ -586,8 +643,8 @@ proxy-groups:
   - {
       name: 日本策略,
       type: select,
-      url: "http://www.gstatic.com/generate_204",
-      proxies: [日本自动, 日本均衡-散列, 日本均衡-轮询],
+      url: "https://cp.cloudflare.com/generate_204",
+      proxies: [日本自动, 日本均衡-散列, 日本均衡-粘性, 日本均衡-轮询],
       include-all: true,
       filter: *FilterJP,
       icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Japan.png",
@@ -595,8 +652,8 @@ proxy-groups:
   - {
       name: 美国策略,
       type: select,
-      url: "http://www.gstatic.com/generate_204",
-      proxies: [美国自动, 美国均衡-散列, 美国均衡-轮询],
+      url: "https://cp.cloudflare.com/generate_204",
+      proxies: [美国自动, 美国均衡-散列, 美国均衡-粘性, 美国均衡-轮询],
       include-all: true,
       filter: *FilterUS,
       icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/United_States.png",
@@ -604,8 +661,8 @@ proxy-groups:
   - {
       name: 韩国策略,
       type: select,
-      url: "http://www.gstatic.com/generate_204",
-      proxies: [韩国自动, 韩国均衡-散列, 韩国均衡-轮询],
+      url: "https://cp.cloudflare.com/generate_204",
+      proxies: [韩国自动, 韩国均衡-散列, 韩国均衡-粘性, 韩国均衡-轮询],
       include-all: true,
       filter: *FilterKR,
       icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Korea.png",
@@ -613,8 +670,8 @@ proxy-groups:
   - {
       name: 欧盟策略,
       type: select,
-      url: "http://www.gstatic.com/generate_204",
-      proxies: [欧盟自动, 欧盟均衡-散列, 欧盟均衡-轮询],
+      url: "https://cp.cloudflare.com/generate_204",
+      proxies: [欧盟自动, 欧盟均衡-散列, 欧盟均衡-粘性, 欧盟均衡-轮询],
       include-all: true,
       filter: *FilterEU,
       icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/European_Union.png",
@@ -622,7 +679,7 @@ proxy-groups:
   - {
       name: 冷门节点,
       type: select,
-      url: "http://www.gstatic.com/generate_204",
+      url: "https://cp.cloudflare.com/generate_204",
       include-all: true,
       filter: *FilterOT,
       icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/World_Map.png",
@@ -630,7 +687,7 @@ proxy-groups:
   - {
       name: 全部节点,
       type: select,
-      url: "http://www.gstatic.com/generate_204",
+      url: "https://cp.cloudflare.com/generate_204",
       include-all: true,
       filter: *FilterAL,
       icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Rocket.png",
@@ -738,6 +795,57 @@ proxy-groups:
       hidden: true,
     }
 
+  # 负载均衡-粘性会话（10 分钟内同源+同目标固定出口，兼顾会话稳定与故障切流）
+  - {
+      name: 香港均衡-粘性,
+      <<: *BaseSS,
+      include-all: true,
+      filter: *FilterHK,
+      hidden: true,
+    }
+  - {
+      name: 台湾均衡-粘性,
+      <<: *BaseSS,
+      include-all: true,
+      filter: *FilterTW,
+      hidden: true,
+    }
+  - {
+      name: 狮城均衡-粘性,
+      <<: *BaseSS,
+      include-all: true,
+      filter: *FilterSG,
+      hidden: true,
+    }
+  - {
+      name: 日本均衡-粘性,
+      <<: *BaseSS,
+      include-all: true,
+      filter: *FilterJP,
+      hidden: true,
+    }
+  - {
+      name: 美国均衡-粘性,
+      <<: *BaseSS,
+      include-all: true,
+      filter: *FilterUS,
+      hidden: true,
+    }
+  - {
+      name: 韩国均衡-粘性,
+      <<: *BaseSS,
+      include-all: true,
+      filter: *FilterKR,
+      hidden: true,
+    }
+  - {
+      name: 欧盟均衡-粘性,
+      <<: *BaseSS,
+      include-all: true,
+      filter: *FilterEU,
+      hidden: true,
+    }
+
   # 负载均衡-轮询
   - {
       name: 香港均衡-轮询,
@@ -792,7 +900,7 @@ proxy-groups:
 # 📚 ============================= 规则提供者 =============================
 rule-providers:
   # ---------- 本地 inline（无需下载）----------
-  # ≈ Surge always-real-ip + Fries General 模块（已剔除 proxy.golang.org、*.xiami.com）
+  # ≈ Surge always-real-ip + Fries General 模块完整合并
   fakeip_filter:
     type: inline
     behavior: domain
@@ -800,11 +908,15 @@ rule-providers:
       - "+.lan"
       - "+.local"
       - "+.arpa"
+      - "+.home.arpa"
       - "+.direct"
       - "localhost.ptlogin2.qq.com"
       - "localhost.*.qq.com"
       - "localhost.*.weixin.qq.com"
-      # 连通性检测
+      # 连通性检测 & Apple 系统验证
+      - "captive.apple.com"
+      - "sequoia.apple.com"
+      - "seed-sequoia.siri.apple.com"
       - "+.msftconnecttest.com"
       - "+.msftncsi.com"
       - "cable.auth.com"
@@ -823,6 +935,8 @@ rule-providers:
       - "+.battlenet.com.cn"
       - "+.battlenet.com"
       - "+.battle.net"
+      - "+.logon.battlenet.com.cn"
+      - "+.logon.battle.net"
       - "+.blzstatic.cn"
       - "stun.*.*"
       - "stun.*.*.*"
@@ -840,6 +954,10 @@ rule-providers:
       - "+.pool.ntp.org"
       - "+.ntp.org.cn"
       - "time.nist.gov"
+      # 音乐 / 视频 P2P CDN / 运营商认证
+      - "music.163.com"
+      - "+.music.163.com"
+      - "+.126.net"
       - "musicapi.taihe.com"
       - "music.taihe.com"
       - "songsearch.kugou.com"
@@ -874,6 +992,7 @@ rule-providers:
       - "app.yinxiang.com"
       - "injections.adguard.org"
       - "local.adguard.org"
+      # 银行网银（对齐 Surge always-real-ip / always-raw-tcp-hosts）
       - "+.abchina.com"
       - "+.abchina.com.cn"
       - "+.95599.cn"
@@ -1003,6 +1122,9 @@ rule-providers:
       - "+.douyinvod.com"
       - "+.feelgood.cn"
       - "+.feiliao.com"
+      - "+.feishu.cn"
+      - "+.feishu.net"
+      - "+.volces.com"
       - "+.huoshan.com"
       - "+.huoshanzhibo.com"
       - "+.ibytedapm.com"
@@ -1026,7 +1148,7 @@ rule-providers:
       - "+.toutiaoimg.com"
 
   # ---------- 拦截 ----------
-  # Fries：常见 App 自带 HTTPDNS（绕过本地 DNS 导致分流失效）。仅规则部分；URL Rewrite 依赖 MITM，mihomo 无此能力
+  # Fries：常见 App 自带 HTTPDNS（绕过本地 DNS 导致分流失效）
   httpdns_block:
     {
       <<: *RulesetYaml,
@@ -1305,12 +1427,8 @@ rule-providers:
 #       中段若有不带 no-resolve 的 IP 规则，每个未命中域名都会被提前解析（多一次 DNS + 延迟 + 泄漏面）
 rules:
   # 🔌 ===== 1. Tailscale / 私网 / 基础设施 =====
-  - PROCESS-NAME,tailscaled.exe,DIRECT
-  - PROCESS-NAME,tailscale-ipn.exe,DIRECT
-  - PROCESS-NAME,tailscale.exe,DIRECT
-  - PROCESS-NAME,tailscaled,DIRECT
-  - PROCESS-NAME,tailscale,DIRECT
-  - PROCESS-NAME,Tailscale,DIRECT
+  - PROCESS-NAME-WILDCARD,*tailscale*,DIRECT
+  - PROCESS-NAME-WILDCARD,*Tailscale*,DIRECT
   - IP-CIDR,100.100.100.100/32,DIRECT,no-resolve
   - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
   - IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve
@@ -1324,6 +1442,13 @@ rules:
   - RULE-SET,lan_non_ip,DIRECT
   - RULE-SET,lan_ip,DIRECT,no-resolve
 
+  # 🍎 ===== 1a. Apple 推送与授权直连（对齐 Surge 0.5 段）=====
+  - DOMAIN,ppq.apple.com,DIRECT
+  - DOMAIN-SUFFIX,itunes.apple.com,DIRECT
+  - DOMAIN-SUFFIX,apps.apple.com,DIRECT
+  - DOMAIN-SUFFIX,mzstatic.com,DIRECT
+  - DOMAIN-SUFFIX,push.apple.com,DIRECT
+
   # 🚀 ===== 1b. Ookla / Speedtest（先于 QUIC 阻断）=====
   - DOMAIN-SUFFIX,speedtest.net,speedtest
   - DOMAIN-SUFFIX,speedtestcustom.com,speedtest
@@ -1335,7 +1460,7 @@ rules:
   - RULE-SET,Speedtest,speedtest,no-resolve
 
   # 🚫 ===== 1c. 阻断海外 QUIC ≈ Surge block-quic = all-proxy =====
-  - AND,((DST-PORT,443),(NETWORK,UDP),(NOT,((GEOIP,CN)))),REJECT
+  - AND,((DST-PORT,443),(NETWORK,UDP),(NOT,((GEOIP,CN,no-resolve)))),REJECT
 
   # 🛡️ ===== 2. 加密 DNS 出站（respect-rules 下 DNS 连接也按此匹配）=====
   - DOMAIN-SUFFIX,alidns.com,DIRECT
@@ -1362,8 +1487,9 @@ rules:
   - RULE-SET,httpdns_block,REJECT,no-resolve
   - RULE-SET,awavenue_ads,REJECT
 
-  # 🏠 ===== 3. 用户自定义直连（合并 Surge 第 3 段）=====
+  # 🏠 ===== 3. 用户自定义直连（置于进程分流之前，保护中转/国内域名不被进程规则抢走）=====
   - IP-CIDR,47.80.24.122/32,DIRECT,no-resolve
+  - DOMAIN-SUFFIX,sub.store,DIRECT
   - DOMAIN-SUFFIX,juejin.cn,DIRECT
   - DOMAIN-SUFFIX,guoker.org,DIRECT
   - DOMAIN-SUFFIX,gying.net,DIRECT
@@ -1379,7 +1505,8 @@ rules:
   - DOMAIN-SUFFIX,duolingo.cn,DIRECT
   - DOMAIN-SUFFIX,ouonetwork.com,DIRECT
 
-  # 🌍 ===== 4. 用户自定义代理（合并 Surge 第 3.5 段）=====
+  # 🌍 ===== 4. 用户自定义代理（完整合并 Surge 第 3.5 段）=====
+  - DOMAIN-SUFFIX,meslcloud.com,🌍 全球加速
   - DOMAIN-SUFFIX,themoviedb.org,🌍 全球加速
   - DOMAIN,artworks.thetvdb.com,🌍 全球加速
   - DOMAIN-SUFFIX,tmdb.org,🌍 全球加速
@@ -1399,9 +1526,20 @@ rules:
   - DOMAIN-SUFFIX,cnqq.de,🌍 全球加速
   - DOMAIN-SUFFIX,ecosia.org,🌍 全球加速
 
-  # 🤖 ===== 6. AI 服务 =====
-  - PROCESS-NAME,claude,🤖 人工智能
-  - PROCESS-NAME,claude.exe,🤖 人工智能
+  # 💻 ===== 5. 桌面端进程分流（对齐 Surge 0.2 段 include-children，使用 PROCESS-NAME-WILDCARD 覆盖 Helper 进程）=====
+  - PROCESS-NAME-WILDCARD,*claude*,🤖 人工智能
+  - PROCESS-NAME-WILDCARD,*Claude*,🤖 人工智能
+  - PROCESS-NAME-WILDCARD,*Antigravity*,🔍 谷歌服务
+  - PROCESS-NAME-WILDCARD,*antigravity*,🔍 谷歌服务
+  - PROCESS-NAME,codex,🤖 人工智能
+  - PROCESS-NAME,codex.exe,🤖 人工智能
+
+  # 📱 ===== 6a. Grok / X 先于通用 AI 规则（对齐 Surge 𝕏 Grok服务）=====
+  - DOMAIN-SUFFIX,grok.com,📱 社交媒体
+  - DOMAIN-SUFFIX,x.ai,📱 社交媒体
+  - DOMAIN-SUFFIX,x.com,📱 社交媒体
+
+  # 🤖 ===== 6b. AI 服务 =====
   - DOMAIN-SUFFIX,openrouter.ai,🤖 人工智能
   - DOMAIN-SUFFIX,cici.com,🤖 人工智能
   - DOMAIN-SUFFIX,trae.ai,🤖 人工智能
@@ -1419,17 +1557,17 @@ rules:
   - DOMAIN-SUFFIX,notebooklm.google.com,🔍 谷歌服务
   - RULE-SET,claude,🤖 人工智能,no-resolve
   - RULE-SET,Gemini,🔍 谷歌服务,no-resolve
-  - RULE-SET,apple_intelligence,🤖 人工智能
-  - RULE-SET,OpenAi,🤖 人工智能
+  - RULE-SET,apple_intelligence,🍎 苹果服务,no-resolve
+  - RULE-SET,OpenAi,🤖 人工智能,no-resolve
   - RULE-SET,Copilot,🤖 人工智能,no-resolve
-  - RULE-SET,ai_non_ip,🤖 人工智能
+  - RULE-SET,ai_non_ip,🤖 人工智能,no-resolve
 
   # 📱 ===== 7. 社交媒体（X / Grok / Discord）=====
   - RULE-SET,Twitter,📱 社交媒体,no-resolve
   - RULE-SET,Discord,📱 社交媒体,no-resolve
 
   # ✈️ ===== 8. 电报（IP 部分在第 16 段）=====
-  - RULE-SET,telegram_non_ip,✈️ 电报消息
+  - RULE-SET,telegram_non_ip,✈️ 电报消息,no-resolve
 
   # 🐙 ===== 9. GitHub =====
   - RULE-SET,Github,🌍 全球加速,no-resolve
@@ -1439,7 +1577,7 @@ rules:
   - RULE-SET,YouTubeMusic,🎬 国际媒体,no-resolve
   - RULE-SET,Bahamut,🎬 国际媒体,no-resolve
   - RULE-SET,Netflix,🎬 国际媒体,no-resolve
-  - RULE-SET,stream_non_ip,🎬 国际媒体
+  - RULE-SET,stream_non_ip,🎬 国际媒体,no-resolve
 
   # 🎮 ===== 11. 游戏 / 支付 / 加密货币 =====
   - RULE-SET,Game,🎮 游戏平台,no-resolve
@@ -1448,24 +1586,24 @@ rules:
 
   # 🍎 ===== 12. 微软与苹果 =====
   - RULE-SET,apple_cdn,DIRECT
-  - RULE-SET,apple_cn_non_ip,DIRECT
-  - RULE-SET,apple_services,🍎 苹果服务
-  - RULE-SET,microsoft_cdn_non_ip,DIRECT
-  - RULE-SET,microsoft_non_ip,Ⓜ️ 微软服务
+  - RULE-SET,apple_cn_non_ip,DIRECT,no-resolve
+  - RULE-SET,apple_services,🍎 苹果服务,no-resolve
+  - RULE-SET,microsoft_cdn_non_ip,DIRECT,no-resolve
+  - RULE-SET,microsoft_non_ip,Ⓜ️ 微软服务,no-resolve
 
   # 🔍 ===== 13. 谷歌服务 =====
   - RULE-SET,Google,🔍 谷歌服务,no-resolve
 
   # 📦 ===== 14. 下载与 CDN =====
   - RULE-SET,cdn_domainset,🌍 全球加速
-  - RULE-SET,cdn_non_ip,🌍 全球加速
+  - RULE-SET,cdn_non_ip,🌍 全球加速,no-resolve
   - RULE-SET,download_domainset,DIRECT
-  - RULE-SET,download_non_ip,DIRECT
+  - RULE-SET,download_non_ip,DIRECT,no-resolve
 
   # 🌐 ===== 15. 境外兜底 → 国内直连（同 Surge 13/14）=====
-  - RULE-SET,global_non_ip,🌍 全球加速
-  - RULE-SET,domestic_non_ip,DIRECT
-  - RULE-SET,direct_non_ip,DIRECT
+  - RULE-SET,global_non_ip,🌍 全球加速,no-resolve
+  - RULE-SET,domestic_non_ip,DIRECT,no-resolve
+  - RULE-SET,direct_non_ip,DIRECT,no-resolve
 
   # 🔢 ===== 16. IP 类规则（集中末尾，允许解析）=====
   - RULE-SET,ai_ip,🤖 人工智能
