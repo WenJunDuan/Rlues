@@ -5,6 +5,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const REVIEW_PATHS = new Set(['Bugfix', 'Feature', 'Refactor', 'System']);
+const SEVERITIES = new Set(['P0', 'P1', 'P2', 'P3']);
 const FAMILY = { cc: 'anthropic', cx: 'openai', grok: 'xai' };
 
 function readReview(ctx) {
@@ -19,9 +20,16 @@ function check(ev, ctx, tree, ignore = []) {
   const { file, data, error } = readReview(ctx);
   const rel = path.relative(ctx.mainRoot, file);
   if (error) return { rule: 'H3', reason: `H3 review: ${rel} ${error}; run \`athena review prepare\`, dispatch a reviewer, then \`athena review accept\`` };
-  if (data.verdict !== 'PASS' && data.verdict !== 'CONCERNS') return { rule: 'H3', reason: `H3 review: verdict is ${data.verdict || 'absent'}; fix the findings and review again` };
-  const blocker = (data.findings || []).find(f => f.sev === 'P0' || f.sev === 'P1');
-  if (blocker) return { rule: 'H3', reason: `H3 review: verdict ${data.verdict} has a blocking ${blocker.sev} finding; fix the findings and review again` };
+  const { verdict, findings = [] } = data || {};
+  if (verdict !== 'PASS' && verdict !== 'CONCERNS') return { rule: 'H3', reason: `H3 review: verdict is ${verdict || 'absent'}; fix the findings and review again` };
+  if (!Array.isArray(findings) || findings.some(f => !SEVERITIES.has(f?.sev))) {
+    return { rule: 'H3', reason: 'H3 review: malformed findings; prepare a new review' };
+  }
+  const blocker = findings.find(f => f.sev === 'P0' || f.sev === 'P1');
+  if (blocker) return { rule: 'H3', reason: `H3 review: verdict ${verdict} has a blocking ${blocker.sev} finding; fix the findings and review again` };
+  if (verdict === 'CONCERNS' && !findings.some(f => f.sev === 'P2')) {
+    return { rule: 'H3', reason: 'H3 review: verdict CONCERNS requires findings with highest severity P2' };
+  }
   if (!tree || data.tree_sha !== tree || JSON.stringify(data.ignore || []) !== JSON.stringify(ignore)) {
     return { rule: 'H3', reason: `H3 review: reviewed tree ${String(data.tree_sha).slice(0, 12)} ≠ current tree ${String(tree).slice(0, 12)}; source changed after review — \`athena review prepare\` a new run` };
   }

@@ -38,10 +38,10 @@ codex 是外部执行器：它的自测不算证据，主 agent 负责接回、�
 codex exec -m <model> -c model_reasoning_effort=high -s read-only -C <repo> \
   --output-last-message /tmp/<proj>/rv-<slug>.md "<审查简报>" < /dev/null > /tmp/<proj>/rv-<slug>.log 2>&1
 ```
-- 简报：packet 路径（输出合同）、**只审某个 diff**（`git diff <merge>^1 <merge>`）、固定检查点、上一轮发现原文路径；「只 P0/P1 阻塞，P2/P3 记债」「发现行 `- [Pn] path:line — text`」「正文不写 P0–P3 字样」「末行 `VERDICT: PASS|CONCERNS|REWORK`」——否则 `athena review accept` 解析失败。
+- 简报列出 packet 路径、**只审的 diff**（`git diff <merge>^1 <merge>`）、固定检查点和上一轮发现原文路径。审查结论和输出格式以 reviewer 合同为准。
 - 规则：reviewer 与写者异族（codex 写 → Claude 审；Claude 写 → codex 审）。codex 拒审安全内容时改用 Claude reviewer。
 - 已接受的设计取舍写进 design 注记，并在简报里写明「design 注记里的取舍不算发现」，否则每轮重复报。
 
 ## 经验与教训
 
-门禁按 verdict 放行（CONCERNS 也要修完再审）、黑名单补洞要换白名单、迁移号预分配、守卫与开发库坑等，见 `references/lessons.md`。
+H3 放行条件以 reviewer 合同为准。白名单守卫、迁移号预分配和开发库经验见 [lessons.md](references/lessons.md)。

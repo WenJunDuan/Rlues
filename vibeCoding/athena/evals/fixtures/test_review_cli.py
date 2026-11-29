@@ -55,6 +55,44 @@ class ReviewFlow(unittest.TestCase):
         self.assertIn('CONCERNS', ok(self, athena('review', 'show', cwd=root)).stdout)
         ok(self, athena('ship', cwd=root))
 
+    def test_accept_rejects_malformed_severity_lines(self):
+        root = v2project(tmpdir(self))
+        ready(self, root)
+        ok(self, athena('review', 'prepare', cwd=root))
+        valid = '- [P2] app.js:1 — edge case\nVERDICT: CONCERNS\n'
+        for name, line in (
+            ('unbracketed', '- P1 app.js:1 — broken'),
+            ('bold', '- **P1** app.js:1 — broken'),
+            ('fullwidth_brackets', '- 【P1】 app.js:1 — broken'),
+            ('leading_colon', 'P1: app.js:1 broken'),
+            ('markdown_underscores', '- __p1__ app.js:1 — broken'),
+            ('fenced', '```text\n- [P1] app.js:1 — broken\n```'),
+            ('missing_line_number', '- [P1] app.js — broken'),
+        ):
+            with self.subTest(name=name):
+                result = accept(root, f'{line}\n{valid}')
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn('malformed finding line', result.stderr)
+                self.assertFalse((root / '.ai_state/sprints/s-x/review.json').exists())
+                self.assertFalse((root / '.ai_state/findings.jsonl').exists())
+
+    def test_accept_requires_highest_severity_p2_for_concerns(self):
+        root = v2project(tmpdir(self))
+        ready(self, root)
+        ok(self, athena('review', 'prepare', cwd=root))
+        for name, findings in (
+            ('verdict_only', ''),
+            ('p3_only', PASS_OUT.splitlines()[0] + '\n'),
+            ('p0_with_p2', '- [P0] app.js:1 — broken\n- [P2] app.js:1 — edge case\n'),
+            ('p1_with_p2', '- [P1] app.js:1 — broken\n- [P2] app.js:1 — edge case\n'),
+        ):
+            with self.subTest(name=name):
+                result = accept(root, f'{findings}VERDICT: CONCERNS\n')
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn('highest severity P2', result.stderr)
+                self.assertFalse((root / '.ai_state/sprints/s-x/review.json').exists())
+                self.assertFalse((root / '.ai_state/findings.jsonl').exists())
+
     def test_accept_appends_tagged_and_legacy_findings_across_runs(self):
         root = v2project(tmpdir(self))
         ready(self, root)
@@ -101,6 +139,18 @@ class ReviewFlow(unittest.TestCase):
         self.assertIn('unknown finding tag', result.stderr)
         self.assertFalse((root / '.ai_state/findings.jsonl').exists())
 
+    def test_finding_location_splits_at_first_line_number(self):
+        root = v2project(tmpdir(self))
+        ready(self, root)
+        ok(self, athena('review', 'prepare', cwd=root))
+        result = accept(root, '- [P2] app.js:1:5 — edge case\nVERDICT: CONCERNS\n')
+        self.assertEqual(result.returncode, 3, result.stderr)
+        state = root / '.ai_state'
+        finding = json.loads((state / 'findings.jsonl').read_text(encoding='utf-8'))
+        self.assertEqual((finding['file'], finding['line']), ('app.js', 1))
+        receipt = json.loads((state / 'sprints/s-x/review.json').read_text(encoding='utf-8'))
+        self.assertEqual(receipt['findings'][0]['loc'], 'app.js:1:5')
+
     def test_accept_refuses_when_findings_cannot_be_written(self):
         root = v2project(tmpdir(self))
         ready(self, root)
@@ -113,6 +163,33 @@ class ReviewFlow(unittest.TestCase):
         self.assertFalse((state / 'sprints/s-x/review.json').exists())
         (state / 'findings.jsonl').rmdir()
         ok(self, accept(root, PASS_OUT))
+
+    def test_accept_deduplicates_findings_by_run_after_receipt_failure(self):
+        root = v2project(tmpdir(self))
+        ready(self, root)
+        ok(self, athena('review', 'prepare', cwd=root))
+        state = root / '.ai_state'
+        ledger = state / 'findings.jsonl'
+        receipt = state / 'sprints/s-x/review.json'
+        output = '- [P3] app.js:1 — another nit\n' + PASS_OUT
+        receipt.mkdir()
+        failed = accept(root, output)
+        self.assertEqual(failed.returncode, 2, failed.stderr)
+        self.assertIn('review.json', failed.stderr)
+        original = ledger.read_text(encoding='utf-8')
+        self.assertEqual(len(original.splitlines()), 2)
+        receipt.rmdir()
+
+        for _ in range(2):
+            ok(self, accept(root, output))
+            self.assertEqual(ledger.read_text(encoding='utf-8'), original)
+        accepted = json.loads(receipt.read_text(encoding='utf-8'))
+        self.assertEqual(accepted['accepted_at'], json.loads(original.splitlines()[0])['at'])
+        changed = accept(root, PASS_OUT)
+        self.assertEqual(changed.returncode, 2, changed.stderr)
+        self.assertIn('different findings', changed.stderr)
+        self.assertEqual(ledger.read_text(encoding='utf-8'), original)
+        self.assertEqual(json.loads(receipt.read_text(encoding='utf-8')), accepted)
 
     def test_changes_list_excludes_ai_state_like_the_tree(self):
         # G-003: base tree kept .ai_state (and review_ignore), current tree drops it → every
@@ -143,7 +220,6 @@ class ReviewFlow(unittest.TestCase):
     def test_contract_parser(self):
         root = v2project(tmpdir(self))
         ready(self, root)
-        ok(self, athena('review', 'prepare', cwd=root))
         for text, code in (('no verdict here\n', 2), ('VERDICT: PASS\nVERDICT: FAIL\n', 2), ('VERDICT: MAYBE\n', 2),
                            ('- [P1] app.js:1 — broken\nVERDICT: PASS\n', 2), ('- [P1] app.js:1 — broken\nVERDICT: REWORK\n', 3),
                            ('**VERDICT: FAIL**\nsee:\n```\nVERDICT: PASS\n```\n', 2), ('VERDICT: FAIL — many issues\nVERDICT: PASS\n', 2),
@@ -153,6 +229,7 @@ class ReviewFlow(unittest.TestCase):
                            ('- [P2] review.cjs:1 — the verdict regex is loose\nOverall verdict prose is fine.\nVERDICT: CONCERNS\n', 3),
                            ('- [P3] src/my file.js:1 — spaced path ok\nVERDICT: PASS\n', 0)):
             with self.subTest(text=text):
+                ok(self, athena('review', 'prepare', cwd=root))
                 self.assertEqual(accept(root, text).returncode, code)
         self.assertEqual(json.loads((root / '.ai_state/sprints/s-x/review.json').read_text())['verdict'], 'PASS')
 
