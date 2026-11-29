@@ -132,8 +132,14 @@ class H2H3Ship(unittest.TestCase):
         tree = json.loads((root / '.ai_state/.runtime/evidence/2026-09-24-s.jsonl').read_text().splitlines()[-1])['tree_sha']
         review = sprint_dir(root) / 'review.json'
         cases = (
+            ('PASS', [], None),
+            ('CONCERNS', ['P2'], None),
             ('CONCERNS', ['P2', 'P3'], None),
+            ('CONCERNS', [], 'highest severity P2'),
+            ('CONCERNS', ['P3'], 'highest severity P2'),
             ('CONCERNS', ['P1', 'P2'], 'P1'),
+            ('CONCERNS', ['P2', 'P4'], 'malformed findings'),
+            ('PASS', [None], 'malformed findings'),
             ('REWORK', ['P2'], 'REWORK'),
             ('PASS', ['P0'], 'P0'),
             ('PASS', ['P1'], 'P1'),

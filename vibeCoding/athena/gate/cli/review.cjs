@@ -18,6 +18,8 @@ const USAGE = `usage:
   athena review show [--run <id|latest>]`;
 const FINDING_TAGS = new Set(['default-behavior', 'denylist', 'guard-scope', 'cross-repo-order', 'contract', 'migration', 'ui', 'test-gap', 'security', 'other']);
 const SPECIAL_LOCATION = /^(?:evidence|packet|design):/;
+const SEVERITY_MARKER = /(?<![a-z0-9])p[0-3](?![a-z0-9])|[[(]\s*p\d+\s*[\])]/i;
+const FINDING_LINE = /^- \[(P[0-3])\](?:\[([^\]\s]+)\])? (\S.*?) (?:—|–|--) (\S.*)$/;
 const DIMENSIONS = ['spec coverage (MISSING/EXTRA/DEVIATED per AC)', 'correctness', 'security', 'test risk', 'over-engineering'];
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 // Every refusal of `accept` carries the corrected line format and the next command (10.1.5 S1):
@@ -93,37 +95,40 @@ function prepare(argv, io) {
 }
 
 /**
- * Contract parser (strict): outside code fences, every line that mentions VERDICT must be exactly
- * `VERDICT: X` and there must be one; every line carrying a [P0-3] tag must be a well-formed finding
- * `- [Pn][tag] <loc> — <text>` (with optional [tag]). Anything looser is refused, so a PASS cannot be smuggled (review S3 P1).
+ * A severity marker must appear on a valid finding line outside code fences.
+ * Only a single exact verdict line outside code fences can select the verdict.
  */
 function parseOutput(text) {
-  const lines = [];
-  let fence = false;
-  for (const line of String(text).split(/\r?\n/)) {
-    if (/^\s*(```|~~~)/.test(line)) { fence = !fence; continue; }
-    if (!fence) lines.push(line);
-  }
-  if (fence) throw refuse('unterminated code fence in reviewer output', null, SAMPLE);
   const verdicts = [];
   const findings = [];
-  for (const line of lines) {
-    if (/^[\s>*_#`~<!-]*verdict\b/i.test(line)) { // a line that *opens* with VERDICT (any markup/case); prose mentions are fine
+  let fence = false;
+  for (const line of String(text).split(/\r?\n/)) {
+    const delimiter = /^\s*(```|~~~)/.test(line);
+    if (delimiter) fence = !fence;
+    const outsideFence = !fence && !delimiter;
+    if (outsideFence && /^[\s>*_#`~<!-]*verdict\b/i.test(line)) {
       const m = line.match(/^VERDICT: (PASS|CONCERNS|REWORK|FAIL)$/);
       if (!m) throw refuse(`malformed verdict line: "${line.trim().slice(0, 80)}" (must be exactly \`VERDICT: PASS|CONCERNS|REWORK|FAIL\`)`, null, SAMPLE);
       verdicts.push(m[1]);
     }
-    if (/[[(]\s*p\d+\s*[\])]/i.test(line)) { // anything tag-like must be an exact [P0]–[P3] finding
-      const m = line.match(/^- \[(P[0-3])\](?:\[([^\]\s]+)\])? (\S.*?) (?:—|–|--) (\S.*)$/);
-      if (!m || (SPECIAL_LOCATION.test(m[3]) && !/^(?:evidence|packet|design):(?:[^\s:]+|—)$/.test(m[3]))) throw refuse(`malformed finding line: "${line.trim().slice(0, 80)}" (expected a severity, optional tag, location and text)`, null, SAMPLE);
-      const [, sev, tag, loc, detail] = m;
-      if (tag && !FINDING_TAGS.has(tag)) throw refuse(`unknown finding tag "${tag}" (allowed: ${[...FINDING_TAGS].join(', ')})`, null, SAMPLE);
-      findings.push({ sev, loc, text: detail.trim(), ...(tag ? { tag } : {}) });
-    }
+    if (!SEVERITY_MARKER.test(line.normalize('NFKC'))) continue;
+    const m = outsideFence ? line.match(FINDING_LINE) : null;
+    const loc = m?.[3];
+    const validLocation = SPECIAL_LOCATION.test(loc) ? /^\w+:[^\s:]+$/ : /^.+:\d+(?::\d+)?$/;
+    if (!loc || !validLocation.test(loc)) throw refuse(`malformed finding line: "${line.trim().slice(0, 80)}" (expected a severity, optional tag, location and text)`, null, SAMPLE);
+    const [, sev, tag, , detail] = m;
+    if (tag && !FINDING_TAGS.has(tag)) throw refuse(`unknown finding tag "${tag}" (allowed: ${[...FINDING_TAGS].join(', ')})`, null, SAMPLE);
+    findings.push({ sev, loc, text: detail.trim(), ...(tag ? { tag } : {}) });
   }
+  if (fence) throw refuse('unterminated code fence in reviewer output', null, SAMPLE);
   if (verdicts.length !== 1) throw refuse(`reviewer output must hold exactly one \`VERDICT: PASS|CONCERNS|REWORK|FAIL\` line (found ${verdicts.length})`, null, SAMPLE);
-  if (verdicts[0] === 'PASS' && findings.some(x => x.sev === 'P0' || x.sev === 'P1')) throw refuse('VERDICT: PASS with P0/P1 findings is contradictory (P0/P1 need REWORK or FAIL; a PASS carries P2/P3 only)', null, SAMPLE);
-  return { verdict: verdicts[0], findings };
+  const [verdict] = verdicts;
+  const blocker = findings.some(f => f.sev === 'P0' || f.sev === 'P1');
+  if (verdict === 'PASS' && blocker) throw refuse('VERDICT: PASS with P0/P1 findings is contradictory (P0/P1 need REWORK or FAIL; a PASS carries P2/P3 only)', null, SAMPLE);
+  if (verdict === 'CONCERNS' && (blocker || !findings.some(f => f.sev === 'P2'))) {
+    throw refuse('VERDICT: CONCERNS requires findings with highest severity P2', null, SAMPLE);
+  }
+  return { verdict, findings };
 }
 
 /** sha of the acceptance lines: a review covers these ACs; adding or changing one makes it stale. */
@@ -210,8 +215,7 @@ function accept(argv, io) {
   fs.appendFileSync(path.join(ctx.sprintDir, 'log.md'), `- ${today()} review ${run.slice(0, 8)}: ${parsed.verdict} (${parsed.findings.length} findings)\n`);
   io.stdout.write(`review ${run}: ${parsed.verdict}, ${parsed.findings.length} finding(s) → sprints/${ctx.sprint}/review.json\n`);
   if (parsed.verdict === 'PASS') return 0;
-  const nonBlocking = parsed.verdict === 'CONCERNS' && parsed.findings.every(f => f.sev === 'P2' || f.sev === 'P3');
-  const next = nonBlocking
+  const next = parsed.verdict === 'CONCERNS'
     ? 'if current, record findings as debt and continue to ship'
     : `resolve blockers or complete the review, re-run evidence (athena run --rebind) if source changed, then ${PREPARE}`;
   io.stderr.write(`next: athena review show   # ${next}\n`);

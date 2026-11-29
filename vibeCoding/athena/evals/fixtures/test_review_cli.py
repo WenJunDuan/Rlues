@@ -55,6 +55,44 @@ class ReviewFlow(unittest.TestCase):
         self.assertIn('CONCERNS', ok(self, athena('review', 'show', cwd=root)).stdout)
         ok(self, athena('ship', cwd=root))
 
+    def test_accept_rejects_malformed_severity_lines(self):
+        root = v2project(tmpdir(self))
+        ready(self, root)
+        ok(self, athena('review', 'prepare', cwd=root))
+        valid = '- [P2] app.js:1 — edge case\nVERDICT: CONCERNS\n'
+        for name, line in (
+            ('unbracketed', '- P1 app.js:1 — broken'),
+            ('bold', '- **P1** app.js:1 — broken'),
+            ('fullwidth_brackets', '- 【P1】 app.js:1 — broken'),
+            ('leading_colon', 'P1: app.js:1 broken'),
+            ('markdown_underscores', '- __p1__ app.js:1 — broken'),
+            ('fenced', '```text\n- [P1] app.js:1 — broken\n```'),
+            ('missing_line_number', '- [P1] app.js — broken'),
+        ):
+            with self.subTest(name=name):
+                result = accept(root, f'{line}\n{valid}')
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn('malformed finding line', result.stderr)
+                self.assertFalse((root / '.ai_state/sprints/s-x/review.json').exists())
+                self.assertFalse((root / '.ai_state/findings.jsonl').exists())
+
+    def test_accept_requires_highest_severity_p2_for_concerns(self):
+        root = v2project(tmpdir(self))
+        ready(self, root)
+        ok(self, athena('review', 'prepare', cwd=root))
+        for name, findings in (
+            ('verdict_only', ''),
+            ('p3_only', PASS_OUT.splitlines()[0] + '\n'),
+            ('p0_with_p2', '- [P0] app.js:1 — broken\n- [P2] app.js:1 — edge case\n'),
+            ('p1_with_p2', '- [P1] app.js:1 — broken\n- [P2] app.js:1 — edge case\n'),
+        ):
+            with self.subTest(name=name):
+                result = accept(root, f'{findings}VERDICT: CONCERNS\n')
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn('highest severity P2', result.stderr)
+                self.assertFalse((root / '.ai_state/sprints/s-x/review.json').exists())
+                self.assertFalse((root / '.ai_state/findings.jsonl').exists())
+
     def test_accept_appends_tagged_and_legacy_findings_across_runs(self):
         root = v2project(tmpdir(self))
         ready(self, root)
