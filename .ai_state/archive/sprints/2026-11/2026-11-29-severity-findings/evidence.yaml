@@ -1,0 +1,9 @@
+sprint: "2026-11-29-severity-findings"
+shipped: "2026-11-29T08:32:55.256Z"
+tree_sha: "9e83c3b44ae9293d54af4bcaccefb18da5185c9a"
+review: {run: "e02bfb70-ae66-48b1-b8bf-8373ed9eeb42", verdict: "PASS"}
+final: {id: "76324fcddbab", command: "python3 -m unittest test_build", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "H3 对「CONCERNS + 仅 P2/P3」放行、对「CONCERNS 含 P1」「REWORK」「PASS 但含 P0/P1」拦截，并有 evals 用例覆盖。验证: athena run --covers AC1 -- python3 -m unittest test_gate_hard test_review", evidence: ["c8296bee37ed"]}
+  - {id: AC2, text: "accept 后 findings.jsonl 每条发现一行、字段齐全；带 tag 与不带 tag 的行都能解析。验证: athena run --covers AC2 -- python3 -m unittest test_review_cli（cwd vibeCoding/athena/evals/fixtures", evidence: ["7e9daaf59506"]}
+  - {id: AC3, text: "严重度定义只在 reviewer.md 一处，coding.md / closing-review.md 引用而不复述（构建产物一致）。验证: athena run --covers AC3 -- python3 -m unittest test_build（cwd vibeCoding/athena/evals/fi", evidence: ["76324fcddbab"]}

@@ -82,3 +82,4 @@
 | sprints/2026-11-29-local-codex-config/ | archive/sprints/2026-11/2026-11-29-local-codex-config/ |
 | sprints/2026-11-29-cc-cx-config/ | archive/sprints/2026-11/2026-11-29-cc-cx-config/ |
 | sprints/2026-11-29-cc-advisor/ | archive/sprints/2026-11/2026-11-29-cc-advisor/ |
+| sprints/2026-11-29-severity-findings/ | archive/sprints/2026-11/2026-11-29-severity-findings/ |

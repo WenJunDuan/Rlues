@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "run": "e02bfb70-ae66-48b1-b8bf-8373ed9eeb42",
+  "scope": "implementation",
+  "base_commit": "04c2096",
+  "tree_sha": "9e83c3b44ae9293d54af4bcaccefb18da5185c9a",
+  "ignore": [],
+  "packet_sha": "17893f8b1670e3cc465f8920bf8375e6ab36e9bd14c1a6df2e06c20fda28f2ed",
+  "ac_sha": "53d65e87ad54166035949ab073014cbeaba82533568c2a4aa733a519420f24a9",
+  "output_sha": "f19af9d6417e71f8740b55fa4365082e2f64aef91a5f03ce14c06d2396091e92",
+  "verdict": "PASS",
+  "findings": [
+    {
+      "sev": "P3",
+      "loc": "vibeCoding/athena/gate/cli/review.cjs:21",
+      "text": "The new bare-marker check refuses any summary or prose line, and any line inside a code fence, that contains a severity token (for example a fenced log line `log: Pn here`, where n is a severity digit). It fails closed and does not let anything through, but a reviewer quoting a log or command output gets rc=2. Either the contract or the refusal message should say that fenced content is checked too."
+    },
+    {
+      "sev": "P3",
+      "loc": "vibeCoding/athena/gate/cli/review.cjs:117",
+      "text": "Line locations are now restricted to `file:line[:col]`. A range location that used to be accepted (`- [Pn] app.js:10-20 — x`) is now refused with rc=2, while the reviewer contract only says `<file>:<line>` and does not mention ranges. Either accept ranges or state the restriction in the contract."
+    },
+    {
+      "sev": "P3",
+      "loc": "vibeCoding/athena/gate/cli/review.cjs:174",
+      "text": "If the process dies while holding the `<run>.accept.lock` directory, the run stays locked for good. The refusal only says \"locked\" and gives no way to clear it. In practice it points to acceptCmd for the same run, which will hit the same lock again, so it should point to prepare or say to delete the lock."
+    }
+  ],
+  "reviewer": {
+    "platform": null,
+    "agent_id": null,
+    "family": "unknown"
+  },
+  "accepted_at": "2026-11-29T08:32:54.963Z"
+}
