@@ -1,0 +1,11 @@
+# status: pending | active | paused | deferred | done | dropped
+roadmap_slug: 2026-11-29-rules-evolution
+created: '2026-11-29'
+items:
+- slug: severity-findings
+  title: "统一严重度口径、H3 放行仅含 P2/P3 的 CONCERNS、review 发现结构化留存 findings.jsonl"
+  status: "active"
+  path: Feature
+  depends_on: []
+  sprint: "2026-11-29-severity-findings"
+  deferred: {"reason":"paused","resume_when":"reviewer 交回"}
