@@ -21,6 +21,7 @@ VIBE = ATHENA.parent                                  # vibeCoding
 BUILD = ATHENA / 'build.mjs'
 IGNORED = {'__pycache__', '.DS_Store'}
 GENERATED_EXTRAS = {'manifest.json', 'GENERATED.md', 'contracts.json'}
+REVIEWER_CONTRACT = 'agents/reviewer.md'  # Build input included in the adapter reviewer templates.
 BASELINES = {
     'claude': VIBE / 'old/04-athena-8.9-9.9.9/claude/9.9.9',
     'codex': VIBE / 'old/04-athena-8.9-9.9.9/codex/9.9.9',
@@ -160,6 +161,33 @@ class BuildBaseline(unittest.TestCase):
             with self.subTest(platform=platform):
                 self.assertEqual(json.loads((self.dist(platform) / 'manifest.json').read_text(encoding='utf-8'))['version'], version)
 
+    def test_severity_contract_is_identical_in_built_reviewers(self):
+        source = ATHENA / 'core/package' / REVIEWER_CONTRACT
+        self.assertTrue(source.is_file(), 'the shared reviewer contract must have a core source')
+        contract = source.read_text(encoding='utf-8').strip()
+        for platform, reviewer in (
+            ('claude', '.claude/agents/reviewer.md'),
+            ('codex', '.codex/agents/reviewer.toml'),
+            ('pi', 'plugin/prompts/reviewer.md'),
+            ('claude-plugin', 'agents/reviewer.md'),
+        ):
+            with self.subTest(platform=platform):
+                built = (self.dist(platform) / reviewer).read_text(encoding='utf-8')
+                self.assertIn(contract, built)
+                self.assertEqual(built.count('<!-- athena:reviewer-contract v1 -->'), 1)
+        self.assertFalse((self.dist('codex') / '.codex' / REVIEWER_CONTRACT).exists())
+
+    def test_built_rules_refer_to_the_reviewer_contract(self):
+        for platform, rules in (('claude', '.claude/rules'), ('codex', '.codex/standards'), ('pi', 'config/rules')):
+            with self.subTest(platform=platform):
+                directory = self.dist(platform) / rules
+                coding = (directory / 'coding.md').read_text(encoding='utf-8')
+                closing = (directory / 'closing-review.md').read_text(encoding='utf-8')
+                self.assertIn('reviewer 合同', coding)
+                self.assertIn('reviewer 合同', closing)
+                self.assertNotIn('P0 违反 = REWORK', coding)
+                self.assertNotIn('P0 / P1', closing)
+
     def test_ac5_manifest_matches_files(self):
         for platform in (*BASELINES, *NEW_DISTS):
             root = self.dist(platform)
@@ -240,9 +268,10 @@ class BuildProperties(unittest.TestCase):
             self.assertIn(rel.as_posix(), run.stderr)
 
     def test_single_source_counts(self):
-        """The shared layer really is shared: every core file ships to both CC and CX (after renames), bar declared excludes."""
+        """Core files ship to both CC and CX after renames, except build inputs and declared excludes."""
         core = sorted(p.relative_to(ATHENA / 'core/package').as_posix()
                       for p in (ATHENA / 'core/package').rglob('*') if p.is_file())
+        core.remove(REVIEWER_CONTRACT)
         self.assertGreaterEqual(len(core), 70)
         templated = [rel for rel in core if b'{{athena:' in (ATHENA / 'core/package' / rel).read_bytes()]
         self.assertGreaterEqual(len(templated), 5)

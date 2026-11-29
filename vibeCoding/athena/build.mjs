@@ -17,6 +17,7 @@
 // they are rendered with this platform's vars.
 // Generated at the root of every output: contracts.json (from core/pace/stages.yaml),
 // GENERATED.md, manifest.json. Generated as a core file: skills/pace/references/stages.md.
+// core/package/agents/reviewer.md is a build input rendered into adapter reviewer templates.
 //
 // Templates: {{athena:NAME}} is replaced by the platform's vars.NAME; {{athena:!NAME}} writes
 // the literal {{athena:NAME}}. An undefined or malformed marker, or a marker inside a binary /
@@ -38,6 +39,7 @@ const VERSION_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$/;
 const PLATFORM_RE = /^[a-z][a-z0-9-]*$/;
 const GENERATED_TITLE = "# Generated — do not edit\n";
 const GENERATED_FILES = ["contracts.json", "GENERATED.md", "manifest.json"];
+const REVIEWER_CONTRACT = "agents/reviewer.md";
 
 class BuildError extends Error {}
 
@@ -166,13 +168,13 @@ function render(buffer, vars, label) {
   return Buffer.from(rendered, "utf8");
 }
 
-function assemble(src, platform, version) {
+function assemble(src, platform, version, reviewerContract) {
   const config = readJson(path.join(src, "adapters", platform, "platform.json"), `adapters/${platform}/platform.json`);
   const dir = config.dist_dir || platform;
   if (!PLATFORM_RE.test(dir)) throw new BuildError(`adapters/${platform}/platform.json: invalid dist_dir ${dir}`);
   // ATHENA_VERSION comes from VERSION only (single source); a platform.json var of that name is an error.
   if (config.vars && Object.prototype.hasOwnProperty.call(config.vars, "ATHENA_VERSION")) throw new BuildError(`adapters/${platform}/platform.json: vars.ATHENA_VERSION is reserved (set VERSION instead)`);
-  const vars = { ...(config.vars || {}), ATHENA_VERSION: version };
+  const vars = { ...(config.vars || {}), ATHENA_VERSION: version, REVIEWER_CONTRACT: reviewerContract };
   const root = config.package_root || "";
   if (root && (path.isAbsolute(root) || root.split(/[\\/]/).includes(".."))) {
     throw new BuildError(`adapters/${platform}/platform.json: invalid package_root ${root}`);
@@ -245,6 +247,7 @@ function assemble(src, platform, version) {
       }
     }
     for (const entry of entries) {
+      if (layer.core && entry.rel === REVIEWER_CONTRACT) continue;
       if (layer.exclude && layer.exclude.has(entry.rel)) continue;
       let inner = entry.rel;
       if (layer.table) {
@@ -326,7 +329,8 @@ function main() {
     throw new BuildError(`unknown platform ${args.platform}; available: ${available.join(", ")}`);
   }
   const platforms = args.platform === "all" ? available : [args.platform];
-  const built = platforms.map(platform => ({ platform, ...assemble(args.src, platform, version) }));
+  const reviewerContract = fs.readFileSync(path.join(args.src, "core/package", REVIEWER_CONTRACT), "utf8").trim();
+  const built = platforms.map(platform => ({ platform, ...assemble(args.src, platform, version, reviewerContract) }));
   for (const { dir, outputs } of built) {
     const notes = outputs.get("RELEASE.md");
     if (!notes) continue;

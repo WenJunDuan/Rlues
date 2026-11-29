@@ -51,6 +51,8 @@ class ReviewFlow(unittest.TestCase):
         ok(self, athena('review', 'prepare', cwd=root))
         stored = accept(root, '- [P2] app.js:1 — edge case\n- [P3] app.js:1 — naming nit\nVERDICT: CONCERNS\n')
         self.assertEqual(stored.returncode, 3, stored.stderr)
+        self.assertIn('record findings as debt and continue to ship', stored.stderr)
+        self.assertIn('CONCERNS', ok(self, athena('review', 'show', cwd=root)).stdout)
         ok(self, athena('ship', cwd=root))
 
     def test_accept_appends_tagged_and_legacy_findings_across_runs(self):
@@ -244,13 +246,18 @@ class Binding(unittest.TestCase):
 
 class Contract(unittest.TestCase):
     def test_one_contract_three_platforms(self):
+        source = (ATHENA / 'core/package/agents/reviewer.md').read_text(encoding='utf-8').strip()
+        self.assertIsNotNone(CONTRACT.fullmatch(source))
         files = [ATHENA / 'adapters/cc/package/agents/reviewer.md', ATHENA / 'adapters/cx/package/agents/reviewer.toml',
                  ATHENA / 'adapters/pi/top/plugin/prompts/reviewer.md']
-        blocks = [CONTRACT.search(f.read_text(encoding='utf-8')).group(0) for f in files]
-        self.assertEqual(len(set(blocks)), 1)
+        for file in files:
+            with self.subTest(file=file):
+                template = file.read_text(encoding='utf-8')
+                self.assertEqual(template.count('{{athena:REVIEWER_CONTRACT}}'), 1)
+                self.assertNotRegex(template, CONTRACT)
         for word in ('review_run_id', 'frontmatter:', 'packet_sha256', 'native_output_ref'):
-            self.assertNotIn(word, blocks[0])
-        self.assertIn('VERDICT: PASS|CONCERNS|REWORK|FAIL', blocks[0])
+            self.assertNotIn(word, source)
+        self.assertIn('VERDICT: PASS|CONCERNS|REWORK|FAIL', source)
 
     def test_workflow_ships_to_cc_and_only_drives_the_cli(self):
         with tempfile.TemporaryDirectory() as tmp:

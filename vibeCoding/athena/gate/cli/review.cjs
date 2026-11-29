@@ -210,7 +210,11 @@ function accept(argv, io) {
   fs.appendFileSync(path.join(ctx.sprintDir, 'log.md'), `- ${today()} review ${run.slice(0, 8)}: ${parsed.verdict} (${parsed.findings.length} findings)\n`);
   io.stdout.write(`review ${run}: ${parsed.verdict}, ${parsed.findings.length} finding(s) → sprints/${ctx.sprint}/review.json\n`);
   if (parsed.verdict === 'PASS') return 0;
-  io.stderr.write(`next: athena review show   # resolve each finding, re-run evidence (athena run --rebind), then ${PREPARE}\n`);
+  const nonBlocking = parsed.verdict === 'CONCERNS' && parsed.findings.every(f => f.sev === 'P2' || f.sev === 'P3');
+  const next = nonBlocking
+    ? 'if current, record findings as debt and continue to ship'
+    : `resolve blockers or complete the review, re-run evidence (athena run --rebind) if source changed, then ${PREPARE}`;
+  io.stderr.write(`next: athena review show   # ${next}\n`);
   return 3;
 }
 
