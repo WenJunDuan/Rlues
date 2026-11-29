@@ -142,8 +142,8 @@ function appendFindings(ctx, { run, verdict, findings, accepted_at: at }) {
   try { writerFamily = JSON.parse(fs.readFileSync(path.join(ctx.sprintDir, 'external-writer.json'), 'utf8'))?.family; }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
   const rows = findings.map(({ sev, loc, text, tag }) => {
-    // Preserve synthetic and legacy locations verbatim, including numeric evidence IDs.
-    const source = SPECIAL_LOCATION.test(loc) ? null : loc.match(/^(.+):(\d+)$/);
+    // Preserve synthetic locations verbatim, including numeric evidence IDs.
+    const source = SPECIAL_LOCATION.test(loc) ? null : loc.match(/^(.+?):(\d+)/);
     return JSON.stringify({
       sprint: ctx.sprint, run, severity: sev, file: source ? source[1] : loc, line: source ? Number(source[2]) : null,
       text, tag, writer_family: writerFamily, verdict, at,

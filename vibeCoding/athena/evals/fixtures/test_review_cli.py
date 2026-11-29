@@ -139,6 +139,18 @@ class ReviewFlow(unittest.TestCase):
         self.assertIn('unknown finding tag', result.stderr)
         self.assertFalse((root / '.ai_state/findings.jsonl').exists())
 
+    def test_finding_location_splits_at_first_line_number(self):
+        root = v2project(tmpdir(self))
+        ready(self, root)
+        ok(self, athena('review', 'prepare', cwd=root))
+        result = accept(root, '- [P2] app.js:1:5 — edge case\nVERDICT: CONCERNS\n')
+        self.assertEqual(result.returncode, 3, result.stderr)
+        state = root / '.ai_state'
+        finding = json.loads((state / 'findings.jsonl').read_text(encoding='utf-8'))
+        self.assertEqual((finding['file'], finding['line']), ('app.js', 1))
+        receipt = json.loads((state / 'sprints/s-x/review.json').read_text(encoding='utf-8'))
+        self.assertEqual(receipt['findings'][0]['loc'], 'app.js:1:5')
+
     def test_accept_refuses_when_findings_cannot_be_written(self):
         root = v2project(tmpdir(self))
         ready(self, root)
