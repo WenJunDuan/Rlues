@@ -46,10 +46,22 @@ class ClaudeSettings(unittest.TestCase):
             for tool in ('Read', 'Edit'):
                 self.assertIn(f'{tool}({path})', deny)
 
-    def test_irreversible_commands_ask(self):
-        ask = cc()['permissions']['ask']
-        for rule in ('Bash(git push *)', 'Bash(git reset --hard *)', 'Bash(npm publish *)'):
+    def test_athena_allowed_and_publish_asks(self):
+        permissions = cc()['permissions']
+        self.assertIn('Bash(athena *)', permissions['allow'])
+        self.assertIn('PowerShell(athena *)', permissions['allow'])
+        ask = permissions['ask']
+        for rule in ('Bash(npm publish *)', 'Bash(pnpm publish *)',
+                     'Bash(yarn publish *)', 'Bash(docker push *)'):
             self.assertIn(rule, ask)
+        self.assertFalse(any(rule.startswith(('Bash(git ', 'PowerShell(git ')) for rule in ask))
+
+    def test_fable_advisor_can_fetch_feature_flags(self):
+        settings = cc()
+        self.assertEqual((settings['model'], settings['advisorModel']), ('opus', 'fable'))
+        blockers = {'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC', 'CLAUDE_CODE_DISABLE_FEATURE_FLAGS',
+                    'DISABLE_GROWTHBOOK', 'DISABLE_TELEMETRY', 'DO_NOT_TRACK', 'CLAUDE_CODE_DISABLE_ADVISOR_TOOL'}
+        self.assertFalse(blockers.intersection(settings['env']))
 
     def test_no_pinned_or_undocumented_env(self):
         env = cc()['env']

@@ -6,7 +6,7 @@ stage: ""
 sprint: ""
 roadmap: ""
 next_action: ""
-route: ["2026-11-29 shipped 2026-11-29-cc-cx-config","2026-11-29 Quick 2026-11-29-cc-cx-config","2026-11-29 shipped 2026-11-29-local-codex-config"]
+route: ["2026-11-29 shipped 2026-11-29-cc-advisor","2026-11-29 Quick 2026-11-29-cc-advisor","2026-11-29 shipped 2026-11-29-cc-cx-config"]
 parallel_writers: 1
 exemptions: []
 flags: {}

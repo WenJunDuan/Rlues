@@ -1,17 +1,20 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "model": "opus",
+  "advisorModel": "fable",
   "fallbackModel": ["sonnet"],
   "worktree": {
     "baseRef": "head"
   },
   "env": {
     "VIBECODING_ATHENA_VERSION": "{{athena:ATHENA_VERSION}}",
-    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+    "DISABLE_ERROR_REPORTING": "1",
     "CLAUDE_CODE_ATTRIBUTION_HEADER": "0"
   },
   "permissions": {
     "allow": [
+      "Bash(athena *)",
+      "PowerShell(athena *)",
       "Bash(npm test *)",
       "Bash(npm run test *)",
       "Bash(npm run build *)",
@@ -40,8 +43,6 @@
       "Bash(tsc --noEmit *)"
     ],
     "ask": [
-      "Bash(git push *)",
-      "Bash(git reset --hard *)",
       "Bash(npm publish *)",
       "Bash(pnpm publish *)",
       "Bash(yarn publish *)",

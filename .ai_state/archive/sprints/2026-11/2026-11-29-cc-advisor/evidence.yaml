@@ -1,0 +1,9 @@
+sprint: "2026-11-29-cc-advisor"
+shipped: "2026-11-29T04:28:11.634Z"
+tree_sha: "cd091a48315f8cad21bc5cd08bb4bb5db8992729"
+review: {run: "", verdict: ""}
+final: {id: "81084dd05ec3", command: "python -m pytest -q vibeCoding/athena/evals/fixtures/test_package_config.py vibeCoding/athena/evals/fixtures/test_build.py::BuildBaseline", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "CC 构建配置具有 Opus/Fable 配对，允许获取 Advisor 所需功能标志，通过官方 schema。", evidence: ["81084dd05ec3"]}
+  - {id: AC2, text: "首装模板允许 Athena 命令，Git 项不重新加入 ask，发布确认保留，配置和构建回归检查通过。", evidence: ["81084dd05ec3"]}
+  - {id: AC3, text: "安装说明列出已有 CC 配置的迁移步骤与 Advisor 的运行前提。", evidence: ["81084dd05ec3"]}

@@ -51,7 +51,13 @@ athena doctor                            # 必须输出 doctor: no drift
 | `~/.codex/config.toml` | **只在首装时写入包模板**；已有文件只改写 `[shell_environment_policy.set]` 的 `VIBECODING_VERSION` |
 | 会话数据 | `sessions`、`history.jsonl`、`projects`、SQLite 等不动 |
 
-包模板的安全基线（首装时生效）：CC 拒读/拒改密钥文件（`.env*`、`~/.ssh`、`~/.aws`、`*.pem` 等），force push / publish 需确认；CX 为官方默认 `on-request` + `workspace-write`。用户自己的放宽（如 `danger-full-access`）属于个人配置，安装器不改。
+包模板的权限基线（首装时生效）：CC 拒读和拒改密钥文件（`.env*`、`~/.ssh`、`~/.aws`、`*.pem` 等），允许 Bash 和 PowerShell 中的 `athena` 命令，Bash 发布命令仍需确认。CX 使用 `on-request` 和 `workspace-write`。
+
+### Claude Code Advisor
+
+CC 模板使用 `model: "opus"` 和 `advisorModel: "fable"`，同时保留 Sonnet 作为主模型不可用时的备选。Fable Advisor 需要 [Fable 访问权限](https://code.claude.com/docs/en/advisor.md#requirements)，部分套餐还需用户通过 `/model fable` 同意用量计费，然后切回 Opus。顾问调用会消耗用量。
+
+已有安装按表中的规则合并。若要采用新模板，在个人 `~/.claude/settings.json` 中核对主模型和顾问，手动将 `Bash(athena *)` 与 `PowerShell(athena *)` 加入 `permissions.allow`，并按个人偏好删除旧的 Git `ask` 条目。对需要获取功能标志的供应商，使用 Advisor 前还需从配置和环境中取消 `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`、`DISABLE_TELEMETRY` 等[会阻断标志获取的设置](https://code.claude.com/docs/en/env-vars.md#features-that-need-feature-flag-fetching)。模板以 `DISABLE_ERROR_REPORTING=1` 单独关闭错误报告，使用指标按客户端默认设置处理。
 
 ### Codex 模型与自定义代理参考
 
@@ -76,7 +82,7 @@ requires_openai_auth = true
 ### 版本与能力核查（2026-11-18）
 
 - [Codex 发布历史](https://learn.chatgpt.com/docs/changelog)列出 0.169.1 和 GPT-6.2 Sol/Astra。用 `codex features list` 核对当前进程支持的开关。0.169.1 将 `multi_agent_v2` 列为 stable，`multi_agent` 列为 deprecated，`js_repl` 列为 removed。并发数配置见[官方配置参考](https://learn.chatgpt.com/docs/config-file/config-reference)。
-- [Claude Code 2.1.327 发布记录](https://github.com/anthropics/claude-code/releases/tag/v2.1.327)包含 Remote Control 和项目 MCP 配置修复。用 `claude --version`、`claude doctor` 和 `/mcp` 核对本机版本、运行条件和连接。模板启用了六个插件。`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` 限制可选联网能力，包含 Remote Control 的功能评估。见[官方环境变量说明](https://code.claude.com/docs/en/env-vars)。
+- [Claude Code 2.1.327 发布记录](https://github.com/anthropics/claude-code/releases/tag/v2.1.327)包含 Remote Control 和项目 MCP 配置修复。用 `claude --version`、`claude doctor` 和 `/mcp` 核对本机版本、运行条件和连接。模板启用了六个插件。
 
 ## 5. 安装后检查
 
