@@ -137,19 +137,55 @@ function acSha(designText) {
 }
 
 function appendFindings(ctx, { run, verdict, findings, accepted_at: at }) {
-  if (!findings.length) return;
-  let writerFamily;
-  try { writerFamily = JSON.parse(fs.readFileSync(path.join(ctx.sprintDir, 'external-writer.json'), 'utf8'))?.family; }
-  catch (error) { if (error.code !== 'ENOENT') throw error; }
+  const file = path.join(ctx.aiState, 'findings.jsonl');
+  let previous = [];
+  try {
+    previous = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean)
+      .map(line => JSON.parse(line)).filter(row => row.run === run);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw new Error(`cannot read ${file}: ${error.message}`, { cause: error });
+  }
   const rows = findings.map(({ sev, loc, text, tag }) => {
     // Preserve synthetic locations verbatim, including numeric evidence IDs.
     const source = SPECIAL_LOCATION.test(loc) ? null : loc.match(/^(.+?):(\d+)/);
-    return JSON.stringify({
+    return {
       sprint: ctx.sprint, run, severity: sev, file: source ? source[1] : loc, line: source ? Number(source[2]) : null,
-      text, tag, writer_family: writerFamily, verdict, at,
-    });
+      text, tag, verdict,
+    };
   });
-  fs.appendFileSync(path.join(ctx.aiState, 'findings.jsonl'), `${rows.join('\n')}\n`, { encoding: 'utf8', mode: 0o600 });
+  if (previous.length) {
+    if (rows.length !== previous.length || rows.some((row, i) => Object.entries(row).some(([key, value]) => previous[i][key] !== value))) {
+      throw refuse(`run ${run} already recorded different findings; prepare a new run for a different review`, PREPARE);
+    }
+    return previous[0].at;
+  }
+  if (rows.length) {
+    let writerFamily;
+    try { writerFamily = JSON.parse(fs.readFileSync(path.join(ctx.sprintDir, 'external-writer.json'), 'utf8'))?.family; }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
+    const batch = rows.map(row => JSON.stringify({ ...row, writer_family: writerFamily, at }));
+    fs.appendFileSync(file, `${batch.join('\n')}\n`, { encoding: 'utf8', mode: 0o600 });
+  }
+  return at;
+}
+
+function publishReview(ctx, record, ledger) {
+  const { run, output_sha: outputSha, verdict, findings } = record;
+  const lock = path.join(runsDir(ctx), `${run}.accept.lock`);
+  try { fs.mkdirSync(lock); }
+  catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+    throw refuse(`review run ${run} is locked for acceptance`, acceptCmd(run));
+  }
+  try {
+    // A retry can find the batch even when the previous attempt failed to publish the receipt.
+    record.accepted_at = appendFindings(ctx, record);
+    fs.writeFileSync(path.join(ctx.sprintDir, 'review.json'), `${JSON.stringify(record, null, 2)}\n`);
+    fs.appendFileSync(ledger, `${JSON.stringify({ run, output_sha: outputSha, at: record.accepted_at })}\n`);
+    fs.appendFileSync(path.join(ctx.sprintDir, 'log.md'), `- ${today()} review ${run.slice(0, 8)}: ${verdict} (${findings.length} findings)\n`);
+  } finally {
+    fs.rmdirSync(lock);
+  }
 }
 
 function accept(argv, io) {
@@ -208,11 +244,7 @@ function accept(argv, io) {
     reviewer: { platform: f.platform || null, agent_id: f['reviewer-agent'] || null, family: f.family || process.env.ATHENA_REVIEWER_FAMILY || 'unknown' },
     accepted_at: new Date().toISOString(),
   };
-  // Publish the receipt only after its findings have been recorded.
-  appendFindings(ctx, record);
-  fs.writeFileSync(path.join(ctx.sprintDir, 'review.json'), `${JSON.stringify(record, null, 2)}\n`);
-  fs.appendFileSync(ledger, `${JSON.stringify({ run, output_sha: outputSha, at: record.accepted_at })}\n`);
-  fs.appendFileSync(path.join(ctx.sprintDir, 'log.md'), `- ${today()} review ${run.slice(0, 8)}: ${parsed.verdict} (${parsed.findings.length} findings)\n`);
+  publishReview(ctx, record, ledger);
   io.stdout.write(`review ${run}: ${parsed.verdict}, ${parsed.findings.length} finding(s) → sprints/${ctx.sprint}/review.json\n`);
   if (parsed.verdict === 'PASS') return 0;
   const next = parsed.verdict === 'CONCERNS'

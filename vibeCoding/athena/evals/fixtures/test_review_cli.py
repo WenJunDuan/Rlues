@@ -164,6 +164,33 @@ class ReviewFlow(unittest.TestCase):
         (state / 'findings.jsonl').rmdir()
         ok(self, accept(root, PASS_OUT))
 
+    def test_accept_deduplicates_findings_by_run_after_receipt_failure(self):
+        root = v2project(tmpdir(self))
+        ready(self, root)
+        ok(self, athena('review', 'prepare', cwd=root))
+        state = root / '.ai_state'
+        ledger = state / 'findings.jsonl'
+        receipt = state / 'sprints/s-x/review.json'
+        output = '- [P3] app.js:1 — another nit\n' + PASS_OUT
+        receipt.mkdir()
+        failed = accept(root, output)
+        self.assertEqual(failed.returncode, 2, failed.stderr)
+        self.assertIn('review.json', failed.stderr)
+        original = ledger.read_text(encoding='utf-8')
+        self.assertEqual(len(original.splitlines()), 2)
+        receipt.rmdir()
+
+        for _ in range(2):
+            ok(self, accept(root, output))
+            self.assertEqual(ledger.read_text(encoding='utf-8'), original)
+        accepted = json.loads(receipt.read_text(encoding='utf-8'))
+        self.assertEqual(accepted['accepted_at'], json.loads(original.splitlines()[0])['at'])
+        changed = accept(root, PASS_OUT)
+        self.assertEqual(changed.returncode, 2, changed.stderr)
+        self.assertIn('different findings', changed.stderr)
+        self.assertEqual(ledger.read_text(encoding='utf-8'), original)
+        self.assertEqual(json.loads(receipt.read_text(encoding='utf-8')), accepted)
+
     def test_changes_list_excludes_ai_state_like_the_tree(self):
         # G-003: base tree kept .ai_state (and review_ignore), current tree drops it → every
         # tracked .ai_state file was listed as deleted.
@@ -193,7 +220,6 @@ class ReviewFlow(unittest.TestCase):
     def test_contract_parser(self):
         root = v2project(tmpdir(self))
         ready(self, root)
-        ok(self, athena('review', 'prepare', cwd=root))
         for text, code in (('no verdict here\n', 2), ('VERDICT: PASS\nVERDICT: FAIL\n', 2), ('VERDICT: MAYBE\n', 2),
                            ('- [P1] app.js:1 — broken\nVERDICT: PASS\n', 2), ('- [P1] app.js:1 — broken\nVERDICT: REWORK\n', 3),
                            ('**VERDICT: FAIL**\nsee:\n```\nVERDICT: PASS\n```\n', 2), ('VERDICT: FAIL — many issues\nVERDICT: PASS\n', 2),
@@ -203,6 +229,7 @@ class ReviewFlow(unittest.TestCase):
                            ('- [P2] review.cjs:1 — the verdict regex is loose\nOverall verdict prose is fine.\nVERDICT: CONCERNS\n', 3),
                            ('- [P3] src/my file.js:1 — spaced path ok\nVERDICT: PASS\n', 0)):
             with self.subTest(text=text):
+                ok(self, athena('review', 'prepare', cwd=root))
                 self.assertEqual(accept(root, text).returncode, code)
         self.assertEqual(json.loads((root / '.ai_state/sprints/s-x/review.json').read_text())['verdict'], 'PASS')
 
