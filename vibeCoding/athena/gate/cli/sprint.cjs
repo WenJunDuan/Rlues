@@ -155,6 +155,8 @@ function resume(argv, io) {
   if (!idle(ctx)) throw new UsageError(`sprint ${ctx.sprint || '?'} is in flight (stage ${ctx.stage || '?'}); ${slug} was not resumed\nnext: athena sprint pause --resume-when "<condition>"   # then athena sprint resume ${slug}`);
   if (!fs.existsSync(path.join(ctx.aiState, 'sprints', slug, 'design.md'))) throw new UsageError(`sprints/${slug}/design.md not found (archived sprints: move it back first)`);
   const { file, fm } = designFm(ctx, slug);
+  // G-045: _index.path comes from the design front matter; a hand-written design without it left path empty and H1 refused writers.
+  if (!PATHS.has(String(fm.path))) throw new UsageError(`sprints/${slug}/design.md front matter path ${JSON.stringify(fm.path ?? '')} is not one of ${[...PATHS].join(', ')}; add it, then resume`);
   const stage = STAGES.has(String(fm.paused_stage)) ? fm.paused_stage : 'impl';
   state.setFields(file, { status: 'active' });
   if (fm.roadmap && fm.item) state.setItem(state.itemsFile(ctx.aiState, fm.roadmap), fm.item, { status: 'active' });
