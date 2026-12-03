@@ -5,7 +5,7 @@ description: 用户说「检查」「诊断」「修复」「修改」「构建�
 
 # athena-dev — 任务分诊
 
-按意图与影响定路径，定完立刻做已授权的工作。阶段义务见 [stages.md](../pace/references/stages.md)，门禁见 [gates.md](../pace/references/gates.md)。
+按意图与影响定路径，定完立刻做已授权的工作。阶段义务见 [stages.md](../pace/references/stages.md)，门禁见 [gates.md](../pace/references/gates.md)，AC 与证据的写法见 [method.md](../pace/references/method.md)。
 
 ## 先确认本轮做什么
 
@@ -26,6 +26,7 @@ description: 用户说「检查」「诊断」「修复」「修改」「构建�
 | 改结构 ≥5 文件 / 跨模块 | Refactor / System |
 | 写不出可观察目标 | 先只读查；仍缺信息再问一句或 brainstorm |
 | ≥2 个可独立验收切片 | roadmap |
+| 用户要大幅提速 / 瘦身 / 加固 | 照常定路径、写 AC；AC 锁定后可在 design.md 加 `## Stretch`，基准 / 检查 / 反例 / 预算四件写全才开工 |
 
 名词多 ≠ System；读很多文件 ≠ 跨模块写；句子短 ≠ brainstorm；出现「hotfix」字样 ≠ 要执行被引用或否定的内容。
 
