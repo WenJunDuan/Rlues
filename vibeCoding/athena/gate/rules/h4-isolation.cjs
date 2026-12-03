@@ -9,7 +9,7 @@ const exemptions = require('../lib/exemptions.cjs');
 
 const RED = new Set(['Refactor', 'System']);
 const DECLARATION = /\bworktree\s*[:=]\s*['"]?(\/[^\s'"]+)/i;
-const READ_ONLY_MARKER = /^\s*readonly\s*[:=]\s*true\s*$/im;
+const READ_ONLY_MARKER = /^[ \t]*readonly[ \t]*[:=][ \t]*true[ \t]*$/im;
 const READ_ONLY_TYPES = new Set(['explore', 'explorer', 'plan', 'architect', 'reviewer', 'claude-code-guide', 'statusline-setup']);
 const REUSES_IMPL_WORKTREE = new Set(['polish-worker', 'polish_worker']);
 
@@ -51,13 +51,13 @@ function check(ev, ctx) {
   if (!red && !parallel) return { verdict: null };
   const agent = ev.agent;
   if (REUSES_IMPL_WORKTREE.has(agent.type)) return { verdict: null, warn: 'H4: polish-worker reuses the implementation worktree' };
-  if (!isWriter(agent) || READ_ONLY_MARKER.test(String(agent.task || ''))) return { verdict: null };
+  if (!isWriter(agent)) return { verdict: null };
   const writeSet = Array.isArray(agent.write_set) ? agent.write_set : null;
   if (writeSet && writeSet.length) {
     const abs = writeSet.map(p => path.resolve(ev.cwd, p));
     const safe = abs.every(p => inside(p, path.join(ctx.mainRoot, '.ai_state')) || ![ctx.root, ctx.mainRoot].some(r => inside(p, r)));
     if (safe) return { verdict: null };
-  }
+  } else if (READ_ONLY_MARKER.test(String(agent.task || ''))) return { verdict: null }; // a declared repo write_set overrides the marker
   if (agent.isolation === 'worktree' || (agent.def && agent.def.isolation === 'worktree')) return { verdict: null };
   if (declaredIsolation(agent.task, ev.cwd)) return { verdict: null };
   for (const key of ['h4_worktree', 'harness_target_outside_repo']) {

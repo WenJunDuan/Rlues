@@ -7,7 +7,8 @@ from pathlib import Path
 import subprocess
 import unittest
 
-from gate_harness import (green, red, ENV, GATE, GOOD_DESIGN, PLATFORMS, athena, call, git, project, set_index, sprint_dir, tmpdir)
+from gate_harness import (green, red, ENV, GATE, GOOD_DESIGN, PLATFORMS, athena, call, git, payload, project, set_index, sprint_dir,
+                          tmpdir)
 
 
 class H1DesignFirst(unittest.TestCase):
@@ -254,9 +255,24 @@ class H4Isolation(unittest.TestCase):
         for platform in ('cc', 'cx'):
             with self.subTest(platform=platform):
                 self.assertFalse(call(platform, 'agent', root, env=env, type='general-purpose', task=task).blocked)
-                for bad in ('readonly: false\nsurvey', 'survey, not readonly: true', '只读梳理任务（不改任何仓库文件）'):
+                for bad in ('readonly: false\nsurvey', 'survey, not readonly: true', '只读梳理任务（不改任何仓库文件）',
+                            'readonly:\ntrue\nsurvey', 'readonly\n: true', 'readonly: \ntrue'):
                     with self.subTest(task=bad):
                         self.assertTrue(call(platform, 'agent', root, env=env, type='general-purpose', task=bad).blocked)
+
+    def test_readonly_marker_yields_to_repo_write_set(self):
+        """G-048 review P1: a write_set inside the repo overrides `readonly: true`."""
+        root, _, env = self.parallel_with_clean_home()
+
+        def spawn(write_set):
+            body = payload('cc', 'agent', root, type='general-purpose', task='readonly: true\nsurvey')
+            body['tool_input']['write_set'] = write_set
+            proc = subprocess.run(['node', str(GATE / 'hook.cjs'), 'PreToolUse', '--platform', 'cc'], input=json.dumps(body),
+                                  text=True, capture_output=True, env={**ENV, **env})
+            return proc.returncode
+
+        self.assertEqual(spawn([str(root / 'app.js')]), 2, 'repo write_set blocks despite the marker')
+        self.assertEqual(spawn(['/tmp/athena-scan/notes.md']), 0, 'outside-repo write_set passes')
 
     def test_main_checkout_writer_still_blocked(self):
         """G-048 AC3: unmarked writers without isolation keep the old verdict."""
