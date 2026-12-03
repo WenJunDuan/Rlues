@@ -21,10 +21,12 @@ const CAP = 50 * 1024 * 1024;
 const ARCHIVE_KEEP_MS = 30 * 24 * 3600 * 1000;
 const FINDINGS_MAX = 128 * 1024;
 const FINDINGS_KEEP_MS = 90 * 24 * 3600 * 1000;
-// Never aged out: probe/baselines, migration keep-sakes and snapshots (review S4 P2). A baseline is a
-// file NAMED baseline (baseline.json, baseline-perf.jsonl, …) outside evidence/ — not any name holding
-// the word (sprint slugs like baseline-check, not-a-baseline.bin).
-const PROTECTED = /(^|\/)(probe\.json|_index\.v1\.md)$|^snapshots\/|^(?!(?:archive\/)?evidence\/)(?:[^/]+\/)*baseline(?:[-_.][\w.-]*)?\.(?:json|jsonl|md|txt|ya?ml|csv)$/;
+// Never aged out: probe.json, migration keep-sakes, snapshots and baselines (review S4 P2). A baseline
+// is anything under a directory named baseline/ (build-spec r3: 删 >14 天且非 `baseline/`) or a file
+// named baseline (baseline, baseline.json, baseline-perf.tsv, …). Evidence files are named after
+// sprints, so nothing under evidence/ or archive/evidence/ is a baseline (slug baseline-check), and a
+// name that merely holds the word is not one either (not-a-baseline.bin).
+const PROTECTED = /(^|\/)(probe\.json|_index\.v1\.md)$|^snapshots\/|^(?!(?:archive\/)?evidence\/)(?:[^/]+\/)*baseline(?:\/.+|[-_.][^/]*)?$/;
 const ARCHIVED = /^archive\//;
 
 function closeMonth(ctx, dry, report, touched) {

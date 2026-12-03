@@ -2,12 +2,13 @@
 import datetime
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import time
 import unittest
 
-from gate_harness import CLI, ENV, athena, git, tmpdir
+from gate_harness import CLI, ENV, GATE, athena, git, tmpdir
 from test_state_cli import MONTH, ok, ship_ready, v2project
 
 TASK_KEYS = {'schema', 'kind', 'id', 'title', 'scene', 'goal', 'opened', 'closed', 'result', 'acs', 'artifacts', 'counts', 'stretch'}
@@ -38,6 +39,8 @@ class ShipDigest(unittest.TestCase):
         self.assertIn(f'.ai_state/archive/sprints/{MONTH}/s-x/', row['artifacts'])
         self.assertEqual(set(row['counts']), {'steps', 'fails', 'review_rounds'})
         self.assertIsNone(row['stretch'])
+        self.assertRegex(row['opened'], r'^\d{4}-\d{2}-\d{2}$')
+        self.assertRegex(row['closed'], r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$')
         archived = root / '.ai_state/.runtime/archive/evidence/s-x.jsonl'
         self.assertLess(time.time() - archived.stat().st_mtime, 600, 'the 30-day window starts at archiving')
         git(root, 'add', '-A', '.ai_state')
@@ -74,6 +77,45 @@ class ShipDigest(unittest.TestCase):
         self.assertEqual((row['schema'], row['kind'], row['id']), ('athena-export/1', 'task', 's-x'))
         self.assertTrue(row['title'].startswith('题') and row['goal'].startswith('目'))
         self.assertTrue(row['stretch']['goal'].startswith('拔') and row['stretch']['baseline'].startswith('基'))
+
+    def test_long_slug_and_cjk_acs_keep_the_archive_path_whole(self):
+        root = v2project(tmpdir(self))
+        slug = 'athena-ledger-diet-tidy-retention-and-month-pack-paths-' + 'v' * 90
+        ok(self, athena('sprint', 'start', 'r/x', '--slug', slug, cwd=root))
+        design = root / f'.ai_state/sprints/{slug}/design.md'
+        design.write_text(design.read_text(encoding='utf-8') + ''.join(f'\n- AC{i}: ' + '验收条款' * 40 for i in range(2, 10)), encoding='utf-8')
+        ship_ready(self, root, slug)
+        ok(self, athena('ship', cwd=root))
+        line = (root / f'.ai_state/archive/digest-{MONTH}.jsonl').read_text(encoding='utf-8').splitlines()[0]
+        self.assertLessEqual(len(line.encode('utf-8')), 2048)
+        row = json.loads(line)
+        self.assertEqual(row['id'], slug)
+        self.assertEqual(row['artifacts'], [f'.ai_state/archive/sprints/{MONTH}/{slug}/'])
+        self.assertTrue((root / row['artifacts'][0]).is_dir(), 'the digest points at the archived sprint')
+        self.assertEqual([a['id'] for a in row['acs']], [f'AC{i}' for i in range(2, 10)] + ['AC1'])
+        self.assertTrue(all(a['text'] for a in row['acs']), 'every AC keeps a share of the text budget')
+
+    def test_unvalidated_created_cannot_break_the_cap(self):
+        for created, opened in (('开' * 700, None), ('2026-11-30 ' + '尾' * 700, '2026-11-30'), ('"2026-11-30T08:00:00+08:00"', '2026-11-30T00:00:00.000Z')):
+            with self.subTest(created=created[:24]):
+                root = v2project(tmpdir(self), name=f'proj-{len(created)}')
+                ok(self, athena('sprint', 'start', 'r/x', '--slug', 's-x', cwd=root))
+                design = root / '.ai_state/sprints/s-x/design.md'
+                text, n = re.subn(r'(?m)^created:.*$', lambda m: f'created: {created}', design.read_text(encoding='utf-8'), count=1)
+                self.assertEqual(n, 1)
+                design.write_text(text, encoding='utf-8')
+                ship_ready(self, root, 's-x')
+                ok(self, athena('ship', cwd=root))
+                line = (root / f'.ai_state/archive/digest-{MONTH}.jsonl').read_text(encoding='utf-8').splitlines()[0]
+                self.assertLessEqual(len(line.encode('utf-8')), 2048)
+                self.assertEqual(json.loads(line)['opened'], opened)
+
+    def test_digest_builder_properties(self):
+        """Any input: line ≤ 2048 bytes, ids / paths / dates whole, free text only ever a prefix."""
+        done = subprocess.run(['node', str(Path(__file__).with_name('digest_properties.cjs')), str(GATE / 'cli/lib/digest.cjs'), '4000'],
+                              capture_output=True, text=True, env=ENV)
+        self.assertEqual(done.returncode, 0, done.stdout[-2000:] + done.stderr[-2000:])
+        self.assertRegex(done.stdout, r'^ok 4000 cases, \d+ at the cap, \d+ with omitted ACs, \d+ refused\n$')
 
 
 class TidyRetention(unittest.TestCase):
@@ -133,12 +175,19 @@ class TidyRetention(unittest.TestCase):
         stale = self.write('archive/evidence/baseline-check.jsonl', days=31)
         kept = self.write('perf/baseline.json', days=400)
         lookalike = self.write('review/not-a-baseline.bin', days=31)
+        in_dir = self.write('baseline/baseline-tokens.tsv', days=400)
+        nested = self.write('perf/baseline/tokens.bin', days=400)
+        named = self.write('perf/baseline-tokens.tsv', days=400)
+        slug_named = self.write('archive/evidence/baseline.jsonl', days=31)
         ok(self, athena('tidy', cwd=self.root))
         self.assertTrue(recent.exists(), 'the 50 MB cap never removes archived evidence inside 30 days')
         self.assertFalse(big.exists())
         self.assertFalse(stale.exists(), 'a sprint slug with "baseline" in it is not a protected baseline')
         self.assertTrue(kept.exists())
         self.assertFalse(lookalike.exists(), 'only files named baseline.* are protected')
+        self.assertTrue(in_dir.exists() and nested.exists(), 'everything under a baseline/ directory is kept (build-spec r3)')
+        self.assertTrue(named.exists(), 'a file named baseline-* is kept whatever its extension')
+        self.assertFalse(slug_named.exists(), 'evidence of a sprint called baseline is evidence, not a baseline')
 
     def test_dry_run_changes_nothing(self):
         accepted = self.write('review/aaaaaaaa-1/files.json', '{}\n')

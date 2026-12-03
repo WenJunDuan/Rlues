@@ -8,6 +8,7 @@ const path = require('path');
 const { requireCtx, flags, today, UsageError } = require('./lib/common.cjs');
 const state = require('./lib/state.cjs');
 const archive = require('./lib/archive.cjs');
+const digest = require('./lib/digest.cjs');
 const evidence = require('../lib/evidence.cjs');
 const frontmatter = require('../lib/frontmatter.cjs');
 const { git, idle } = require('../lib/context.cjs');
@@ -34,21 +35,10 @@ function summary(ctx, criteria, valid, review) {
   return { text: `${lines.join('\n')}\n`, uncovered };
 }
 
-const DIGEST_MAX = 2048;
-const cut = (v, n) => [...String(v || '')].slice(0, n).join('');
-/** At most n UTF-8 bytes, never splitting a character. */
-const cutBytes = (v, n) => {
-  let out = '';
-  for (const ch of v) { if (Buffer.byteLength(out + ch) > n) break; out += ch; }
-  return out;
-};
-const KEEP_WHOLE = new Set(['schema', 'kind', 'id', 'result', 'opened', 'closed']);
-/** Copy with every free-text string cut to n bytes (identity fields kept whole). */
-const capStrings = (value, n, key) => (typeof value === 'string' ? (KEEP_WHOLE.has(key) ? value : cutBytes(value, n))
-  : Array.isArray(value) ? value.map(v => capStrings(v, n))
-    : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, capStrings(v, n, k)])) : value);
-
-/** The `athena-export/1` task line (design CK §4) for the digest; rows = this sprint's evidence. */
+/**
+ * The `athena-export/1` task line (design CK §4) for the digest; rows = this sprint's evidence.
+ * Returns {row, omitted} — see lib/digest.cjs for the size bound; throws when the line cannot be built.
+ */
 function exportRow(ctx, design, fm, criteria, valid, rows, uncovered, archivedRel) {
   const body = design.replace(/^---\n[\s\S]*?\n---\n/, '').replace(/<!--[\s\S]*?-->/g, '');
   const heading = (body.match(/^#\s+(.+)$/m) || [])[1] || '';
@@ -56,23 +46,16 @@ function exportRow(ctx, design, fm, criteria, valid, rows, uncovered, archivedRe
   const goal = body.split('\n').map(l => l.trim()).find(l => l && !/^(?:#|- AC\d|[-*]\s*$)/.test(l)) || title;
   const field = (key) => ((body.match(new RegExp(`^[ \\t]*(?:[-*][ \\t]*)?${key}[ \\t]*:[ \\t]*(\\S.*)$`, 'im')) || [])[1] || '').trim();
   const log = (() => { try { return fs.readFileSync(path.join(ctx.sprintDir, 'log.md'), 'utf8'); } catch (_) { return ''; } })();
-  const row = {
-    schema: 'athena-export/1', kind: 'task', id: ctx.sprint, title: cut(title, 160), scene: 'code', goal: cut(goal, 200),
-    opened: String(fm.created || '') || null, closed: new Date().toISOString(), result: uncovered.length ? 'partial' : 'done',
+  return digest.build({
+    id: ctx.sprint, title, goal, opened: fm.created, closed: new Date(), result: uncovered.length ? 'partial' : 'done',
     acs: criteria.map(ac => {
       const hit = valid.filter(r => (r.covers || []).includes(ac.id)).pop();
-      return { id: ac.id, text: cut(ac.text, 160), met: Boolean(hit), evidence: hit ? cut(`${hit.kind} exit ${hit.exit}: ${hit.command}`, 160) : '' };
+      return { id: ac.id, text: ac.text, met: Boolean(hit), evidence: hit ? `${hit.kind} exit ${hit.exit}: ${hit.command}` : '' };
     }),
     artifacts: [`${archive.stateRel(ctx, archivedRel)}/`],
     counts: { steps: rows.length, fails: rows.filter(r => Number.isInteger(r.exit) && r.exit !== 0).length, review_rounds: (log.match(/^- \S+ review [0-9a-f]{8}: /gm) || []).length },
-    stretch: field('stretch') ? { goal: cut(field('stretch'), 160), baseline: cut(field('baseline'), 160) || null, result: null } : null,
-  };
-  // athena-export/1: one line ≤ 2 KB (bytes) — cut every free-text field to 256, 128, … bytes, then drop trailing ACs
-  const size = (r) => Buffer.byteLength(JSON.stringify(r));
-  let out = row;
-  for (let n = 256; size(out) > DIGEST_MAX && n >= 0; n = n > 16 ? n >> 1 : n - 16) out = capStrings(row, n);
-  while (size(out) > DIGEST_MAX && out.acs.length) out = { ...out, acs: out.acs.slice(0, -1) };
-  return out;
+    stretch: field('stretch') ? { goal: field('stretch'), baseline: field('baseline') } : null,
+  });
 }
 
 async function main(argv, io) {
@@ -106,7 +89,12 @@ async function main(argv, io) {
   if (itemsPath && (!fs.existsSync(itemsPath) || !state.readItems(itemsPath).items.some(it => it.slug === item))) {
     problems.push(`design names ${roadmap}/${item} but roadmap/${roadmap}/items.yaml has no such item`);
   }
+  let line = null;
+  if (!problems.length) {
+    try { line = exportRow(ctx, design, fm, h1.criteria(design), valid, evidence.read(ctx), uncovered, archive.archiveRel(slug)); } catch (error) { problems.push(error.message); }
+  }
   if (problems.length) { io.stderr.write(`athena ship: refused — ${problems.join('; ')}\n`); return 1; }
+  if (line.omitted.length) io.stderr.write(`advisory digest: ${line.omitted.join(', ')} left out of the 2 KB digest line (see evidence.yaml in the archive)\n`);
   const months = archive.packable(ctx).filter(name => {
     const why = archive.packProblems(ctx, name);
     for (const w of why) io.stderr.write(`advisory pack: ${w}\n`);
@@ -119,9 +107,8 @@ async function main(argv, io) {
     // `after`: the commit this ship lands on top of (the agent commits the state with the change).
     state.setItem(itemsPath, item, { status: 'done', done: { after: git(ctx.mainRoot, ['rev-parse', '--short', 'HEAD']) || '', review: (review && review.run) || '' } });
   }
-  const row = exportRow(ctx, design, fm, h1.criteria(design), valid, evidence.read(ctx), uncovered, archive.archiveRel(slug));
   const moved = archive.archiveSprint(ctx, slug);
-  archive.digest(ctx, row);
+  archive.digest(ctx, line.row);
   state.queueRemove(ctx.aiState, slug, itemsPath ? `${roadmap}/${item}` : '');
   state.setFields(path.join(ctx.aiState, '_index.md'), { path: '', stage: '', sprint: '', next_action: '', route_push: `${today()} shipped ${slug}` });
   const packed = months.map(name => archive.pack(ctx, name));
