@@ -1,7 +1,13 @@
 # 开场（用户说「开工 / 按会话流程」即执行）
 
 读：`athena status --brief`（默认队列前 5 项，`--limit 1..10`）与 `.ai_state/HANDOFF.md` 顶段（最新标题至下一同级标题前，多仓项目每个账本都查）；不整读 queue / SPRINTS / issues，摘要不足时按条目定位原文；各工作仓库的 `git status` / worktree / 分支；冒烟要用的端口；接了 issue tracker 的仓 `athena issue pull` 一次（不常驻）。
-漏项核对：先查 brief 的 waiting 与交接顶段；发现缺口时按指针核对往前几段交接的「下个会话」、调研档切片表与未完成 sprint（暂停 / 未合入分支），未完成的列进排队。
+漏项对账（排刀前必做，不能只读交接顶段；11-23 BQ 开场漏排 9 刀，用户追问才补）：
+1. 往前至少 3 段交接的「下个会话」与「待用户」清单。
+2. 近两周 `docs/research/*` 的切片表与「建议 / 先做」表。
+3. SPRINTS / queue 里的刀名，含未完成 sprint（暂停 / 未合入分支）。
+4. roadmap 中 pending / deferred 的条目。
+
+逐条对照已 ship 的 sprint（`archive/sprints/*/*` 目录名，多仓都查）与 git log，判为已交付、部分、未做、作废；未做与部分列进刀单并标来源。量大时派只读写者对账，主 agent 抽查后落账。刀单前附一行对账结论（核了哪些来源，补了几刀）。
 
 先用表格和用户核对 5 类，再给计划：
 

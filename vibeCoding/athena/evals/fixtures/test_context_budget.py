@@ -33,7 +33,7 @@ class DoctorContext(unittest.TestCase):
         self.assertRegex(text, rf'constitution\s+{len(claude)} B\s+≈\s*\d+ tok')
         resident = sum(f.stat().st_size for f in (home / '.claude/rules').glob('*.md') if not f.read_text().startswith('---\npaths:'))
         self.assertRegex(text, rf'rules without paths\s+{resident} B')
-        self.assertLessEqual(resident, 5200)
+        self.assertLessEqual(resident, 1419)  # 10.2.1 dist value; 10.3 AC4: not higher
         self.assertRegex(text, r'skill list\s+\d+ B\s+≈\s*\d+ tok\s+\d+ skills')
         self.assertRegex(text, r'agent descriptions\s+\d+ B\s+≈\s*\d+ tok\s+4 agents')
         project = len('# 项目\n'.encode()) + len('# 常驻规则\n'.encode())
