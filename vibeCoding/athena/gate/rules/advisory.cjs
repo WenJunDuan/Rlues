@@ -1,5 +1,5 @@
 'use strict';
-// A1–A10 advisory checks (design §5.4): warn, never block. Each check is isolated; an internal
+// A1–A11 advisory checks (design §5.4): warn, never block. Each check is isolated; an internal
 // error is itself a warning (allow + warn).
 const fs = require('fs');
 const path = require('path');
@@ -99,6 +99,12 @@ const CHECKS = {
       const size = Buffer.byteLength(read(path.join(ctx.aiState, name)) || '');
       if (size > 16384) notes.push(`${name} ${size} B (>16 KB)`);
     }
+    // Ledger diet: tracked .ai_state files >200 KB (screenshots, PDFs, dumps); athena's own month packs excepted.
+    const owner = path.dirname(ctx.aiState);
+    const big = (git(owner, ['ls-files', '-z', '--', path.basename(ctx.aiState)]) || '').split('\0').filter(Boolean)
+      .filter(rel => !/\/archive\/\d{4}-\d{2}\.tar\.(?:zst|gz)$/.test(rel))
+      .filter(rel => (fs.statSync(path.join(owner, rel), { throwIfNoEntry: false }) || { size: 0 }).size > 200 * 1024);
+    if (big.length) notes.push(`${big.length} tracked file(s) >200 KB: ${big.slice(0, 3).join(', ')}${big.length > 3 ? ', …' : ''} (move binaries out of .ai_state)`);
     return notes.length ? `tidy due: ${notes.join('; ')} — run \`athena tidy\`` : null;
   },
   /** A8 exemptions expiring or invalid. */
@@ -125,11 +131,18 @@ const CHECKS = {
     const author = FAMILY[ev.platform];
     return data && author && data.reviewer && data.reviewer.family === author ? `reviewer family ${author} equals the author's` : null;
   },
+  /** A11 a stretch goal (R27) needs its baseline and budget written before work starts. */
+  A11(ctx) {
+    const design = (read(sprintFile(ctx, 'design.md')) || '').replace(/<!--[\s\S]*?-->/g, '');
+    if (!/^\s*(?:[-*]\s*)?stretch\s*:/im.test(design)) return null;
+    const miss = ['baseline', 'budget'].filter(key => !new RegExp(`^\\s*(?:[-*]\\s*)?${key}\\s*:\\s*\\S`, 'im').test(design));
+    return miss.length ? `design has a stretch: goal without ${miss.map(k => `${k}:`).join(' / ')} — write it before starting` : null;
+  },
 };
 
 const AT = {
-  ship: ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A9', 'A10'],
-  session: ['A7', 'A8'],
+  ship: ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A9', 'A10', 'A11'],
+  session: ['A7', 'A8', 'A11'],
 };
 
 /** Run the named checks; returns [{rule, message}]. */

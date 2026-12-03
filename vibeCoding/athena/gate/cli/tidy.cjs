@@ -1,6 +1,7 @@
 'use strict';
 // athena tidy [--dry-run]: the self-healing ledger (ai-state-v2 X7) — issues month-close,
-// monthly packing, hot-layer limit, .runtime retention (14 days / 50 MB), dead links.
+// monthly packing, hot-layer limit, .runtime retention (14 days / 50 MB; archived evidence 30 days),
+// accepted review packets, empty .runtime dirs, findings.jsonl hot window (90 days / 128 KB), dead links.
 const fs = require('fs');
 const path = require('path');
 const { requireCtx, flags, today } = require('./lib/common.cjs');
@@ -16,8 +17,12 @@ const HOT_MAX = 3;
 const FINISHED = new Set(['shipped', 'dropped', 'done']);
 const KEEP_MS = 14 * 24 * 3600 * 1000;
 const CAP = 50 * 1024 * 1024;
-// Never aged out: probe/baselines, migration keep-sakes, archived evidence and snapshots (review S4 P2).
-const PROTECTED = /(^|\/)(probe\.json|[^/]*baseline[^/]*|_index\.v1\.md)$|^(snapshots|archive)\//;
+// Archived raw evidence: ship wrote its digest line, so the raw jsonl lives 30 days after archiving.
+const ARCHIVE_KEEP_MS = 30 * 24 * 3600 * 1000;
+const FINDINGS_MAX = 128 * 1024;
+const FINDINGS_KEEP_MS = 90 * 24 * 3600 * 1000;
+// Never aged out: probe/baselines, migration keep-sakes and snapshots (review S4 P2).
+const PROTECTED = /(^|\/)(probe\.json|[^/]*baseline[^/]*|_index\.v1\.md)$|^snapshots\//;
 
 function closeMonth(ctx, dry, report, touched) {
   const file = issues.file(ctx.aiState);
@@ -101,11 +106,74 @@ function runtimeRetention(ctx, dry, report, justRotated) {
   let total = files.reduce((n, f) => n + f.size, 0);
   const drop = [];
   for (const f of candidates) {
-    if (now - f.mtime > KEEP_MS || total > CAP) { drop.push(f); total -= f.size; }
+    const keep = f.rel.startsWith(`archive${path.sep}`) ? ARCHIVE_KEEP_MS : KEEP_MS;
+    if (now - f.mtime > keep || total > CAP) { drop.push(f); total -= f.size; }
   }
   if (!drop.length) return;
-  report.push(`.runtime: remove ${drop.length} file(s) (>14 days or over 50 MB)`);
+  report.push(`.runtime: remove ${drop.length} file(s) (>14 days, archived evidence >30 days, or over 50 MB)`);
   if (!dry) for (const f of drop) fs.rmSync(f.full, { force: true });
+}
+
+/** An accepted review run needs only its packet: files.json (the whole tree listing) goes. */
+function acceptedPackets(ctx, dry, report) {
+  const dir = path.join(ctx.runtime, 'review');
+  const runs = ledger.readJsonl(path.join(dir, 'accepted.jsonl')).map(row => String(row.run || '')).filter(run => /^[0-9a-f-]{8,40}$/.test(run));
+  const files = [...new Set(runs)].map(run => path.join(dir, run, 'files.json')).filter(f => fs.existsSync(f));
+  if (!files.length) return;
+  report.push(`.runtime/review: remove files.json of ${files.length} accepted run(s)`);
+  if (!dry) for (const f of files) fs.rmSync(f, { force: true });
+}
+
+/** Remove empty directories below .runtime, deepest first; `*.lock` dirs are live locks. */
+function emptyDirs(ctx, dry, report) {
+  const removed = [];
+  const walk = (dir) => {
+    let entries = [];
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (_) { return false; }
+    let left = 0;
+    for (const e of entries) {
+      if (e.isDirectory() && !e.name.endsWith('.lock') && walk(path.join(dir, e.name))) continue;
+      left += 1;
+    }
+    if (left || dir === ctx.runtime) return false;
+    removed.push(dir);
+    if (!dry) fs.rmdirSync(dir);
+    return true;
+  };
+  walk(ctx.runtime);
+  if (removed.length) report.push(`.runtime: remove ${removed.length} empty dir(s)`);
+}
+
+/** findings.jsonl keeps 90 days and at most 128 KB; older rows move to archive/findings-<month of at>.jsonl. */
+function rotateFindings(ctx, dry, report, touched) {
+  const file = path.join(ctx.aiState, 'findings.jsonl');
+  let text;
+  try { text = fs.readFileSync(file, 'utf8'); } catch (_) { return; }
+  const lines = text.split('\n').filter(Boolean);
+  const parse = (line) => { try { return JSON.parse(line); } catch (_) { return {}; } };
+  const cutoff = Date.now() - FINDINGS_KEEP_MS;
+  let hot = Buffer.byteLength(text);
+  let n = 0;
+  while (n < lines.length && (hot > FINDINGS_MAX || Date.parse(parse(lines[n]).at) < cutoff)) {
+    hot -= Buffer.byteLength(lines[n]) + 1;
+    n += 1;
+  }
+  if (!n) return;
+  const months = new Map();
+  for (const line of lines.slice(0, n)) {
+    const at = String(parse(line).at || '').slice(0, 7);
+    const key = /^\d{4}-\d{2}$/.test(at) ? at : archive.month();
+    months.set(key, [...(months.get(key) || []), line]);
+  }
+  report.push(`findings.jsonl: archive ${n} row(s) → ${[...months.keys()].map(m => `archive/findings-${m}.jsonl`).join(', ')}`);
+  if (dry) return;
+  fs.mkdirSync(path.join(ctx.aiState, 'archive'), { recursive: true });
+  for (const [m, rows] of months) {
+    fs.appendFileSync(path.join(ctx.aiState, 'archive', `findings-${m}.jsonl`), `${rows.join('\n')}\n`, 'utf8');
+    touched.push(archive.stateRel(ctx, `archive/findings-${m}.jsonl`));
+  }
+  fs.writeFileSync(file, lines.slice(n).map(l => `${l}\n`).join(''), 'utf8');
+  touched.push(archive.stateRel(ctx, 'findings.jsonl'));
 }
 
 function main(argv, io) {
@@ -133,6 +201,7 @@ function main(argv, io) {
     report.push(`ledger counts (total/unfinished) unchanged: ${JSON.stringify(after)}`);
   }
   closeMonth(ctx, dry, report, touched);
+  rotateFindings(ctx, dry, report, touched);
   for (const name of archive.packable(ctx)) {
     const why = archive.packProblems(ctx, name);
     if (why.length) { report.push(`pack skipped: ${why.join('; ')}`); continue; }
@@ -141,7 +210,9 @@ function main(argv, io) {
   }
   hotLimit(ctx, dry, report, touched);
   const justRotated = rotateSubagents(ctx, dry, report);
+  acceptedPackets(ctx, dry, report);
   runtimeRetention(ctx, dry, report, justRotated);
+  emptyDirs(ctx, dry, report);
   for (const w of advisory.run(ctx, { platform: 'cli' }, ['A6', 'A7', 'A8'])) report.push(`advisory ${w.rule}: ${w.message}`);
   io.stdout.write(`${report.length ? report.join('\n') : 'tidy: nothing to do'}${dry ? '\n(dry-run: nothing changed)' : ''}\n`);
   return 0;

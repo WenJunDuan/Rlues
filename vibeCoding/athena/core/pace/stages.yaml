@@ -1,4 +1,4 @@
-# PACE 阶段静态事实（athena-10-1 S2：10.1 门禁核 H1–H5 / A1–A10）。
+# PACE 阶段静态事实（athena-10-1 S2：10.1 门禁核 H1–H5 / A1–A11）。
 # 写法：YAML 的 JSON 子集（YAML ⊃ JSON）——build.mjs 零依赖解析；整行 # 注释会被剥除。
 # 规则实现：vibeCoding/athena/gate/rules/*.cjs；evals/fixtures/test_gate_contracts.py 核对本表与实现一致。
 # stage id 保持 9 个（plan 仍在）；build 由本文件生成 contracts.json 与 pace/references/stages.md（勿手改后者）。
@@ -31,8 +31,9 @@
     "A1": "写者溯源（generator / 外部写者）", "A2": "R/S runtime-verify 与 polish 记录",
     "A3": "R/S ≥5 文件改动未更新 architecture/（base_commit 锚定）", "A4": "承诺记账闭合",
     "A5": "design 在实现开始后改动（基线已有 design）", "A6": "_index 指针存在",
-    "A7": "梳理阈值（热层 >3、issues >40、_index >3 KB、queue.md / SPRINTS.md >16 KB）", "A8": "豁免将到期/无效",
-    "A9": "Bugfix 复现测试在 red 记录后被改（flag bugfix_test_lock）", "A10": "reviewer 与作者同家族"
+    "A7": "梳理阈值（热层 >3、issues >40、_index >3 KB、queue.md / SPRINTS.md >16 KB、.ai_state 跟踪文件 >200 KB）", "A8": "豁免将到期/无效",
+    "A9": "Bugfix 复现测试在 red 记录后被改（flag bugfix_test_lock）", "A10": "reviewer 与作者同家族",
+    "A11": "design 有 stretch: 缺 baseline: / budget:"
   },
   "stages": [
     {"id": "brainstorm", "kind": "conditional", "when": "写不出可观察验收标准，或用户要求探索",
@@ -50,7 +51,7 @@
     {"id": "polish", "kind": "conditional", "paths": ["Refactor", "System"], "advisory": ["A2"], "exemption": "skip_polish"},
     {"id": "review", "kind": "core", "paths": ["Bugfix", "Feature", "Refactor", "System"], "hard": ["H3"],
      "produces": [{"file": "sprints/{slug}/review.json"}]},
-    {"id": "ship", "kind": "core", "hard": ["H2", "H3"], "advisory": ["A1", "A2", "A3", "A4", "A5", "A6", "A9", "A10"],
+    {"id": "ship", "kind": "core", "hard": ["H2", "H3"], "advisory": ["A1", "A2", "A3", "A4", "A5", "A6", "A9", "A10", "A11"],
      "note": "记账全部完成 → athena review prepare → reviewer → accept → ship"}
   ]
 }

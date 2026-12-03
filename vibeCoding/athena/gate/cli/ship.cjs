@@ -1,5 +1,5 @@
 'use strict';
-// athena ship: strict H2/H3 → runtime-read check → evidence.yaml → archive → items done →
+// athena ship: strict H2/H3 → runtime-read check → evidence.yaml → archive + digest line → items done →
 // queue → _index idle → monthly pack. Never stages or commits: the state goes into the agent's
 // commit with `git add -A .ai_state` (a pre-staged index made a plain `git merge` refuse). Nothing is touched on refusal.
 const tracker = require('../lib/tracker.cjs');
@@ -32,6 +32,29 @@ function summary(ctx, criteria, valid, review) {
     lines.push(`  - {id: ${ac.id}, text: ${yq(ac.text.slice(0, 160))}, evidence: ${JSON.stringify(ids)}}`);
   }
   return { text: `${lines.join('\n')}\n`, uncovered };
+}
+
+const cut = (v, n) => [...String(v || '')].slice(0, n).join('');
+
+/** The `athena-export/1` task line (design CK §4) for the digest; rows = this sprint's evidence. */
+function exportRow(ctx, design, fm, criteria, valid, rows, uncovered, archivedRel) {
+  const body = design.replace(/^---\n[\s\S]*?\n---\n/, '').replace(/<!--[\s\S]*?-->/g, '');
+  const heading = (body.match(/^#\s+(.+)$/m) || [])[1] || '';
+  const title = heading.replace(/^Design\s*[—–-]\s*/i, '').trim() || ctx.sprint;
+  const goal = body.split('\n').map(l => l.trim()).find(l => l && !/^(?:#|- AC\d|[-*]\s*$)/.test(l)) || title;
+  const field = (key) => ((body.match(new RegExp(`^\\s*(?:[-*]\\s*)?${key}\\s*:\\s*(.+)$`, 'im')) || [])[1] || '').trim();
+  const log = (() => { try { return fs.readFileSync(path.join(ctx.sprintDir, 'log.md'), 'utf8'); } catch (_) { return ''; } })();
+  return {
+    schema: 'athena-export/1', kind: 'task', id: ctx.sprint, title: cut(title, 160), scene: 'code', goal: cut(goal, 200),
+    opened: String(fm.created || '') || null, closed: new Date().toISOString(), result: uncovered.length ? 'partial' : 'done',
+    acs: criteria.map(ac => {
+      const hit = valid.filter(r => (r.covers || []).includes(ac.id)).pop();
+      return { id: ac.id, text: cut(ac.text, 160), met: Boolean(hit), evidence: hit ? cut(`${hit.kind} exit ${hit.exit}: ${hit.command}`, 160) : '' };
+    }),
+    artifacts: [`${archive.stateRel(ctx, archivedRel)}/`],
+    counts: { steps: rows.length, fails: rows.filter(r => Number.isInteger(r.exit) && r.exit !== 0).length, review_rounds: (log.match(/^- \S+ review [0-9a-f]{8}: /gm) || []).length },
+    stretch: field('stretch') ? { goal: cut(field('stretch'), 160), baseline: cut(field('baseline'), 160) || null, result: null } : null,
+  };
 }
 
 async function main(argv, io) {
@@ -78,7 +101,9 @@ async function main(argv, io) {
     // `after`: the commit this ship lands on top of (the agent commits the state with the change).
     state.setItem(itemsPath, item, { status: 'done', done: { after: git(ctx.mainRoot, ['rev-parse', '--short', 'HEAD']) || '', review: (review && review.run) || '' } });
   }
+  const row = exportRow(ctx, design, fm, h1.criteria(design), valid, evidence.read(ctx), uncovered, archive.archiveRel(slug));
   const moved = archive.archiveSprint(ctx, slug);
+  archive.digest(ctx, row);
   state.queueRemove(ctx.aiState, slug, itemsPath ? `${roadmap}/${item}` : '');
   state.setFields(path.join(ctx.aiState, '_index.md'), { path: '', stage: '', sprint: '', next_action: '', route_push: `${today()} shipped ${slug}` });
   const packed = months.map(name => archive.pack(ctx, name));

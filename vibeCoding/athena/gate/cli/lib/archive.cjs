@@ -94,11 +94,22 @@ function archiveSprint(ctx, slug, when = new Date()) {
     const keep = path.join(ctx.runtime, 'archive', 'evidence', `${slug}.jsonl`);
     fs.mkdirSync(path.dirname(keep), { recursive: true });
     fs.renameSync(raw, keep);
+    const now = new Date();
+    fs.utimesSync(keep, now, now); // tidy's 30-day window for archived evidence starts here
   }
   redirect(ctx, `${from}/`, `${rel}/`);
   const prefix = stateRel(ctx, from);
   const moved = tracked.map(f => stateRel(ctx, rel) + f.slice(prefix.length));
   return { rel, stage: [...tracked, ...moved, stateRel(ctx, 'archive/README.md'), ignoreFile] };
+}
+
+/** Append one `athena-export/1` line to archive/digest-<month>.jsonl (tracked; the long-lived layer). */
+function digest(ctx, row, when = new Date()) {
+  const rel = `archive/digest-${month(when)}.jsonl`;
+  const file = path.join(ctx.aiState, rel);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.appendFileSync(file, `${JSON.stringify(row)}\n`, 'utf8');
+  return rel;
 }
 
 function hasZstd() {
@@ -155,4 +166,4 @@ function stagePaths(ctx, paths) {
 /** Stage state files by .ai_state-relative path (files the CLI itself wrote). */
 function stage(ctx, rels) { stagePaths(ctx, rels.map(r => stateRel(ctx, r))); }
 
-module.exports = { keepIgnored, ignoredIn, runtimeReads, archiveSprint, archiveProblems, archiveRel, packable, pack, packProblems, redirect, stage, stagePaths, stateRel, inventory, month, hasZstd };
+module.exports = { digest, keepIgnored, ignoredIn, runtimeReads, archiveSprint, archiveProblems, archiveRel, packable, pack, packProblems, redirect, stage, stagePaths, stateRel, inventory, month, hasZstd };
