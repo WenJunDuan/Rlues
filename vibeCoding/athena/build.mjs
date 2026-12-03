@@ -17,6 +17,8 @@
 // they are rendered with this platform's vars.
 // Generated at the root of every output: contracts.json (from core/pace/stages.yaml),
 // GENERATED.md, manifest.json. Generated as a core file: skills/pace/references/stages.md.
+// core/pace/method.md (the method card shared with the product skill, which pins its sha256) ships
+// beside it as skills/pace/references/method.md, byte for byte: it is not rendered.
 // core/package/agents/reviewer.md is a build input rendered into adapter reviewer templates.
 //
 // Templates: {{athena:NAME}} is replaced by the platform's vars.NAME; {{athena:!NAME}} writes
@@ -40,6 +42,7 @@ const PLATFORM_RE = /^[a-z][a-z0-9-]*$/;
 const GENERATED_TITLE = "# Generated — do not edit\n";
 const GENERATED_FILES = ["contracts.json", "GENERATED.md", "manifest.json"];
 const REVIEWER_CONTRACT = "agents/reviewer.md";
+const METHOD_CARD = "core/pace/method.md";  // shipped unrendered; see the header
 
 class BuildError extends Error {}
 
@@ -234,12 +237,17 @@ function assemble(src, platform, version, reviewerContract) {
   };
   for (const name of GENERATED_FILES) claim(name, "build.mjs");
   const stages = contracts(src, version);
+  if (!fs.existsSync(path.join(src, METHOD_CARD))) throw new BuildError(`${METHOD_CARD}: not found`);
+  const method = fs.readFileSync(path.join(src, METHOD_CARD));
   for (const layer of layers) {
     const files = layer.files ? layer.files.map(name => path.join(layer.dir, name)) : walk(layer.dir);
     const entries = files.map(file => ({ rel: posix(path.relative(layer.dir, file)), read: () => fs.readFileSync(file),
       mode: fs.statSync(file).mode & 0o111 ? 0o755 : 0o644 }));
     if (layer.table) {
-      if (layer.core) entries.push({ rel: "skills/pace/references/stages.md", read: () => Buffer.from(stagesMd(stages.data, version), "utf8"), mode: 0o644, generated: true });
+      if (layer.core) {
+        entries.push({ rel: "skills/pace/references/stages.md", read: () => Buffer.from(stagesMd(stages.data, version), "utf8"), mode: 0o644, source: "core/pace/stages.yaml" });
+        entries.push({ rel: "skills/pace/references/method.md", read: () => method, mode: 0o644, source: METHOD_CARD, raw: true });
+      }
       for (const from of Object.keys(layer.table)) {
         if (!entries.some(e => e.rel === from || (from.endsWith("/") && e.rel.startsWith(from)))) {
           throw new BuildError(`adapters/${platform}/platform.json: ${layer.key} key ${from} matches no ${layer.core ? "core" : "source"} file`);
@@ -256,9 +264,9 @@ function assemble(src, platform, version, reviewerContract) {
         if (mapped !== null) inner = mapped;
       }
       const rel = posix(path.join(layer.prefix, inner));
-      const source = entry.generated ? "core/pace/stages.yaml" : `${layer.label}/${entry.rel}`;
+      const source = entry.source || `${layer.label}/${entry.rel}`;
       claim(rel, source);
-      outputs.set(rel, { content: render(entry.read(), vars, source), mode: entry.mode, source });
+      outputs.set(rel, { content: entry.raw ? entry.read() : render(entry.read(), vars, source), mode: entry.mode, source });
     }
   }
   const generated = (content, source = "build.mjs") => ({ content: Buffer.from(content, "utf8"), mode: 0o644, source });

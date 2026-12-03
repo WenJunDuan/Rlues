@@ -50,6 +50,7 @@ description: 用户说「下一步」「门禁怎么解」或出现分诊后流�
 | 场景 | Read |
 |---|---|
 | 阶段、硬门、提示项 | references/stages.md |
+| AC 写法、证据定义、三次即停、拔高目标 | references/method.md |
 | 门禁细节、豁免、熔断 | references/gates.md |
 | 派工、隔离、外部写者、整合 | references/execution.md |
 | 状态文件、恢复、梳理 | references/state.md |

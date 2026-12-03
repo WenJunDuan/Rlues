@@ -5,6 +5,7 @@ Run: python3 -m unittest discover -s vibeCoding/athena/evals/fixtures -t vibeCod
 """
 import hashlib
 import json
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -78,6 +79,13 @@ STAGE_DOCS = (
     VIBE / 'old/04-athena-8.9-9.9.9/codex/9.9.9/.codex/skills/pace/references/stages.md',
     VIBE / 'old/04-athena-8.9-9.9.9/pi-agent/plugin/skills/pace/references/stages.md',
 )
+
+
+METHOD_SOURCE = 'core/pace/method.md'  # Build input shipped unrendered into the pace skill.
+METHOD_SECTIONS = ('五阶段', 'AC 写法', '证据定义', '三次失败即停', '范围纪律', '拔高目标四件套')
+STRETCH_PARTS = ('基准', '检查', '反例', '预算')
+METHOD_DISTS = {'claude': '.claude/skills', 'codex': '.codex/skills', 'pi': 'plugin/skills',
+                'claude-plugin': 'skills', 'codex-plugin': 'skills'}
 
 
 def tree(root: Path) -> dict:
@@ -202,6 +210,45 @@ class BuildBaseline(unittest.TestCase):
                     self.assertIn(entry['mode'], ('0644', '0755'), rel)
                     on_disk_exec = bool((root / rel).stat().st_mode & 0o111)
                     self.assertEqual(entry['mode'] == '0755', on_disk_exec, rel)
+
+    def test_method_card_shape(self):
+        """athena-method AC1: one short card, six fixed sections, Stretch only as an opt-in after AC lock."""
+        text = (ATHENA / METHOD_SOURCE).read_text(encoding='utf-8')
+        self.assertLessEqual(len(text.splitlines()), 60)
+        self.assertNotIn('{{athena:', text, 'the card ships byte-identical, so it cannot use template vars')
+        self.assertEqual(re.findall(r'(?m)^## (.+)$', text), list(METHOD_SECTIONS))
+        for stage in ('分诊', '设计', '实施', '审查', '收口'):
+            self.assertRegex(text, rf'(?m)^\| {stage} \|')
+        stretch = text.split('## 拔高目标四件套', 1)[1]
+        for part in STRETCH_PARTS:
+            self.assertRegex(stretch, rf'(?m)^\| {part} \|')
+        for phrase in ('可选', 'AC 锁定之后', '不替换 AC', '四件齐全才开工'):
+            self.assertIn(phrase, stretch)
+
+    def test_method_card_ships_byte_identical_with_manifest_sha(self):
+        """athena-method AC2: every package that ships the pace skill ships the card unchanged."""
+        source = (ATHENA / METHOD_SOURCE).read_bytes()
+        digest = hashlib.sha256(source).hexdigest()
+        for platform, skills in METHOD_DISTS.items():
+            rel = f'{skills}/pace/references/method.md'
+            with self.subTest(platform=platform):
+                self.assertEqual((self.dist(platform) / rel).read_bytes(), source)
+                manifest = json.loads((self.dist(platform) / 'manifest.json').read_text(encoding='utf-8'))
+                entry = next(e for e in manifest['files'] if e['path'] == rel)
+                self.assertEqual(entry['sha256'], digest)
+                self.assertEqual(entry['source'], METHOD_SOURCE)
+                for skill in ('pace', 'brainstorm', 'athena-dev'):
+                    self.assertIn('method.md', (self.dist(platform) / skills / skill / 'SKILL.md').read_text(encoding='utf-8'), skill)
+
+    def test_design_template_offers_optional_stretch_block(self):
+        """athena-method AC3: the block stays commented out, so a new design has no Stretch until one is opted into."""
+        source = (ATHENA / 'gate/templates/design.md').read_text(encoding='utf-8')
+        self.assertEqual((self.dist('athena') / 'templates/design.md').read_text(encoding='utf-8'), source)
+        block = re.search(r'<!--(?:(?!-->)[\s\S])*?\n## Stretch\n([\s\S]*?)-->', source)
+        self.assertIsNotNone(block, '## Stretch must sit inside a comment')
+        self.assertIn('可选', block.group(0))
+        self.assertEqual(re.findall(r'(?m)^- (\w+): ', block.group(1)), ['stretch', 'baseline', 'check', 'counter', 'budget'])
+        self.assertLess(source.index('## 不做'), source.index('## Stretch'), 'after the parsed sections')
 
     def test_ac5_contracts_follow_stages_yaml(self):
         ids = None
