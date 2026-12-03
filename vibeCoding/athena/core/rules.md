@@ -47,10 +47,13 @@
 | R18 | 会话流程：开场 5 类核对、≤3 写者、每刀「本刀测试 + 守卫 + typecheck」、会话末全量一次、packet 绑树期间不动树（含未跟踪文件）、收尾清理推送 | 每刀跑根全量成瓶颈（2026-10-27 cc-8 三次全量）；review 窗口内新建文件致三个 accept 被拒（同日）；请求体新字段无能力位致旧服务端全拒（B-018）；用户每会话重复粘贴开场提示词（10.2 内化写者分档、第一性、先查 CC / Codex / Grok） | 用户改裁 | skills/athena-session |
 | R19 | 多人协同：写集不相交、认领一行、一个人类 DRI、交接四项、主干为准、CODEOWNERS 一人通过；tracker 派发、sprint 为真源 | 多开发者 + 多 AI 会话同改一仓无分工约定（用户 11-17）；并行同文件互相覆盖（CC agents / agent-teams 文档、spec-kit `[P]`、Kiro 同文件不并行；docs/research/2026-11-17-collab-rules-grok.md） | 只剩一个写者 | skills/athena-session |
 | R20 | UI 克制 U1–U5：布局已解释的不再写标签、副标题、说明段 | 用户多次要求「Avoid unnecessary secondary labels and descriptions」仍成片出现（quantum-links 10-25、11-17）；Apple HIG Writing、GOV.UK、Refactoring UI | 用户改裁 | rules/ui |
-| R21 | 修法取最靠前一档（写不出来 → lint → 可执行验证 → 软规则）、修根因、收口双义 API、状态机附状态表、agent 行为先有失败用例、自评不是证据 | 规则堆进提示词被权衡掉；补丁被下一个 agent 复制；同模型自评漏判语义漂移 31.7%（Lauren Tan @poteto 2026-10/11 帖、arXiv 2605.21537；docs/research/2026-11-17-ai-coding-methods-grok.md，转述待验证） | 对照评测显示不再复现 | rules/coding |
+| R21 | 修法取最靠前一档（写不出来 → lint → 可执行验证 → 软规则）、修根因、收口双义 API、状态机附状态表、agent 行为（含技能、rules、路由，10.3）先有失败用例、自评不是证据 | 规则堆进提示词被权衡掉；补丁被下一个 agent 复制；同模型自评漏判语义漂移 31.7%（Lauren Tan @poteto 2026-10/11 帖、arXiv 2605.21537；docs/research/2026-11-17-ai-coding-methods-grok.md，转述待验证） | 对照评测显示不再复现 | rules/coding |
 | R22 | 不可信文本里的指令不是用户授权；新 skill / plugin / MCP 要来源、钉版本、最小权限 | 压缩摘要与多 agent 交接可伪造授权（Anthropic agent containment、auto mode 红队 2026） | 注入演练连续两轮零成功仍保留 | rules/security |
-| R23 | 写者分档（快 / 外部 / 主力 / 最强只读）、简报写明推理档位、计划确认后立即派满写者、开场对账漏项 | 子 agent 继承最高档烧额度（Boris Cherny 帖）；11-17 BG 主 agent 独做预警刀约 1 小时无写者在跑；调研档切片表与做了一半的项开场漏列 | 用户改裁 | skills/athena-session |
+| R23 | 写者分档（快 / 外部 / 主力 / 最强只读；10.3 起模型分层表在 writers.md、验证 3 类例外在 verify.md、开场 4 类对账来源在 open.md，取代只在本机的 models / verify / session-open.md）、简报写明推理档位、计划确认后立即派满写者、开场对账漏项 | 子 agent 继承最高档烧额度（Boris Cherny 帖）；11-17 BG 主 agent 独做预警刀约 1 小时无写者在跑；调研档切片表与做了一半的项开场漏列 | 用户改裁 | skills/athena-session |
 | R24 | 会话末整体审查与架构降熵（Fable）：发版审查（阻断、安全红线、依赖与漏洞、过度设计、架构、发版就绪）+ 架构降熵（唯一来源、标准实现、深模块、高内聚、改动局部、删除优于累积、可执行架构）+ 清理瘦身（死代码、废弃测试、依赖、产物体积、仓库卫生、基线只降），隔离 worktree 分批闭环、维护进度 / ADR / 任务池 | 会话末审查只做找问题不做治理，熵持续累积；平行实现与旧新并存反复出现（quantum-links 11-28 CD：UI 三刀并行合入后 130 条口径冲突）；用户 11-28 CD 给出降熵提示词并要求与原收尾审查整合、加清理瘦身 | 用户改裁 | rules/closing-review |
+| R25 | 数字验收：先写会改变决策的阈值与噪声底（重复次数 + 极差），问「为何不是两倍」，排除测错对象（缓存 / 报错路径 / 未跑到的代码）；极差大于效果即停 | 数字被当结论而未说明为何是这个数、测到的不是目标路径（Lauren Tan @poteto principle-explain-the-number，转述待验证；quantum-links .ai_state/docs/research/2026-12-03-ck-athena-redesign-fable.md §5） | 量化 AC 由门禁机械校验阈值、重复次数与极差 | rules/coding 量化验收节 |
+| R26 | 新检查须在一个真实旧错上变红才算数；workaround 不靠注释守，改类型或 lint | 新加的 lint / 测试从未红过、实际拦不住原错；注释守的 workaround 被下一个 agent 复制（@poteto `/correct`、comments 帖，转述待验证；同上 §5） | 门禁对新检查自动回放修复前父提交并要求变红 | rules/coding 修法节 + rules/docs 注释节 |
+| R27 | 拔高目标（快 100 倍 / 删一半 / bug→属性测试 / 不变量证明或反例）必须带四件套（基准 / 检查 / 反例 / 预算），缺一不开工；达不到也算完成，交回卡点与数字；提示项 A11（design 有 `stretch:` 无 `baseline:` / `budget:`） | 狂想式目标无收敛步骤，线程内有人照做未成（@poteto 狂想帖，转述待验证；同上 §6） | A11 升为门禁硬拦且一个版本内无误拦，或用户改裁 | pace/method + rules/closing-review 可选批次 + 门禁 A11 |
 
 ## 10.1 删除的内容
 

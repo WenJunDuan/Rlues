@@ -12,6 +12,8 @@ STALE = re.compile(r'9\.9\.[0-9]|delivery-gate|spec-gate|review-binding|tdd-evid
                    r'antigravity|gate-contracts|execution-contracts|platform-contracts|state-contract|setup-athena\.py|铁律\[|INTJ')
 REMOVED_SKILLS = ('antigravity', 'athena-preferences', 'athena-checkpoint', 'athena-issue', 'compound', 'athena-migrate')
 ROOTS = {'claude': '.claude', 'codex': '.codex'}
+# 10.2.1 dist: git.md 800 B + shell.md 619 B are the only CC rules without `paths` (10.3 AC4: not higher).
+RESIDENT_10_2 = 1419
 
 
 class Prompts(unittest.TestCase):
@@ -221,10 +223,10 @@ class Prompts(unittest.TestCase):
         self.assertIn('- AC1:', read('pace/SKILL.md') + (ATHENA / 'core/package/skills/pace/references').joinpath('gates.md').read_text(encoding='utf-8'))
 
     def test_pd1_resident_rules_budget(self):
-        """CC loads rules without a `paths` header every session: keep them ≤5200 B; no session-workflow, no _index."""
+        """CC loads rules without a `paths` header every session: no more than 10.2; no session-workflow, no _index."""
         rules = self.out('claude') / '.claude/rules'
         resident = [f for f in sorted(rules.glob('*.md')) if not f.read_text(encoding='utf-8').startswith('---\npaths:')]
-        self.assertLessEqual(sum(f.stat().st_size for f in resident), 5200, [f.name for f in resident])
+        self.assertLessEqual(sum(f.stat().st_size for f in resident), RESIDENT_10_2, [f.name for f in resident])
         self.assertFalse((rules / 'session-workflow.md').exists())
         self.assertFalse((rules / '_index.md').exists(), 'CC loads rules by paths; the index is for Codex / Pi')
         self.assertIn('严重度', (rules / 'coding.md').read_text(encoding='utf-8'))
@@ -297,3 +299,63 @@ class PromptsV3(unittest.TestCase):
         self.assertIn('主 agent 直做', (ATHENA / 'core/pace/stages.yaml').read_text(encoding='utf-8'))
         self.assertIn('主 agent 直做', (ATHENA / 'core/package/skills/pace/references/execution.md').read_text(encoding='utf-8'))
 
+
+
+class Rules103(unittest.TestCase):
+    """athena-rules-103-v: R25–R27 provenance; local-only rules folded into athena-session references."""
+
+    REFS = ATHENA / 'core/package/skills/athena-session/references'
+
+    def test_ac1_r25_r27_with_source_and_delete_condition(self):
+        prov = (ATHENA / 'core/rules.md').read_text(encoding='utf-8')
+        for rid, needle in (('R25', '两倍'), ('R26', '变红'), ('R27', 'A11')):
+            with self.subTest(rule=rid):
+                row = re.search(rf'(?m)^\| {rid} \|.*$', prov)
+                self.assertIsNotNone(row)
+                cells = [c.strip() for c in row.group(0).strip('|').split('|')]
+                self.assertEqual(len(cells), 5)
+                self.assertIn(needle, row.group(0))
+                self.assertIn('@poteto', cells[2])
+                self.assertNotIn(cells[3], ('', '—'), 'delete condition required')
+        self.assertIn('四件套', re.search(r'(?m)^\| R27 \|.*$', prov).group(0))
+        coding = (ATHENA / 'core/package/rules/coding.md').read_text(encoding='utf-8')
+        for needle in ('为何不是两倍', '极差大于效果即停', '在一个真实旧错上变红', '技能、rules'):
+            self.assertIn(needle, coding)
+
+    def test_ac2_session_references_absorb_local_rules(self):
+        writers = (self.REFS / 'writers.md').read_text(encoding='utf-8')
+        for needle in ('| 写者 / 模型 | 承担 |', 'Opus 5.5', 'Fable', 'Haiku 5.5', 'Sonnet 5.5', 'review 不用 grok', '记账（design / log / ADR）由主 agent 写'):
+            self.assertIn(needle, writers)
+        verify = (self.REFS / 'verify.md').read_text(encoding='utf-8')
+        for needle in ('改共享接口形状', '升合同版本', '删导出', '全量只在会话最后跑一次'):
+            self.assertIn(needle, verify)
+        for harness_only in ('dep-guard', 'contract-parity'):
+            self.assertNotIn(harness_only, verify, 'harness-only lines belong to project rules')
+        opened = (self.REFS / 'open.md').read_text(encoding='utf-8')
+        for needle in ('往前至少 3 段交接', 'docs/research', 'SPRINTS / queue', 'roadmap 中 pending / deferred', '已交付、部分、未做、作废', '对账结论'):
+            self.assertIn(needle, opened)
+
+    def test_ac3_no_local_only_rule_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = build(Path(tmp) / 'dist')
+            self.assertEqual(run.returncode, 0, run.stderr)
+            dists = [Path(tmp) / 'dist/claude' / RELEASE / '.claude/rules', Path(tmp) / 'dist/codex' / RELEASE / '.codex/standards',
+                     Path(tmp) / 'dist/pi' / RELEASE / 'config/rules']
+            for rules in [ATHENA / 'core/package/rules', *dists]:
+                for name in ('models.md', 'verify.md', 'session-open.md'):
+                    with self.subTest(dir=str(rules), name=name):
+                        self.assertTrue(rules.is_dir())
+                        self.assertFalse((rules / name).exists())
+
+    def test_docs_security_closing_review_103(self):
+        docs = (ATHENA / 'core/package/rules/docs.md').read_text(encoding='utf-8')
+        self.assertIn('".athena/**"', docs.split('---')[1])
+        self.assertIn('原始日志、大文件、过程叙述', docs)
+        self.assertIn('能用类型 / lint 表达就不写注释', docs)
+        security = (ATHENA / 'core/package/rules/security.md').read_text(encoding='utf-8')
+        self.assertIn('## P0 · agent 通道', security)
+        closing = (ATHENA / 'core/package/rules/closing-review.md').read_text(encoding='utf-8')
+        self.assertIn('bug→属性测试', closing)
+        self.assertIn('删一半', closing)
+        agents = (ATHENA / 'core/package/AGENTS.md').read_text(encoding='utf-8')
+        self.assertIn('只记续做状态、AC 与证据摘要、产物路径', agents)

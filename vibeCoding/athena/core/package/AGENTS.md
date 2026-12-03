@@ -13,7 +13,7 @@
 - 事实：API/配置/协议引官方文档或源码；本机没验证的标「待验证」；转述别人的结论写出处。
 - 阻塞：同一路径失败三次，带 stderr 与已试方案报告阻塞，不换花样硬试。
 - 决策：可逆的实现选择自己定；删数据、发布、付费、推送到别人仓库先确认。
-- 记账：`.ai_state` 改动随代码同一提交，不单独提交记账。
+- 记账：只记续做状态、AC 与证据摘要、产物路径；`.ai_state` 改动随代码同一提交，不单独提交记账。
 - 输出：电报体，结论先行，表格优先；不复述过程，不落盘原始推理。长任务在阶段切换处给一行进度。
-- 规范：编码 / 安全 / UI / 文档 / git / shell 规范在 {{athena:RULES_DIR}}/，按其 `_index.md` 需要时读（CC 按文件头 paths 自动加载）。
+- 规范：编码 / 安全 / UI / 文档 / git / shell 规范在 {{athena:RULES_DIR}}/，CC 按文件头 paths 自动加载；无路径作用域的平台按 `_index.md` 需要时读。
 - 阶段义务：{{athena:SKILLS_DIR}}/pace/references/stages.md；平台差异：{{athena:SKILLS_DIR}}/pace/references/platform.md。
