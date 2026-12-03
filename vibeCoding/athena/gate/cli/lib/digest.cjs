@@ -85,16 +85,12 @@ function build(input) {
     counts: { steps: count(counts.steps), fails: count(counts.fails), review_rounds: count(counts.review_rounds) },
     stretch: stretch ? { goal: '', baseline: stretch.baseline ? '' : null, result: null } : null,
   };
-  // `partial` is the longer word: reserve it now so that omitting an AC below cannot grow the skeleton
-  const result = row.result;
-  row.result = 'partial';
   if (size(row) > MAX) throw new Error(`digest line: id and artifact paths alone take ${size(row)} bytes (limit ${MAX})`);
   for (const ac of acs) {
     row.acs.push({ id: ac.id, text: '', met: ac.met, evidence: '' });
     if (size(row) > MAX) { row.acs.pop(); break; }
   }
   const omitted = acs.slice(row.acs.length).map(ac => ac.id);
-  row.result = result; // omitted ACs are listed by the caller; the task result stays what it was
   const slots = [
     { text: chars(input.title, TITLE_CHARS), set: (t) => { row.title = t; } },
     { text: chars(input.goal, GOAL_CHARS), set: (t) => { row.goal = t; } },

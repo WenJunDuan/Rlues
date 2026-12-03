@@ -39,7 +39,7 @@ function summary(ctx, criteria, valid, review) {
  * The `athena-export/1` task line (design CK §4) for the digest; rows = this sprint's evidence.
  * Returns {row, omitted} — see lib/digest.cjs for the size bound; throws when the line cannot be built.
  */
-function exportRow(ctx, design, fm, criteria, valid, rows, uncovered, archivedRel) {
+function exportRow(ctx, design, fm, criteria, valid, rows, uncovered, archivedRel, now) {
   const body = design.replace(/^---\n[\s\S]*?\n---\n/, '').replace(/<!--[\s\S]*?-->/g, '');
   const heading = (body.match(/^#\s+(.+)$/m) || [])[1] || '';
   const title = heading.replace(/^Design\s*[—–-]\s*/i, '').trim() || ctx.sprint;
@@ -47,7 +47,7 @@ function exportRow(ctx, design, fm, criteria, valid, rows, uncovered, archivedRe
   const field = (key) => ((body.match(new RegExp(`^[ \\t]*(?:[-*][ \\t]*)?${key}[ \\t]*:[ \\t]*(\\S.*)$`, 'im')) || [])[1] || '').trim();
   const log = (() => { try { return fs.readFileSync(path.join(ctx.sprintDir, 'log.md'), 'utf8'); } catch (_) { return ''; } })();
   return digest.build({
-    id: ctx.sprint, title, goal, opened: fm.created, closed: new Date(), result: uncovered.length ? 'partial' : 'done',
+    id: ctx.sprint, title, goal, opened: fm.created, closed: now, result: uncovered.length ? 'partial' : 'done',
     acs: criteria.map(ac => {
       const hit = valid.filter(r => (r.covers || []).includes(ac.id)).pop();
       return { id: ac.id, text: ac.text, met: Boolean(hit), evidence: hit ? `${hit.kind} exit ${hit.exit}: ${hit.command}` : '' };
@@ -92,7 +92,7 @@ async function main(argv, io) {
   }
   let line = null;
   if (!problems.length) {
-    try { line = exportRow(ctx, design, fm, h1.criteria(design), valid, evidence.read(ctx), uncovered, archive.archiveRel(slug, now)); } catch (error) { problems.push(error.message); }
+    try { line = exportRow(ctx, design, fm, h1.criteria(design), valid, evidence.read(ctx), uncovered, archive.archiveRel(slug, now), now); } catch (error) { problems.push(error.message); }
   }
   if (problems.length) { io.stderr.write(`athena ship: refused — ${problems.join('; ')}\n`); return 1; }
   if (line.omitted.length) io.stderr.write(`advisory digest: ${line.omitted.join(', ')} left out of the 2 KB digest line (see evidence.yaml in the archive)\n`);
