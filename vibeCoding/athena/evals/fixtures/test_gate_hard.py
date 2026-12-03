@@ -7,7 +7,8 @@ from pathlib import Path
 import subprocess
 import unittest
 
-from gate_harness import (green, red, ENV, GATE, GOOD_DESIGN, PLATFORMS, athena, call, git, project, set_index, sprint_dir, tmpdir)
+from gate_harness import (green, red, ENV, GATE, GOOD_DESIGN, PLATFORMS, athena, call, git, payload, project, set_index, sprint_dir,
+                          tmpdir)
 
 
 class H1DesignFirst(unittest.TestCase):
@@ -229,6 +230,59 @@ class H4Isolation(unittest.TestCase):
         self.assertFalse(call('cc', 'agent', root, type='generator').blocked)
         set_index(root, parallel_writers=2)
         self.assertTrue(call('cc', 'agent', root, type='generator').blocked)
+
+    def parallel_with_clean_home(self):
+        tmp = tmpdir(self)
+        root = project(tmp, path='Feature', stage='impl', design=GOOD_DESIGN)
+        set_index(root, parallel_writers=2)
+        home = tmp / 'home'
+        (home / '.claude' / 'agents').mkdir(parents=True)
+        return root, home, {'HOME': str(home)}
+
+    def test_read_only_types_pass_without_definition(self):
+        """G-048 AC1: built-in read-only types pass; a plan-mode definition is read-only."""
+        root, home, env = self.parallel_with_clean_home()
+        for kind in ('Explore', 'architect', 'reviewer', 'Plan'):
+            with self.subTest(type=kind):
+                self.assertFalse(call('cc', 'agent', root, env=env, type=kind, task='survey the repo').blocked)
+        (home / '.claude/agents/scout.md').write_text('---\nname: scout\npermissionMode: plan\n---\nread\n', encoding='utf-8')
+        self.assertFalse(call('cc', 'agent', root, env=env, type='scout', task='survey').blocked)
+
+    def test_readonly_marker_line(self):
+        """G-048 AC2: a writable type with a `readonly: true` line does not write this repo."""
+        root, _, env = self.parallel_with_clean_home()
+        task = 'readonly: true\n只读梳理任务（不改任何仓库文件；唯一可写位置 /tmp/athena-scan）'
+        for platform in ('cc', 'cx'):
+            with self.subTest(platform=platform):
+                self.assertFalse(call(platform, 'agent', root, env=env, type='general-purpose', task=task).blocked)
+                for bad in ('readonly: false\nsurvey', 'survey, not readonly: true', '只读梳理任务（不改任何仓库文件）',
+                            'readonly:\ntrue\nsurvey', 'readonly\n: true', 'readonly: \ntrue'):
+                    with self.subTest(task=bad):
+                        self.assertTrue(call(platform, 'agent', root, env=env, type='general-purpose', task=bad).blocked)
+
+    def test_readonly_marker_yields_to_repo_write_set(self):
+        """G-048 review P1: a write_set inside the repo overrides `readonly: true`."""
+        root, _, env = self.parallel_with_clean_home()
+
+        def spawn(write_set):
+            body = payload('cc', 'agent', root, type='general-purpose', task='readonly: true\nsurvey')
+            body['tool_input']['write_set'] = write_set
+            proc = subprocess.run(['node', str(GATE / 'hook.cjs'), 'PreToolUse', '--platform', 'cc'], input=json.dumps(body),
+                                  text=True, capture_output=True, env={**ENV, **env})
+            return proc.returncode
+
+        self.assertEqual(spawn([str(root / 'app.js')]), 2, 'repo write_set blocks despite the marker')
+        self.assertEqual(spawn(['/tmp/athena-scan/notes.md']), 0, 'outside-repo write_set passes')
+
+    def test_main_checkout_writer_still_blocked(self):
+        """G-048 AC3: unmarked writers without isolation keep the old verdict."""
+        root, _, env = self.parallel_with_clean_home()
+        for kind in ('generator', 'general-purpose'):
+            with self.subTest(type=kind):
+                verdict = call('cc', 'agent', root, env=env, type=kind, task='implement AC1 in app.js')
+                self.assertTrue(verdict.blocked)
+                self.assertIn('parallel_writers=2', verdict.reason)
+                self.assertIn('readonly: true', verdict.reason)
 
     def test_exemption_with_expiry(self):
         from datetime import datetime, timedelta, timezone

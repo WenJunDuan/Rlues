@@ -1,14 +1,16 @@
 'use strict';
 // H4 red-zone writer isolation (design §5.3): on Refactor/System, or with parallel_writers ≥ 2,
 // a writer sub-agent must run isolated (CC isolation: worktree; any platform: a task that
-// names a registered non-main worktree as `worktree: /abs/path`).
+// names a registered non-main worktree as `worktree: /abs/path`). A task with a line
+// `readonly: true` declares it writes nothing in this repository (G-048).
 const path = require('path');
 const { git, inside } = require('../lib/context.cjs');
 const exemptions = require('../lib/exemptions.cjs');
 
 const RED = new Set(['Refactor', 'System']);
 const DECLARATION = /\bworktree\s*[:=]\s*['"]?(\/[^\s'"]+)/i;
-const READ_ONLY_TYPES = new Set(['explore', 'explorer', 'plan', 'reviewer', 'claude-code-guide', 'statusline-setup']);
+const READ_ONLY_MARKER = /^[ \t]*readonly[ \t]*[:=][ \t]*true[ \t]*$/im;
+const READ_ONLY_TYPES = new Set(['explore', 'explorer', 'plan', 'architect', 'reviewer', 'claude-code-guide', 'statusline-setup']);
 const REUSES_IMPL_WORKTREE = new Set(['polish-worker', 'polish_worker']);
 
 /** Registered worktrees other than the main one. */
@@ -37,6 +39,7 @@ function isWriter(agent) {
   const def = agent.def;
   if (!def) return !READ_ONLY_TYPES.has(String(agent.type || '').toLowerCase()); // built-ins: only known read-only names are exempt
   if (def.sandbox) return def.sandbox !== 'read-only';
+  if (def.permissionMode === 'plan') return false;
   if (def.tools !== undefined && def.tools !== '') return /\b(write|edit|multiedit|notebookedit|apply_patch)\b/i.test(String(def.tools));
   return true; // no tools list = inherits every tool
 }
@@ -54,7 +57,7 @@ function check(ev, ctx) {
     const abs = writeSet.map(p => path.resolve(ev.cwd, p));
     const safe = abs.every(p => inside(p, path.join(ctx.mainRoot, '.ai_state')) || ![ctx.root, ctx.mainRoot].some(r => inside(p, r)));
     if (safe) return { verdict: null };
-  }
+  } else if (READ_ONLY_MARKER.test(String(agent.task || ''))) return { verdict: null }; // a declared repo write_set overrides the marker
   if (agent.isolation === 'worktree' || (agent.def && agent.def.isolation === 'worktree')) return { verdict: null };
   if (declaredIsolation(agent.task, ev.cwd)) return { verdict: null };
   for (const key of ['h4_worktree', 'harness_target_outside_repo']) {
@@ -65,7 +68,7 @@ function check(ev, ctx) {
   return {
     verdict: {
       rule: 'H4',
-      reason: `H4 isolation: ${why}; writer sub-agent "${agent.type || 'unknown'}" is not isolated. CC: pass isolation: "worktree"; CX/Pi: create a worktree and put \`worktree: /abs/path\` in the task. Outside-repo work: exemption h4_worktree {key, until, reason}.`,
+      reason: `H4 isolation: ${why}; writer sub-agent "${agent.type || 'unknown'}" is not isolated. CC: pass isolation: "worktree"; CX/Pi: create a worktree and put \`worktree: /abs/path\` in the task. Writes nothing in this repo (read-only survey, /tmp only): put a line \`readonly: true\` in the task. Outside-repo harness work: exemption h4_worktree {key, until, reason}.`,
     },
   };
 }
