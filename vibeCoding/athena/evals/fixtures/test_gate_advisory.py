@@ -103,6 +103,12 @@ class Advisories(unittest.TestCase):
         self.assertIn('docs/research/shot.png', message)
         self.assertIn('>200 KB', message)
         self.assertNotIn('2026-01.tar.zst', message, 'athena month packs are expected to be big')
+        nested = state / 'sprints/demo/archive/2026-01.tar.gz'
+        nested.parent.mkdir(parents=True)
+        nested.write_bytes(b'x' * 204801)
+        git(root, 'add', '-A')
+        git(root, 'commit', '-qm', 'nested pack')
+        self.assertIn('sprints/demo/archive/2026-01.tar.gz', advisories(root, ['A7'])['A7'], 'only top-level archive/ month packs are exempt')
 
     def test_a11_stretch_without_baseline(self):
         root = project(tmpdir(self), path='Feature', stage='impl', design=GOOD_DESIGN)

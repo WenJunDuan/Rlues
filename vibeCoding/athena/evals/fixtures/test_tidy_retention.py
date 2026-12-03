@@ -56,6 +56,25 @@ class ShipDigest(unittest.TestCase):
         self.assertEqual(row['result'], 'partial')
         self.assertEqual(row['acs'][0]['id'], 'AC2')
 
+    def test_digest_cap_holds_for_long_title_goal_and_stretch(self):
+        root = v2project(tmpdir(self))
+        ok(self, athena('sprint', 'start', 'r/x', '--slug', 's-x', cwd=root))
+        design = root / '.ai_state/sprints/s-x/design.md'
+        text = design.read_text(encoding='utf-8')
+        head, rest = text.split('\n# ', 1)
+        text = head + '\n# Design — ' + '题' * 160 + '\n\n' + '目' * 200 + '\n' + rest.split('\n', 1)[1]
+        text += '\n## Stretch\n\n- stretch: ' + '拔' * 160 + '\n- baseline: ' + '基' * 160 + '\n- budget: x\n'
+        text += ''.join(f'\n- AC{i}: ' + '验' * 160 for i in range(2, 6))
+        design.write_text(text, encoding='utf-8')
+        ship_ready(self, root, 's-x')
+        ok(self, athena('ship', cwd=root))
+        line = (root / f'.ai_state/archive/digest-{MONTH}.jsonl').read_text(encoding='utf-8').splitlines()[0]
+        self.assertLessEqual(len(line.encode('utf-8')), 2048)
+        row = json.loads(line)
+        self.assertEqual((row['schema'], row['kind'], row['id']), ('athena-export/1', 'task', 's-x'))
+        self.assertTrue(row['title'].startswith('题') and row['goal'].startswith('目'))
+        self.assertTrue(row['stretch']['goal'].startswith('拔') and row['stretch']['baseline'].startswith('基'))
+
 
 class TidyRetention(unittest.TestCase):
     def setUp(self):
@@ -113,11 +132,13 @@ class TidyRetention(unittest.TestCase):
         age(big, 1)
         stale = self.write('archive/evidence/baseline-check.jsonl', days=31)
         kept = self.write('perf/baseline.json', days=400)
+        lookalike = self.write('review/not-a-baseline.bin', days=31)
         ok(self, athena('tidy', cwd=self.root))
         self.assertTrue(recent.exists(), 'the 50 MB cap never removes archived evidence inside 30 days')
         self.assertFalse(big.exists())
         self.assertFalse(stale.exists(), 'a sprint slug with "baseline" in it is not a protected baseline')
         self.assertTrue(kept.exists())
+        self.assertFalse(lookalike.exists(), 'only files named baseline.* are protected')
 
     def test_dry_run_changes_nothing(self):
         accepted = self.write('review/aaaaaaaa-1/files.json', '{}\n')

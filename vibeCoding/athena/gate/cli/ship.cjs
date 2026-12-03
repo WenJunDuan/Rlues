@@ -36,6 +36,17 @@ function summary(ctx, criteria, valid, review) {
 
 const DIGEST_MAX = 2048;
 const cut = (v, n) => [...String(v || '')].slice(0, n).join('');
+/** At most n UTF-8 bytes, never splitting a character. */
+const cutBytes = (v, n) => {
+  let out = '';
+  for (const ch of v) { if (Buffer.byteLength(out + ch) > n) break; out += ch; }
+  return out;
+};
+const KEEP_WHOLE = new Set(['schema', 'kind', 'id', 'result', 'opened', 'closed']);
+/** Copy with every free-text string cut to n bytes (identity fields kept whole). */
+const capStrings = (value, n, key) => (typeof value === 'string' ? (KEEP_WHOLE.has(key) ? value : cutBytes(value, n))
+  : Array.isArray(value) ? value.map(v => capStrings(v, n))
+    : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, capStrings(v, n, k)])) : value);
 
 /** The `athena-export/1` task line (design CK §4) for the digest; rows = this sprint's evidence. */
 function exportRow(ctx, design, fm, criteria, valid, rows, uncovered, archivedRel) {
@@ -56,12 +67,12 @@ function exportRow(ctx, design, fm, criteria, valid, rows, uncovered, archivedRe
     counts: { steps: rows.length, fails: rows.filter(r => Number.isInteger(r.exit) && r.exit !== 0).length, review_rounds: (log.match(/^- \S+ review [0-9a-f]{8}: /gm) || []).length },
     stretch: field('stretch') ? { goal: cut(field('stretch'), 160), baseline: cut(field('baseline'), 160) || null, result: null } : null,
   };
-  // athena-export/1: one line ≤ 2 KB (bytes) — shorten AC text/evidence first, then drop trailing ACs
-  const size = () => Buffer.byteLength(JSON.stringify(row));
-  const full = row.acs;
-  for (let n = 140; size() > DIGEST_MAX && n >= 0; n -= 20) row.acs = full.map(a => ({ ...a, text: cut(a.text, n), evidence: cut(a.evidence, n) }));
-  while (size() > DIGEST_MAX && row.acs.length) row.acs = row.acs.slice(0, -1);
-  return row;
+  // athena-export/1: one line ≤ 2 KB (bytes) — cut every free-text field to 256, 128, … bytes, then drop trailing ACs
+  const size = (r) => Buffer.byteLength(JSON.stringify(r));
+  let out = row;
+  for (let n = 256; size(out) > DIGEST_MAX && n >= 0; n = n > 16 ? n >> 1 : n - 16) out = capStrings(row, n);
+  while (size(out) > DIGEST_MAX && out.acs.length) out = { ...out, acs: out.acs.slice(0, -1) };
+  return out;
 }
 
 async function main(argv, io) {

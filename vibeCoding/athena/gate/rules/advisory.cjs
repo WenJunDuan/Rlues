@@ -101,8 +101,10 @@ const CHECKS = {
     }
     // Ledger diet: tracked .ai_state files >200 KB (screenshots, PDFs, dumps); athena's own month packs excepted.
     const owner = path.dirname(ctx.aiState);
-    const big = (git(owner, ['ls-files', '-z', '--', path.basename(ctx.aiState)]) || '').split('\0').filter(Boolean)
-      .filter(rel => !/\/archive\/\d{4}-\d{2}\.tar\.(?:zst|gz)$/.test(rel))
+    const base = path.basename(ctx.aiState);
+    const pack = new RegExp(`^${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/archive/\\d{4}-\\d{2}\\.tar\\.(?:zst|gz)$`);
+    const big = (git(owner, ['ls-files', '-z', '--', base]) || '').split('\0').filter(Boolean)
+      .filter(rel => !pack.test(rel))
       .filter(rel => (fs.statSync(path.join(owner, rel), { throwIfNoEntry: false }) || { size: 0 }).size > 200 * 1024);
     if (big.length) notes.push(`${big.length} tracked file(s) >200 KB: ${big.slice(0, 3).join(', ')}${big.length > 3 ? ', …' : ''} (move binaries out of .ai_state)`);
     return notes.length ? `tidy due: ${notes.join('; ')} — run \`athena tidy\`` : null;

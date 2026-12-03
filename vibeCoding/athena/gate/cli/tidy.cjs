@@ -21,9 +21,10 @@ const CAP = 50 * 1024 * 1024;
 const ARCHIVE_KEEP_MS = 30 * 24 * 3600 * 1000;
 const FINDINGS_MAX = 128 * 1024;
 const FINDINGS_KEEP_MS = 90 * 24 * 3600 * 1000;
-// Never aged out: probe/baselines, migration keep-sakes and snapshots (review S4 P2). Evidence files
-// (live or archived) are named after sprints, so a sprint slug holding "baseline" is not a baseline.
-const PROTECTED = /(^|\/)(probe\.json|_index\.v1\.md)$|^snapshots\/|^(?!(?:archive\/)?evidence\/)(?:[^/]+\/)*[^/]*baseline[^/]*$/;
+// Never aged out: probe/baselines, migration keep-sakes and snapshots (review S4 P2). A baseline is a
+// file NAMED baseline (baseline.json, baseline-perf.jsonl, …) outside evidence/ — not any name holding
+// the word (sprint slugs like baseline-check, not-a-baseline.bin).
+const PROTECTED = /(^|\/)(probe\.json|_index\.v1\.md)$|^snapshots\/|^(?!(?:archive\/)?evidence\/)(?:[^/]+\/)*baseline(?:[-_.][\w.-]*)?\.(?:json|jsonl|md|txt|ya?ml|csv)$/;
 const ARCHIVED = /^archive\//;
 
 function closeMonth(ctx, dry, report, touched) {
