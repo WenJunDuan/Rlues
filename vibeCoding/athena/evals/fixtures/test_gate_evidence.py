@@ -120,6 +120,21 @@ class AthenaRun(unittest.TestCase):
         self.assertEqual(run.returncode, 4)
         self.assertIn('not recorded', run.stderr)
 
+    def test_passing_output_keeps_tail_200_failing_keeps_1500_truncation(self):
+        # athena-ledger-diet-v AC1: exit 0 stores no output beyond its last 200 chars.
+        root = project(tmpdir(self), design=GOOD_DESIGN)
+        noisy = "process.stdout.write('HEAD-MARK' + 'z'.repeat(3000) + 'TAIL-MARK');"
+        athena('run', '--', 'node', '-e', noisy, cwd=root)
+        athena('run', '--', 'node', '-e', noisy + 'process.exit(1)', cwd=root)
+        passed, failed = records(root)
+        self.assertEqual((passed['exit'], failed['exit']), (0, 1))
+        self.assertLessEqual(len(passed['output']), 200)
+        self.assertTrue(passed['output'].endswith('TAIL-MARK'))
+        self.assertNotIn('HEAD-MARK', passed['output'])
+        self.assertTrue(failed['output'].startswith('HEAD-MARK'))
+        self.assertTrue(failed['output'].endswith('TAIL-MARK'))
+        self.assertIn('…[truncated 1518 chars]…', failed['output'])
+
     def test_concatenated_credentials_redacted_in_command_and_output(self):
         root = project(tmpdir(self), design=GOOD_DESIGN)
         command = ('PGPASSWORD=fixture-pg node -e '

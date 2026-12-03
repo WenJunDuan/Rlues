@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import time
 import unittest
 
 import yaml
@@ -116,16 +117,24 @@ class ShipAtomicAndStaging(unittest.TestCase):
         (root / '.ai_state/sprints/wip').mkdir(parents=True)
         (root / '.ai_state/sprints/wip/notes.md').write_text('mine\n')
         runtime = root / '.ai_state/.runtime'
-        keep = [runtime / 'snapshots/config-events.jsonl', runtime / '_index.v1.md', runtime / 'evidence/wip.jsonl',
-                runtime / 'archive/evidence/old.jsonl']
+        keep = [runtime / 'snapshots/config-events.jsonl', runtime / '_index.v1.md', runtime / 'evidence/wip.jsonl']
         for f in keep:
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_text('x\n')
             os.utime(f, (1, 1))
+        # athena-ledger-diet-v AC3: archived evidence lives 30 days after archiving, then goes
+        archived_old, archived_recent = runtime / 'archive/evidence/old.jsonl', runtime / 'archive/evidence/recent.jsonl'
+        for f, days in ((archived_old, 31), (archived_recent, 20)):
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text('x\n')
+            when = time.time() - days * 24 * 3600
+            os.utime(f, (when, when))
         ok(self, athena('tidy', cwd=root))
         self.assertEqual(staged(root).strip(), '')
         for f in keep:
             self.assertTrue(f.exists(), f)
+        self.assertFalse(archived_old.exists(), 'archived evidence >30 days is removed')
+        self.assertTrue(archived_recent.exists(), 'archived evidence within 30 days is kept')
 
 
 class MigrationSafety(unittest.TestCase):

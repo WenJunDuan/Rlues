@@ -40,8 +40,9 @@ function resolveRun(ctx, id) {
   if (!id || id === 'latest') {
     let runs = [];
     try {
-      runs = fs.readdirSync(dir, { withFileTypes: true }).filter(d => d.isDirectory() && fs.existsSync(path.join(dir, d.name, 'files.json')))
-        .map(d => ({ n: d.name, t: fs.statSync(path.join(dir, d.name)).mtimeMs })).sort((a, b) => b.t - a.t);
+      // packet.md is written last by prepare and kept by tidy (which drops files.json of accepted runs)
+      runs = fs.readdirSync(dir, { withFileTypes: true }).filter(d => d.isDirectory() && fs.existsSync(path.join(dir, d.name, 'packet.md')))
+        .map(d => ({ n: d.name, t: fs.statSync(path.join(dir, d.name, 'packet.md')).mtimeMs })).sort((a, b) => b.t - a.t);
     } catch (_) { /* none */ }
     if (!runs.length) throw refuse('no prepared review run; run `athena review prepare` first', PREPARE);
     return runs[0].n;
@@ -164,7 +165,9 @@ function appendFindings(ctx, { run, verdict, findings, accepted_at: at }) {
     try { writerFamily = JSON.parse(fs.readFileSync(path.join(ctx.sprintDir, 'external-writer.json'), 'utf8'))?.family; }
     catch (error) { if (error.code !== 'ENOENT') throw error; }
     const batch = rows.map(row => JSON.stringify({ ...row, writer_family: writerFamily, at }));
-    fs.appendFileSync(file, `${batch.join('\n')}\n`, { encoding: 'utf8', mode: 0o600 });
+    // the same lock as tidy's findings rotation, so a rotation never drops this batch
+    const locked = archive.withLock(archive.findingsLock(ctx), () => fs.appendFileSync(file, `${batch.join('\n')}\n`, { encoding: 'utf8', mode: 0o600 }));
+    if (locked.busy) throw refuse('findings.jsonl is locked (athena tidy running?); retry', acceptCmd(run));
   }
   return at;
 }
@@ -194,7 +197,9 @@ function accept(argv, io) {
   try { ctx = requireCtx(io); } catch (error) { throw Object.assign(error, { next: 'athena init' }); }
   if (!ctx.sprintDir) throw refuse('no sprint in flight', 'athena status');
   const run = resolveRun(ctx, f.run || 'latest');
-  const saved = JSON.parse(fs.readFileSync(path.join(runsDir(ctx), run, 'files.json'), 'utf8'));
+  const filesJson = path.join(runsDir(ctx), run, 'files.json');
+  if (!fs.existsSync(filesJson)) throw refuse(`run ${run} was already accepted and tidied (no files.json)`, PREPARE);
+  const saved = JSON.parse(fs.readFileSync(filesJson, 'utf8'));
   if (saved.sprint !== ctx.sprint) throw refuse(`run ${run} belongs to sprint ${saved.sprint}, not ${ctx.sprint}`, PREPARE);
   if (!f.file && process.stdin.isTTY) throw refuse('give the reviewer output with --file <path> (or pipe it on stdin)', acceptCmd(run));
   const packetPath = path.join(runsDir(ctx), run, 'packet.md');

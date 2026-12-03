@@ -134,7 +134,7 @@ const NONCREDENTIAL_NAMES = new Set(['TOKENIZERS_PARALLELISM', 'MAX_TOKENS', 'KE
 const credentialName = (name) => !NONCREDENTIAL_NAMES.has(name)
   && /KEY|TOKEN|SECRET|PASSWORD|PASSWD|PWD|PASS$|PASS_|CREDENTIAL|AUTH|DATABASE_?URL|(?:^|_)(?:PAT|DSN)(?:$|_)/i.test(name);
 
-/** Credential redaction + head 300 / tail 1200 truncation (optional for explicit-env replay). */
+/** Credential redaction + head 300 / tail 1200 truncation (optional for explicit-env replay and exit-0 tails). */
 function redact(value, { bounded = true } = {}) {
   const out = String(value || '')
     .replace(/\b(sk-[A-Za-z0-9_-]{8,}|gh[pousr]_[A-Za-z0-9_]{8,}|xox[abpr]-[A-Za-z0-9-]{8,}|AKIA[0-9A-Z]{16})\b/g, '[REDACTED]')
@@ -182,7 +182,8 @@ function append(ctx, fields) {
   if (Array.isArray(fields.argv) && JSON.stringify(fields.argv).length <= 4000
     && redact(fields.argv.join(' '), { bounded: false }) === fields.argv.join(' ')) record.argv = fields.argv;
   if (fields.vm) Object.assign(record, { vm: fields.vm, remote: redact(fields.remote).slice(0, 500) });
-  if (fields.output !== undefined) record.output = redact(fields.output);
+  // Ledger diet: a pass keeps only its last 200 chars; a failure keeps head 300 + tail 1200.
+  if (fields.output !== undefined) record.output = record.exit === 0 ? [...redact(fields.output, { bounded: false })].slice(-200).join('') : redact(fields.output);
   const target = file(ctx);
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.appendFileSync(target, `${JSON.stringify(record)}\n`, { encoding: 'utf8', mode: 0o600 });

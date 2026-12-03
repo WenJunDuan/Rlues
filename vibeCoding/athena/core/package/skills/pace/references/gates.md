@@ -28,9 +28,11 @@
 
 reason 字段写明原因；照 reason 改写命令后重跑。
 
-## 提示项（A1–A10）
+## 提示项（A1–A11）
 
-写者溯源、R/S 的 runtime-verify 与 polish 记录、architecture 更新、记账闭合、design 在实现后改动、指针存在、梳理阈值、豁免将到期、Bugfix 复现测试被改（`bugfix_test_lock`）、reviewer 与作者同家族（开 `flags.cross_family_review` 后升为 H3 硬门）。warn 不拦；ship 前看一遍。
+写者溯源、R/S 的 runtime-verify 与 polish 记录、architecture 更新、记账闭合、design 在实现后改动、指针存在、梳理阈值（含 .ai_state 跟踪文件 >200 KB）、豁免将到期、Bugfix 复现测试被改（`bugfix_test_lock`）、reviewer 与作者同家族（开 `flags.cross_family_review` 后升为 H3 硬门）。warn 不拦；ship 前看一遍。
+
+- A11：design 写了 `stretch:` 却缺 `baseline:` / `budget:`（注释内不算）；补齐再开工。
 
 ## 豁免
 

@@ -88,6 +88,41 @@ class Advisories(unittest.TestCase):
         self.assertIn('skip_polish: expires', message)
         self.assertIn('unknown key skip_h2', message)
 
+    def test_a7_tracked_file_over_200_kb(self):
+        # athena-ledger-diet-v AC4: a big tracked file in .ai_state is a tidy hint; untracked and month packs are not.
+        root = project(tmpdir(self), path='Feature', stage='impl', design=GOOD_DESIGN)
+        state = root / '.ai_state'
+        (state / 'docs/research').mkdir(parents=True)
+        (state / 'docs/research/shot.png').write_bytes(b'x' * (200 * 1024 + 1))
+        (state / 'archive').mkdir()
+        (state / 'archive/2026-01.tar.zst').write_bytes(b'x' * (300 * 1024))
+        self.assertNotIn('A7', advisories(root, ['A7']), 'untracked files are not the tracked area')
+        git(root, 'add', '-A')
+        git(root, 'commit', '-qm', 'big')
+        message = advisories(root, ['A7'])['A7']
+        self.assertIn('docs/research/shot.png', message)
+        self.assertIn('>200 KB', message)
+        self.assertNotIn('2026-01.tar.zst', message, 'athena month packs are expected to be big')
+        nested = state / 'sprints/demo/archive/2026-01.tar.gz'
+        nested.parent.mkdir(parents=True)
+        nested.write_bytes(b'x' * 204801)
+        git(root, 'add', '-A')
+        git(root, 'commit', '-qm', 'nested pack')
+        self.assertIn('sprints/demo/archive/2026-01.tar.gz', advisories(root, ['A7'])['A7'], 'only top-level archive/ month packs are exempt')
+
+    def test_a11_stretch_without_baseline(self):
+        root = project(tmpdir(self), path='Feature', stage='impl', design=GOOD_DESIGN)
+        self.assertNotIn('A11', advisories(root, ['A11']))
+        design = sprint_dir(root) / 'design.md'
+        design.write_text(GOOD_DESIGN + '\n## Stretch\n\n- stretch: 快 100 倍\n- budget: 只改剖面路径\n', encoding='utf-8')
+        self.assertIn('baseline:', advisories(root, ['A11'])['A11'])
+        design.write_text(GOOD_DESIGN + '\n## Stretch\n\n- stretch: 快 100 倍\n- baseline: p50 120 ms ×10\n- budget: 只改剖面路径\n', encoding='utf-8')
+        self.assertNotIn('A11', advisories(root, ['A11']))
+        design.write_text(GOOD_DESIGN + '\n## Stretch\n\n- stretch: 快 100 倍\n- baseline:\n- budget: 3 hours\n', encoding='utf-8')
+        self.assertIn('baseline:', advisories(root, ['A11'])['A11'], 'an empty baseline: is missing, not the next line')
+        design.write_text(GOOD_DESIGN + '\n<!-- - stretch: 可选 -->\n', encoding='utf-8')
+        self.assertNotIn('A11', advisories(root, ['A11']), 'a commented template block is not a stretch goal')
+
     def test_a9_bugfix_repro_test_lock(self):
         root = project(tmpdir(self), path='Bugfix', stage='impl',
                        design='---\nrepro_test: "test_bug.js"\n---\n- AC1: bug fixed\n')
