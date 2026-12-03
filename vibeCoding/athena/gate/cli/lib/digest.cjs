@@ -48,7 +48,7 @@ function share(demands, budget) {
   return grant;
 }
 
-const DATE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,9})?)?(Z|[+-]\d{2}:?\d{2})?)?/;
+const DATE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?(Z|[+-]\d{2}:?\d{2})?)?/;
 /** A date in a fixed format — `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS.sssZ` (at most 24 chars) — or null. */
 function date(value) {
   if (value instanceof Date) { const iso = Number.isNaN(value.getTime()) ? '' : value.toISOString(); return iso.length === 24 ? iso : null; }
@@ -57,8 +57,8 @@ function date(value) {
   const day = `${m[1]}-${m[2]}-${m[3]}`;
   const midnight = new Date(`${day}T00:00:00Z`);
   if (Number.isNaN(midnight.getTime()) || midnight.toISOString().slice(0, 10) !== day) return null;
-  if (!m[4] || !m[7]) return day; // no time, or a time without a zone: the day is all that is certain
-  const at = new Date(`${day}T${m[4]}:${m[5]}:${m[6] || '00'}${m[7].replace(/^([+-]\d{2})(\d{2})$/, '$1:$2')}`);
+  if (!m[4] || !m[8]) return day; // no time, or a time without a zone: the day is all that is certain
+  const at = new Date(`${day}T${m[4]}:${m[5]}:${m[6] || '00'}.${(m[7] || '').padEnd(3, '0').slice(0, 3)}${m[8].replace(/^([+-]\d{2})(\d{2})$/, '$1:$2')}`);
   return Number.isNaN(at.getTime()) || at.toISOString().length !== 24 ? day : at.toISOString();
 }
 
@@ -94,7 +94,7 @@ function build(input) {
     if (size(row) > MAX) { row.acs.pop(); break; }
   }
   const omitted = acs.slice(row.acs.length).map(ac => ac.id);
-  if (!omitted.length) row.result = result; // an AC the line cannot show is not reported as done
+  row.result = result; // omitted ACs are listed by the caller; the task result stays what it was
   const slots = [
     { text: chars(input.title, TITLE_CHARS), set: (t) => { row.title = t; } },
     { text: chars(input.goal, GOAL_CHARS), set: (t) => { row.goal = t; } },

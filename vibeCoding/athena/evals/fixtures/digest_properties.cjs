@@ -73,8 +73,9 @@ for (let n = 0; n < CASES; n += 1) {
   for (const key of ['steps', 'fails', 'review_rounds']) assert.ok(Number.isSafeInteger(row.counts[key]) && row.counts[key] >= 0, `${where}: counts.${key}`);
   // ACs: a whole-id prefix of the input, the rest reported as omitted
   assert.deepStrictEqual([...row.acs.map(ac => ac.id), ...omitted], given.acs.map(ac => ac.id), `${where}: AC ids`);
-  if (omitted.length) { omittedCases += 1; assert.strictEqual(row.result, 'partial', `${where}: omitted ACs reported as done`); }
-  else assert.strictEqual(row.result, given.result === 'done' ? 'done' : 'partial', where);
+  if (omitted.length) omittedCases += 1;
+  // the task result is the task's, whether or not every AC fits on the line (review r4 P2)
+  assert.strictEqual(row.result, given.result === 'done' ? 'done' : 'partial', where);
   row.acs.forEach((ac, i) => {
     assert.strictEqual(ac.met, given.acs[i].met, where);
     assert.ok(prefixOf(ac.text, given.acs[i].text, 160) && prefixOf(ac.evidence, given.acs[i].evidence, 160), `${where}: ${ac.id} text is not a prefix`);
@@ -92,5 +93,8 @@ for (let n = 0; n < CASES; n += 1) {
   const cut = free.some((t, i) => t !== wanted[i]);
   if (cut) { capped += 1; assert.ok(2048 - Buffer.byteLength(line) < 6, `${where}: text cut with ${2048 - Buffer.byteLength(line)} bytes to spare`); }
 }
+// a full instant keeps its milliseconds (review r4 P2)
+assert.strictEqual(digest.date('2026-12-03T10:11:12.123Z'), '2026-12-03T10:11:12.123Z');
+assert.strictEqual(digest.date('2026-12-03T18:11:12.5+08:00'), '2026-12-03T10:11:12.500Z');
 assert.ok(capped > CASES / 10 && omittedCases > 0 && refused > 0, `generator too tame: ${capped} capped, ${omittedCases} omitted, ${refused} refused`);
 process.stdout.write(`ok ${CASES} cases, ${capped} at the cap, ${omittedCases} with omitted ACs, ${refused} refused\n`);

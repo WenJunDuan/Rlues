@@ -177,6 +177,7 @@ class TidyRetention(unittest.TestCase):
         lookalike = self.write('review/not-a-baseline.bin', days=31)
         in_dir = self.write('baseline/baseline-tokens.tsv', days=400)
         nested = self.write('perf/baseline/tokens.bin', days=400)
+        newline = self.write('perf/baseline/tokens\nraw.tsv', days=400)
         named = self.write('perf/baseline-tokens.tsv', days=400)
         slug_named = self.write('archive/evidence/baseline.jsonl', days=31)
         ok(self, athena('tidy', cwd=self.root))
@@ -186,6 +187,7 @@ class TidyRetention(unittest.TestCase):
         self.assertTrue(kept.exists())
         self.assertFalse(lookalike.exists(), 'only files named baseline.* are protected')
         self.assertTrue(in_dir.exists() and nested.exists(), 'everything under a baseline/ directory is kept (build-spec r3)')
+        self.assertTrue(newline.exists(), 'a newline in a file name under baseline/ does not unprotect it (review r4 P1)')
         self.assertTrue(named.exists(), 'a file named baseline-* is kept whatever its extension')
         self.assertFalse(slug_named.exists(), 'evidence of a sprint called baseline is evidence, not a baseline')
 

@@ -84,14 +84,15 @@ async function main(argv, io) {
   const roadmap = String(fm.roadmap || '');
   const item = String(fm.item || '');
   // Every check that can fail runs before the first write (review S4 P1: no half-shipped state).
-  const problems = archive.archiveProblems(ctx, slug);
+  const now = new Date();
+  const problems = archive.archiveProblems(ctx, slug, now);
   const itemsPath = roadmap && item ? state.itemsFile(ctx.aiState, roadmap) : null;
   if (itemsPath && (!fs.existsSync(itemsPath) || !state.readItems(itemsPath).items.some(it => it.slug === item))) {
     problems.push(`design names ${roadmap}/${item} but roadmap/${roadmap}/items.yaml has no such item`);
   }
   let line = null;
   if (!problems.length) {
-    try { line = exportRow(ctx, design, fm, h1.criteria(design), valid, evidence.read(ctx), uncovered, archive.archiveRel(slug)); } catch (error) { problems.push(error.message); }
+    try { line = exportRow(ctx, design, fm, h1.criteria(design), valid, evidence.read(ctx), uncovered, archive.archiveRel(slug, now)); } catch (error) { problems.push(error.message); }
   }
   if (problems.length) { io.stderr.write(`athena ship: refused — ${problems.join('; ')}\n`); return 1; }
   if (line.omitted.length) io.stderr.write(`advisory digest: ${line.omitted.join(', ')} left out of the 2 KB digest line (see evidence.yaml in the archive)\n`);
@@ -107,8 +108,8 @@ async function main(argv, io) {
     // `after`: the commit this ship lands on top of (the agent commits the state with the change).
     state.setItem(itemsPath, item, { status: 'done', done: { after: git(ctx.mainRoot, ['rev-parse', '--short', 'HEAD']) || '', review: (review && review.run) || '' } });
   }
-  const moved = archive.archiveSprint(ctx, slug);
-  archive.digest(ctx, line.row);
+  const moved = archive.archiveSprint(ctx, slug, now);
+  archive.digest(ctx, line.row, now);
   state.queueRemove(ctx.aiState, slug, itemsPath ? `${roadmap}/${item}` : '');
   state.setFields(path.join(ctx.aiState, '_index.md'), { path: '', stage: '', sprint: '', next_action: '', route_push: `${today()} shipped ${slug}` });
   const packed = months.map(name => archive.pack(ctx, name));

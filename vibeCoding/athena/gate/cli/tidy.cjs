@@ -26,7 +26,7 @@ const FINDINGS_KEEP_MS = 90 * 24 * 3600 * 1000;
 // named baseline (baseline, baseline.json, baseline-perf.tsv, …). Evidence files are named after
 // sprints, so nothing under evidence/ or archive/evidence/ is a baseline (slug baseline-check), and a
 // name that merely holds the word is not one either (not-a-baseline.bin).
-const PROTECTED = /(^|\/)(probe\.json|_index\.v1\.md)$|^snapshots\/|^(?!(?:archive\/)?evidence\/)(?:[^/]+\/)*baseline(?:\/.+|[-_.][^/]*)?$/;
+const PROTECTED = /(^|\/)(probe\.json|_index\.v1\.md)$|^snapshots\/|^(?!(?:archive\/)?evidence\/)(?:[^/]+\/)*baseline(?:\/[\s\S]+|[-_.][^/]*)?$/;
 const ARCHIVED = /^archive\//;
 
 function closeMonth(ctx, dry, report, touched) {
