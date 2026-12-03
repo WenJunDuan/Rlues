@@ -34,6 +34,7 @@ function summary(ctx, criteria, valid, review) {
   return { text: `${lines.join('\n')}\n`, uncovered };
 }
 
+const DIGEST_MAX = 2048;
 const cut = (v, n) => [...String(v || '')].slice(0, n).join('');
 
 /** The `athena-export/1` task line (design CK §4) for the digest; rows = this sprint's evidence. */
@@ -42,9 +43,9 @@ function exportRow(ctx, design, fm, criteria, valid, rows, uncovered, archivedRe
   const heading = (body.match(/^#\s+(.+)$/m) || [])[1] || '';
   const title = heading.replace(/^Design\s*[—–-]\s*/i, '').trim() || ctx.sprint;
   const goal = body.split('\n').map(l => l.trim()).find(l => l && !/^(?:#|- AC\d|[-*]\s*$)/.test(l)) || title;
-  const field = (key) => ((body.match(new RegExp(`^\\s*(?:[-*]\\s*)?${key}\\s*:\\s*(.+)$`, 'im')) || [])[1] || '').trim();
+  const field = (key) => ((body.match(new RegExp(`^[ \\t]*(?:[-*][ \\t]*)?${key}[ \\t]*:[ \\t]*(\\S.*)$`, 'im')) || [])[1] || '').trim();
   const log = (() => { try { return fs.readFileSync(path.join(ctx.sprintDir, 'log.md'), 'utf8'); } catch (_) { return ''; } })();
-  return {
+  const row = {
     schema: 'athena-export/1', kind: 'task', id: ctx.sprint, title: cut(title, 160), scene: 'code', goal: cut(goal, 200),
     opened: String(fm.created || '') || null, closed: new Date().toISOString(), result: uncovered.length ? 'partial' : 'done',
     acs: criteria.map(ac => {
@@ -55,6 +56,12 @@ function exportRow(ctx, design, fm, criteria, valid, rows, uncovered, archivedRe
     counts: { steps: rows.length, fails: rows.filter(r => Number.isInteger(r.exit) && r.exit !== 0).length, review_rounds: (log.match(/^- \S+ review [0-9a-f]{8}: /gm) || []).length },
     stretch: field('stretch') ? { goal: cut(field('stretch'), 160), baseline: cut(field('baseline'), 160) || null, result: null } : null,
   };
+  // athena-export/1: one line ≤ 2 KB (bytes) — shorten AC text/evidence first, then drop trailing ACs
+  const size = () => Buffer.byteLength(JSON.stringify(row));
+  const full = row.acs;
+  for (let n = 140; size() > DIGEST_MAX && n >= 0; n -= 20) row.acs = full.map(a => ({ ...a, text: cut(a.text, n), evidence: cut(a.evidence, n) }));
+  while (size() > DIGEST_MAX && row.acs.length) row.acs = row.acs.slice(0, -1);
+  return row;
 }
 
 async function main(argv, io) {

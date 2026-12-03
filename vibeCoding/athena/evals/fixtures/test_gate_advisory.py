@@ -112,6 +112,8 @@ class Advisories(unittest.TestCase):
         self.assertIn('baseline:', advisories(root, ['A11'])['A11'])
         design.write_text(GOOD_DESIGN + '\n## Stretch\n\n- stretch: 快 100 倍\n- baseline: p50 120 ms ×10\n- budget: 只改剖面路径\n', encoding='utf-8')
         self.assertNotIn('A11', advisories(root, ['A11']))
+        design.write_text(GOOD_DESIGN + '\n## Stretch\n\n- stretch: 快 100 倍\n- baseline:\n- budget: 3 hours\n', encoding='utf-8')
+        self.assertIn('baseline:', advisories(root, ['A11'])['A11'], 'an empty baseline: is missing, not the next line')
         design.write_text(GOOD_DESIGN + '\n<!-- - stretch: 可选 -->\n', encoding='utf-8')
         self.assertNotIn('A11', advisories(root, ['A11']), 'a commented template block is not a stretch goal')
 

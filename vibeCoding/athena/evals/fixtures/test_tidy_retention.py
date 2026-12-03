@@ -3,10 +3,11 @@ import datetime
 import json
 import os
 from pathlib import Path
+import subprocess
 import time
 import unittest
 
-from gate_harness import athena, git, tmpdir
+from gate_harness import CLI, ENV, athena, git, tmpdir
 from test_state_cli import MONTH, ok, ship_ready, v2project
 
 TASK_KEYS = {'schema', 'kind', 'id', 'title', 'scene', 'goal', 'opened', 'closed', 'result', 'acs', 'artifacts', 'counts', 'stretch'}
@@ -41,6 +42,19 @@ class ShipDigest(unittest.TestCase):
         self.assertLess(time.time() - archived.stat().st_mtime, 600, 'the 30-day window starts at archiving')
         git(root, 'add', '-A', '.ai_state')
         self.assertIn(f'.ai_state/archive/digest-{MONTH}.jsonl', git(root, 'diff', '--cached', '--name-only').stdout, 'digest travels with git')
+
+    def test_digest_line_capped_at_2_kb_bytes(self):
+        root = v2project(tmpdir(self))
+        ok(self, athena('sprint', 'start', 'r/x', '--slug', 's-x', cwd=root))
+        design = root / '.ai_state/sprints/s-x/design.md'
+        design.write_text(design.read_text(encoding='utf-8') + ''.join(f'\n- AC{i}: ' + '验收' * 120 for i in range(2, 6)), encoding='utf-8')
+        ship_ready(self, root, 's-x')
+        ok(self, athena('ship', cwd=root))
+        line = (root / f'.ai_state/archive/digest-{MONTH}.jsonl').read_text(encoding='utf-8').splitlines()[0]
+        self.assertLessEqual(len(line.encode('utf-8')), 2048)
+        row = json.loads(line)
+        self.assertEqual(row['result'], 'partial')
+        self.assertEqual(row['acs'][0]['id'], 'AC2')
 
 
 class TidyRetention(unittest.TestCase):
@@ -80,6 +94,31 @@ class TidyRetention(unittest.TestCase):
         self.assertTrue(recent.exists(), 'archived evidence keeps 30 days, not 14')
         self.assertTrue(snapshot.exists())
 
+    def test_review_show_latest_after_tidy(self):
+        old = self.write('review/aaaaaaaa-1/packet.md', 'OLD PACKET\n', days=2)
+        self.write('review/bbbbbbbb-2/packet.md', 'NEW PACKET\n', days=1)
+        self.write('review/bbbbbbbb-2/files.json', '{}\n', days=1)
+        self.write('review/accepted.jsonl', json.dumps({'run': 'bbbbbbbb-2'}) + '\n')
+        ok(self, athena('tidy', cwd=self.root))
+        self.assertFalse((self.runtime / 'review/bbbbbbbb-2/files.json').exists())
+        self.assertTrue(old.exists())
+        self.assertEqual(ok(self, athena('review', 'show', '--run', 'latest', cwd=self.root)).stdout, 'NEW PACKET\n')
+
+    def test_size_cap_spares_archived_evidence_within_30_days(self):
+        recent = self.write('archive/evidence/s-a.jsonl', days=2)
+        big = self.runtime / 'review/huge.bin'
+        big.parent.mkdir(parents=True, exist_ok=True)
+        with big.open('wb') as f:
+            f.truncate(51 * 1024 * 1024)
+        age(big, 1)
+        stale = self.write('archive/evidence/baseline-check.jsonl', days=31)
+        kept = self.write('perf/baseline.json', days=400)
+        ok(self, athena('tidy', cwd=self.root))
+        self.assertTrue(recent.exists(), 'the 50 MB cap never removes archived evidence inside 30 days')
+        self.assertFalse(big.exists())
+        self.assertFalse(stale.exists(), 'a sprint slug with "baseline" in it is not a protected baseline')
+        self.assertTrue(kept.exists())
+
     def test_dry_run_changes_nothing(self):
         accepted = self.write('review/aaaaaaaa-1/files.json', '{}\n')
         self.write('review/accepted.jsonl', json.dumps({'run': 'aaaaaaaa-1'}) + '\n')
@@ -106,7 +145,37 @@ class TidyRetention(unittest.TestCase):
                 for line in f.read_text(encoding='utf-8').splitlines()]
         self.assertEqual(sorted(cold + hot), sorted(rows), 'no finding is lost')
         old_month = json.loads(rows[0])['at'][:7]
+        self.assertFalse((self.root / '.ai_state/.runtime/findings.lock').exists())
         self.assertTrue((self.root / f'.ai_state/archive/findings-{old_month}.jsonl').is_file())
+
+    def test_findings_rotation_waits_for_the_accept_lock(self):
+        now = datetime.datetime.now(datetime.timezone.utc)
+        old = (now - datetime.timedelta(days=120)).isoformat().replace('+00:00', 'Z')
+        findings = self.root / '.ai_state/findings.jsonl'
+        findings.write_text(''.join(json.dumps({'run': f'r-{i}', 'at': old}) + '\n' for i in range(3)), encoding='utf-8')
+        lock = self.runtime / 'findings.lock'
+        lock.mkdir(parents=True)  # a review accept holds the lock while it appends
+        tidy = subprocess.Popen(['node', str(CLI), 'tidy'], cwd=str(self.root), env=ENV, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        time.sleep(0.5)
+        self.assertIsNone(tidy.poll(), 'tidy waits for the lock instead of rewriting findings.jsonl')
+        late = json.dumps({'run': 'late', 'at': now.isoformat().replace('+00:00', 'Z')})
+        with findings.open('a', encoding='utf-8') as f:
+            f.write(late + '\n')
+        lock.rmdir()
+        out, err = tidy.communicate(timeout=60)
+        self.assertEqual(tidy.returncode, 0, err)
+        self.assertEqual(findings.read_text(encoding='utf-8').splitlines(), [late], 'the finding appended under the lock survives')
+        self.assertEqual(len((self.root / f'.ai_state/archive/findings-{old[:7]}.jsonl').read_text().splitlines()), 3)
+
+    def test_findings_rotation_skips_when_lock_stays_held(self):
+        old = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=120)).isoformat()
+        findings = self.root / '.ai_state/findings.jsonl'
+        findings.write_text(json.dumps({'run': 'r', 'at': old}) + '\n', encoding='utf-8')
+        (self.runtime / 'findings.lock').mkdir(parents=True)
+        out = ok(self, athena('tidy', cwd=self.root)).stdout
+        self.assertIn('rotation skipped', out)
+        self.assertEqual(len(findings.read_text(encoding='utf-8').splitlines()), 1)
+        self.assertTrue((self.runtime / 'findings.lock').is_dir())
 
 
 if __name__ == '__main__':

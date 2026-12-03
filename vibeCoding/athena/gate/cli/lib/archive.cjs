@@ -103,6 +103,24 @@ function archiveSprint(ctx, slug, when = new Date()) {
   return { rel, stage: [...tracked, ...moved, stateRel(ctx, 'archive/README.md'), ignoreFile] };
 }
 
+/**
+ * Run fn under a mkdir lock (shared by review accept and tidy for findings.jsonl). Waits up to ~2 s;
+ * returns {busy: true} when the lock stays held.
+ */
+function withLock(lock, fn) {
+  fs.mkdirSync(path.dirname(lock), { recursive: true });
+  for (let i = 0; ; i += 1) {
+    try { fs.mkdirSync(lock); break; } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      if (i >= 100) return { busy: true };
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+    }
+  }
+  try { return { value: fn() }; } finally { fs.rmdirSync(lock); }
+}
+
+const findingsLock = (ctx) => path.join(ctx.runtime, 'findings.lock');
+
 /** Append one `athena-export/1` line to archive/digest-<month>.jsonl (tracked; the long-lived layer). */
 function digest(ctx, row, when = new Date()) {
   const rel = `archive/digest-${month(when)}.jsonl`;
@@ -166,4 +184,4 @@ function stagePaths(ctx, paths) {
 /** Stage state files by .ai_state-relative path (files the CLI itself wrote). */
 function stage(ctx, rels) { stagePaths(ctx, rels.map(r => stateRel(ctx, r))); }
 
-module.exports = { digest, keepIgnored, ignoredIn, runtimeReads, archiveSprint, archiveProblems, archiveRel, packable, pack, packProblems, redirect, stage, stagePaths, stateRel, inventory, month, hasZstd };
+module.exports = { digest, withLock, findingsLock, keepIgnored, ignoredIn, runtimeReads, archiveSprint, archiveProblems, archiveRel, packable, pack, packProblems, redirect, stage, stagePaths, stateRel, inventory, month, hasZstd };

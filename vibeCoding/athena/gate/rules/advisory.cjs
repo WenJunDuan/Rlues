@@ -134,8 +134,9 @@ const CHECKS = {
   /** A11 a stretch goal (R27) needs its baseline and budget written before work starts. */
   A11(ctx) {
     const design = (read(sprintFile(ctx, 'design.md')) || '').replace(/<!--[\s\S]*?-->/g, '');
-    if (!/^\s*(?:[-*]\s*)?stretch\s*:/im.test(design)) return null;
-    const miss = ['baseline', 'budget'].filter(key => !new RegExp(`^\\s*(?:[-*]\\s*)?${key}\\s*:\\s*\\S`, 'im').test(design));
+    if (!/^[ \t]*(?:[-*][ \t]*)?stretch[ \t]*:/im.test(design)) return null;
+    // same-line value only: an empty `baseline:` followed by `- budget: …` is still missing
+    const miss = ['baseline', 'budget'].filter(key => !new RegExp(`^[ \\t]*(?:[-*][ \\t]*)?${key}[ \\t]*:[ \\t]*\\S`, 'im').test(design));
     return miss.length ? `design has a stretch: goal without ${miss.map(k => `${k}:`).join(' / ')} — write it before starting` : null;
   },
 };

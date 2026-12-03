@@ -21,8 +21,10 @@ const CAP = 50 * 1024 * 1024;
 const ARCHIVE_KEEP_MS = 30 * 24 * 3600 * 1000;
 const FINDINGS_MAX = 128 * 1024;
 const FINDINGS_KEEP_MS = 90 * 24 * 3600 * 1000;
-// Never aged out: probe/baselines, migration keep-sakes and snapshots (review S4 P2).
-const PROTECTED = /(^|\/)(probe\.json|[^/]*baseline[^/]*|_index\.v1\.md)$|^snapshots\//;
+// Never aged out: probe/baselines, migration keep-sakes and snapshots (review S4 P2). Evidence files
+// (live or archived) are named after sprints, so a sprint slug holding "baseline" is not a baseline.
+const PROTECTED = /(^|\/)(probe\.json|_index\.v1\.md)$|^snapshots\/|^(?!(?:archive\/)?evidence\/)(?:[^/]+\/)*[^/]*baseline[^/]*$/;
+const ARCHIVED = /^archive\//;
 
 function closeMonth(ctx, dry, report, touched) {
   const file = issues.file(ctx.aiState);
@@ -101,13 +103,15 @@ function runtimeRetention(ctx, dry, report, justRotated) {
   const live = new Set(hot.map(slug => `evidence/${slug}.jsonl`));
   const subagentLive = f => f.full === justRotated || f.rel === 'subagents.jsonl' || (ledger.subagentSegment(f.rel)
     && ledger.readJsonl(f.full).some(row => hot.includes(row.sprint) || (ctx.sprint && ctx.sprint === row.sprint)));
-  const candidates = files.filter(f => !subagentLive(f) && !PROTECTED.test(f.rel) && !live.has(f.rel.split(path.sep).join('/'))).sort((a, b) => a.mtime - b.mtime);
+  const slash = f => f.rel.split(path.sep).join('/');
   const now = Date.now();
+  // archived evidence inside its 30 days is kept even over the size cap
+  const candidates = files.filter(f => !subagentLive(f) && !PROTECTED.test(slash(f)) && !live.has(slash(f))
+    && !(ARCHIVED.test(slash(f)) && now - f.mtime <= ARCHIVE_KEEP_MS)).sort((a, b) => a.mtime - b.mtime);
   let total = files.reduce((n, f) => n + f.size, 0);
   const drop = [];
   for (const f of candidates) {
-    const keep = f.rel.startsWith(`archive${path.sep}`) ? ARCHIVE_KEEP_MS : KEEP_MS;
-    if (now - f.mtime > keep || total > CAP) { drop.push(f); total -= f.size; }
+    if (now - f.mtime > (ARCHIVED.test(slash(f)) ? ARCHIVE_KEEP_MS : KEEP_MS) || total > CAP) { drop.push(f); total -= f.size; }
   }
   if (!drop.length) return;
   report.push(`.runtime: remove ${drop.length} file(s) (>14 days, archived evidence >30 days, or over 50 MB)`);
@@ -144,8 +148,18 @@ function emptyDirs(ctx, dry, report) {
   if (removed.length) report.push(`.runtime: remove ${removed.length} empty dir(s)`);
 }
 
-/** findings.jsonl keeps 90 days and at most 128 KB; older rows move to archive/findings-<month of at>.jsonl. */
+/**
+ * findings.jsonl keeps 90 days and at most 128 KB; older rows move to archive/findings-<month of at>.jsonl.
+ * Runs under the lock review accept takes to append, so no accepted finding is lost.
+ */
 function rotateFindings(ctx, dry, report, touched) {
+  if (dry) { rotateFindingsLocked(ctx, dry, report, touched); return; }
+  if (archive.withLock(archive.findingsLock(ctx), () => rotateFindingsLocked(ctx, dry, report, touched)).busy) {
+    report.push('findings.jsonl: locked by a review accept; rotation skipped, run `athena tidy` again');
+  }
+}
+
+function rotateFindingsLocked(ctx, dry, report, touched) {
   const file = path.join(ctx.aiState, 'findings.jsonl');
   let text;
   try { text = fs.readFileSync(file, 'utf8'); } catch (_) { return; }
