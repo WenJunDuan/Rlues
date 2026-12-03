@@ -230,6 +230,44 @@ class H4Isolation(unittest.TestCase):
         set_index(root, parallel_writers=2)
         self.assertTrue(call('cc', 'agent', root, type='generator').blocked)
 
+    def parallel_with_clean_home(self):
+        tmp = tmpdir(self)
+        root = project(tmp, path='Feature', stage='impl', design=GOOD_DESIGN)
+        set_index(root, parallel_writers=2)
+        home = tmp / 'home'
+        (home / '.claude' / 'agents').mkdir(parents=True)
+        return root, home, {'HOME': str(home)}
+
+    def test_read_only_types_pass_without_definition(self):
+        """G-048 AC1: built-in read-only types pass; a plan-mode definition is read-only."""
+        root, home, env = self.parallel_with_clean_home()
+        for kind in ('Explore', 'architect', 'reviewer', 'Plan'):
+            with self.subTest(type=kind):
+                self.assertFalse(call('cc', 'agent', root, env=env, type=kind, task='survey the repo').blocked)
+        (home / '.claude/agents/scout.md').write_text('---\nname: scout\npermissionMode: plan\n---\nread\n', encoding='utf-8')
+        self.assertFalse(call('cc', 'agent', root, env=env, type='scout', task='survey').blocked)
+
+    def test_readonly_marker_line(self):
+        """G-048 AC2: a writable type with a `readonly: true` line does not write this repo."""
+        root, _, env = self.parallel_with_clean_home()
+        task = 'readonly: true\n只读梳理任务（不改任何仓库文件；唯一可写位置 /tmp/athena-scan）'
+        for platform in ('cc', 'cx'):
+            with self.subTest(platform=platform):
+                self.assertFalse(call(platform, 'agent', root, env=env, type='general-purpose', task=task).blocked)
+                for bad in ('readonly: false\nsurvey', 'survey, not readonly: true', '只读梳理任务（不改任何仓库文件）'):
+                    with self.subTest(task=bad):
+                        self.assertTrue(call(platform, 'agent', root, env=env, type='general-purpose', task=bad).blocked)
+
+    def test_main_checkout_writer_still_blocked(self):
+        """G-048 AC3: unmarked writers without isolation keep the old verdict."""
+        root, _, env = self.parallel_with_clean_home()
+        for kind in ('generator', 'general-purpose'):
+            with self.subTest(type=kind):
+                verdict = call('cc', 'agent', root, env=env, type=kind, task='implement AC1 in app.js')
+                self.assertTrue(verdict.blocked)
+                self.assertIn('parallel_writers=2', verdict.reason)
+                self.assertIn('readonly: true', verdict.reason)
+
     def test_exemption_with_expiry(self):
         from datetime import datetime, timedelta, timezone
         root = project(tmpdir(self), path='Refactor', stage='impl', design=GOOD_DESIGN)

@@ -8,6 +8,8 @@ review 窗口内（prepare 到 accept 之间）还有并行写者（含文档）
 
 改动对象在仓库外（安装态 harness）时 worktree 无效：设豁免 `harness_target_outside_repo`，逐文件备份，单写者串行。
 
+只读子 agent 不算写者，H4 不拦：Explore、Plan、architect、reviewer 等只读类型直接派；general-purpose 等可写类型做只读调研或只写仓库外路径（如 `/tmp`）时，任务里单独一行 `readonly: true`。只凭这一行判定，「只读」散文不算；带这行的 agent 不得写本仓库。
+
 ## 派工模板
 
 任务消息给：角色、sprint、绝对工作目录、基线 commit、允许写集、要满足的 AC、验证命令、交回内容。固定两句：

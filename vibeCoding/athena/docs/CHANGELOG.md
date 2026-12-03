@@ -1,5 +1,9 @@
 # Athena CHANGELOG
 
+## 10.3（未发布）
+
+- G-048：H4 不再误拦只读子 agent——architect 与 `permissionMode: plan` 定义归只读；general-purpose 等可写类型任务含单独一行 `readonly: true`（只读调研 / 只写仓库外）时放行；无标记、未隔离的主仓写者照拦。
+
 ## 10.2.1
 
 - G-042：`review prepare` 保留首次暂停前的提交、本 sprint 的写者合并及归属不明的暂停期提交，仍排除可明确归属其他 sprint 的暂停期提交。
