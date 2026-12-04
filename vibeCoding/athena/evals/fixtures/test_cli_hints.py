@@ -110,7 +110,7 @@ class ReviewAcceptRefusals(unittest.TestCase):
             with self.subTest(text=text):
                 run = accept(self.root, text)
                 self.assertEqual(run.returncode, 2)
-                self.assertIn('- [P2] src/app.js:42 — <what is wrong>', run.stderr)
+                self.assertIn('- [P2][contract] src/app.js:42 — <what is wrong>', run.stderr)
                 self.assertIn('- [P3] evidence:<id> — <text>', run.stderr)
                 self.assertIn('VERDICT: CONCERNS', run.stderr)
                 self.assertTrue(self.last(run).startswith(f'next: athena review accept --run {run_id} --file <reviewer output>'), run.stderr)
