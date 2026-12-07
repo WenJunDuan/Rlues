@@ -129,6 +129,10 @@ class ThroughEveryAdapter(unittest.TestCase):
             for command, warn in (
                 ('git commit -m "Fixed stuff."', True),
                 ('git commit -m "fix(x): y"', False),
+                ('git commit -am "Fixed stuff."', True),
+                ('git commit -m"Fixed"', True),
+                ('git commit -qam"Fixed"', True),
+                ('git commit -am"fix(x): y"', False),
                 ('git -C repo commit --message="no scope"', True),
                 ('git commit -m "fix(x): ends in a period."', True),
                 ('git commit -m "fix(x): ' + '字' * 51 + '"', True),
@@ -136,7 +140,12 @@ class ThroughEveryAdapter(unittest.TestCase):
                 ('git commit -m "fix(x): y\n\nExplain why."', False),
                 ('echo \'git commit -m "Fixed stuff."\'', False),
                 ('git commit -F message.txt', False),
+                ('git commit -F -message.txt', False),
+                ('git commit --author "-mike <mike@example.invalid>" -m "fix(x): y"', False),
+                ('git commit -Fam.txt', False),
+                ('git commit -tam.txt', False),
                 ('git commit -- -m', False),
+                ('git commit -- -am', False),
             ):
                 with self.subTest(platform=platform, command=command):
                     verdict = call(platform, 'bash', root, command=command)
