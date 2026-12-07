@@ -66,8 +66,11 @@ class WriterDispatch(unittest.TestCase):
         self.assertEqual(rec['brief_sha256'], hashlib.sha256(b'do the thing\n').hexdigest())
         self.assertTrue(rec['dispatched_at'])
         self.assertEqual(fm(root / '.ai_state/_index.md')['parallel_writers'], '2')
-        for needle in (str(wt), 'writer/s-x-grok', 'Do not push', '.ai_state/', 'not evidence', 'athena writer collect'):
+        for needle in (str(wt), 'writer/s-x-grok', 'athena writer collect'):
             self.assertIn(needle, run.stdout)
+        brief_block = run.stdout.split('--- paste into the writer brief ---\n', 1)[1].split('\n--- end ---', 1)[0]
+        self.assertRegex(brief_block, r'(?m)^不做：[^\n]*athena[^\n]*\.ai_state/[^\n]*push')
+        self.assertRegex(brief_block, r'(?m)^回报（≤30 行）：[^\n]*AC[^\n]*红态[^\n]*退出码')
         shown = ok(self, athena('writer', 'status', cwd=root)).stdout
         self.assertIn('writer grok (xai, grok-5) [dispatched]', shown)
         self.assertEqual(json.loads(ok(self, athena('writer', 'status', '--json', cwd=root)).stdout)['branch'], 'writer/s-x-grok')
