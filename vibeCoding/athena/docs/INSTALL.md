@@ -14,6 +14,11 @@
 
 下文 `CLI` = `node vibeCoding/dist/athena/<ver>/cli.cjs`；装好并加入 PATH 后可直接用 `athena`。
 
+### 本机命令行
+
+- macOS 没有 `timeout`。用 coreutils 的 `gtimeout` 或命令自带的超时参数。
+- `!` 前缀命令没有 TTY，`sudo` 无法读密码。需要交互或密码时，请用户在自己的终端执行。
+
 ## 1. 选平台
 
 | 平台 | 参数 | 说明 |

@@ -1,13 +1,13 @@
-"""Resident instruction budget (K3): on CC, CLAUDE.md + rules without `paths:` load every session; together ≤ 6 KB."""
+"""CC resident budget: CLAUDE.md, unscoped rules and the model-callable skill index."""
 from pathlib import Path
-import shutil
+import re
 import subprocess
 import tempfile
 import unittest
 
 from gate_harness import ATHENA, ENV, RELEASE
 
-BUDGET = 6 * 1024
+BUDGET = 3_072
 
 
 def build(src, out):
@@ -18,27 +18,73 @@ def build(src, out):
     return Path(out) / 'claude' / RELEASE / '.claude'
 
 
-def resident(claude):
-    """Bytes CC loads every session from an Athena install: the constitution and every rule without paths."""
-    files = [claude / 'CLAUDE.md', *(f for f in sorted((claude / 'rules').glob('*.md')) if not f.read_text(encoding='utf-8').startswith('---\npaths:'))]
-    return {f.name: f.stat().st_size for f in files}
+def frontmatter(file: Path) -> str:
+    header = re.match(r'\A---\n(.*?)^---[ \t]*$', file.read_text(encoding='utf-8'), re.M | re.S)
+    return header.group(1) if header else ''
+
+
+def unscoped_rules(claude: Path) -> list[Path]:
+    # Rules in this package use a YAML list of paths; an empty or missing list is unscoped.
+    paths = re.compile(r'(?m)^paths:[ \t]*(?:\[[ \t]*[^\s\]\n][^\]\n]*\]|\n[ \t]*-[ \t]+\S)')
+    return sorted(f for f in (claude / 'rules').rglob('*.md') if not paths.search(frontmatter(f)))
+
+
+def resident(claude: Path) -> dict[str, int]:
+    """Count file bytes and each visible skill's `name: description\n` index entry."""
+    files = [claude / 'CLAUDE.md', *unscoped_rules(claude)]
+    sizes = {str(f.relative_to(claude)): f.stat().st_size for f in files}
+    for skill in sorted((claude / 'skills').glob('*/SKILL.md')):
+        header = frontmatter(skill)
+        if re.search(r'(?im)^disable-model-invocation:[ \t]+true[ \t]*(?:#.*)?$', header):
+            continue
+        description = re.search(r'(?m)^description:[ \t]+([^ \t|>\n].*)$', header)
+        if not description:
+            raise AssertionError(f'{skill}: expected a single-line description in the skill frontmatter')
+        entry = f'{skill.parent.name}: {description.group(1)}\n'
+        sizes[str(skill.relative_to(claude))] = len(entry.encode('utf-8'))
+    return sizes
 
 
 class ResidentBudget(unittest.TestCase):
+    def assert_fits_budget(self, claude):
+        sizes = resident(claude)
+        total = sum(sizes.values())
+        self.assertLessEqual(total, BUDGET, f'{total} B resident: {sizes}')
+
     def test_cc_resident_instructions_fit_the_budget(self):
         with tempfile.TemporaryDirectory() as tmp:
-            sizes = resident(build(ATHENA, Path(tmp) / 'dist'))
-        self.assertLessEqual(sum(sizes.values()), BUDGET, sizes)
+            self.assert_fits_budget(build(ATHENA, Path(tmp) / 'dist'))
 
-    def test_guard_turns_red_when_a_resident_rule_grows(self):
+    def test_cc_has_no_unscoped_rules(self):
         with tempfile.TemporaryDirectory() as tmp:
-            src = Path(tmp) / 'athena'
-            shutil.copytree(ATHENA, src, ignore=shutil.ignore_patterns('evals', 'dist', '__pycache__'))
-            shell = src / 'core/package/rules/shell.md'
-            shell.write_text(shell.read_text(encoding='utf-8') + '- padding\n' * 600, encoding='utf-8')
-            sizes = resident(build(src, Path(tmp) / 'dist'))
-        self.assertIn('shell.md', sizes)
-        self.assertGreater(sum(sizes.values()), BUDGET, sizes)
+            claude = build(ATHENA, Path(tmp) / 'dist')
+            self.assertEqual([f.relative_to(claude).as_posix() for f in unscoped_rules(claude)], [])
+
+    def test_guard_turns_red_when_any_resident_input_grows(self):
+        root = 'CLAUDE.md'
+        rule = 'rules/nested/test.md'
+        skill = 'skills/visible/SKILL.md'
+        initial = {
+            root: '# Athena\n',
+            rule: '# Unscoped\n',
+            skill: '---\nname: visible\ndescription: Visible\n---\n',
+            'rules/scoped.md': '---\npaths:\n  - "**/*.md"\n---\n' + 'x' * BUDGET,
+            'skills/hidden/SKILL.md': '---\nname: hidden\ndisable-model-invocation: true\ndescription: ' + 'x' * BUDGET + '\n---\n',
+        }
+        for target in (root, rule, skill):
+            with self.subTest(target=target), tempfile.TemporaryDirectory() as tmp:
+                claude = Path(tmp)
+                for rel, content in initial.items():
+                    dest = claude / rel
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    dest.write_text(content, encoding='utf-8')
+                self.assertEqual(set(resident(claude)), {root, rule, skill})
+                self.assert_fits_budget(claude)
+                padding = '字' * (BUDGET // 3)
+                enlarged = initial[target].replace('Visible', padding) if target == skill else initial[target] + padding
+                (claude / target).write_text(enlarged, encoding='utf-8')
+                with self.assertRaisesRegex(AssertionError, 'B resident'):
+                    self.assert_fits_budget(claude)
 
 
 if __name__ == '__main__':

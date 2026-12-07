@@ -12,8 +12,6 @@ STALE = re.compile(r'9\.9\.[0-9]|delivery-gate|spec-gate|review-binding|tdd-evid
                    r'antigravity|gate-contracts|execution-contracts|platform-contracts|state-contract|setup-athena\.py|铁律\[|INTJ')
 REMOVED_SKILLS = ('antigravity', 'athena-preferences', 'athena-checkpoint', 'athena-issue', 'compound', 'athena-migrate')
 ROOTS = {'claude': '.claude', 'codex': '.codex'}
-# 10.2.1 dist: git.md 800 B + shell.md 619 B are the only CC rules without `paths` (10.3 AC4: not higher).
-RESIDENT_10_2 = 1419
 
 
 class Prompts(unittest.TestCase):
@@ -227,17 +225,14 @@ class Prompts(unittest.TestCase):
         vm = read('athena-vm/SKILL.md')
         self.assertIn('apt 源优先级', vm)
         self.assertIn('镜像变量', vm)
-        shell = (self.out('claude') / '.claude/rules/shell.md').read_text(encoding='utf-8')
-        for needle in ('bat', 'timeout', '`!` 前缀'):
-            self.assertIn(needle, shell)
+        install = (self.out('athena') / 'INSTALL.md').read_text(encoding='utf-8')
+        for needle in ('`gtimeout`', '`!` 前缀命令没有 TTY'):
+            self.assertIn(needle, install)
         self.assertIn('order_note', (ATHENA / 'core/pace/stages.yaml').read_text(encoding='utf-8'))
         self.assertIn('- AC1:', read('pace/SKILL.md') + (ATHENA / 'core/package/skills/pace/references').joinpath('gates.md').read_text(encoding='utf-8'))
 
-    def test_pd1_resident_rules_budget(self):
-        """CC loads rules without a `paths` header every session: no more than 10.2; no session-workflow, no _index."""
+    def test_pd1_rule_indexes_match_platform_loading(self):
         rules = self.out('claude') / '.claude/rules'
-        resident = [f for f in sorted(rules.glob('*.md')) if not f.read_text(encoding='utf-8').startswith('---\npaths:')]
-        self.assertLessEqual(sum(f.stat().st_size for f in resident), RESIDENT_10_2, [f.name for f in resident])
         self.assertFalse((rules / 'session-workflow.md').exists())
         self.assertFalse((rules / '_index.md').exists(), 'CC loads rules by paths; the index is for Codex / Pi')
         self.assertIn('严重度', (rules / 'coding.md').read_text(encoding='utf-8'))
@@ -246,6 +241,9 @@ class Prompts(unittest.TestCase):
                 text = index.read_text(encoding='utf-8')
                 self.assertNotIn('session-workflow', text)
                 self.assertIn('athena-session', text)
+                for name in ('git.md', 'shell.md'):
+                    self.assertNotIn(name, text)
+                    self.assertFalse((index.parent / name).exists())
         for p, f in self.constitutions().items():
             with self.subTest(platform=p):
                 self.assertIn('athena-session', f.read_text(encoding='utf-8'))
@@ -388,8 +386,7 @@ class Rules103(unittest.TestCase):
         self.assertIn('(references/closing-review.md)', (self.REFS.parent / 'SKILL.md').read_text(encoding='utf-8'))
         self.assertIn('bug→属性测试', closing)
         self.assertIn('删一半', closing)
-        git = (ATHENA / 'core/package/rules/git.md').read_text(encoding='utf-8')
-        self.assertIn('只记续做状态、AC 与证据摘要、产物路径', git)   # K9 moved out of the root in 10.4
+        self.assertIn('只记续做状态、AC 与证据摘要、产物路径', docs)   # K9 moved out of the root in 10.4
         session = (ATHENA / 'core/package/skills/athena-session/SKILL.md').read_text(encoding='utf-8')
         for needle in ('直接执行不用问', 'review 窗口内还有并行写者'):   # K13 / NV-C2 moved out of the root in 10.4
             self.assertIn(needle, session)
