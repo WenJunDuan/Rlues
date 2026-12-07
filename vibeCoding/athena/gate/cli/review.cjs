@@ -3,34 +3,24 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { requireCtx, flags, today, UsageError } = require('./lib/common.cjs');
+const { requireCtx, flags, UsageError } = require('./lib/common.cjs');
 const archive = require('./lib/archive.cjs');
 const evidence = require('../lib/evidence.cjs');
 const frontmatter = require('../lib/frontmatter.cjs');
-const { treeSha, treeFiles, pathspec } = require('../lib/tree-sha.cjs');
-const { git } = require('../lib/context.cjs');
+const { treeSha, treeFiles } = require('../lib/tree-sha.cjs');
 const { reviewIgnore, sourceRoot } = require('../core.cjs');
 const h1 = require('../rules/h1-design.cjs');
 const { excludedCommits, sprintChanges } = require('./lib/review-changes.cjs');
+const { CONTRACT_V2, verdictMismatch, findingLine, recheckSections, roundGate, book } = require('./lib/review-rounds.cjs');
 
 const USAGE = `usage:
   athena review prepare [--scope implementation|design] [--recheck <accepted run id>] [--user-approved]
-  athena review accept --run <id|latest> [--file <reviewer output> | stdin] [--reviewer-agent <id>] [--family anthropic|openai|xai|…] [--platform cc|cx|pi]
+  athena review accept --run <id|latest> [--file <reviewer output> | stdin] [--tokens <reviewer tokens>] [--reviewer-agent <id>] [--family anthropic|openai|xai|…] [--platform cc|cx|pi]
   athena review show [--run <id|latest>]`;
 const FINDING_TAGS = new Set(['default-behavior', 'denylist', 'guard-scope', 'cross-repo-order', 'contract', 'migration', 'ui', 'test-gap', 'security', 'other']);
 const SPECIAL_LOCATION = /^(?:evidence|packet|design):/;
 const SEVERITY_MARKER = /(?<![a-z0-9])p[0-3](?![a-z0-9])|[[(]\s*p\d+\s*[\])]/i;
 const FINDING_LINE = /^- \[(P[0-3])\](?:\[([^\]\s]+)\])? (\S.*?) (?:—|–|--) (\S.*)$/;
-// Reviewer contract v2 (core/package/agents/reviewer.md carries the same text; test_review_contract_v2 pins both).
-const CONTRACT_V2 = `只读。输入是 packet（AC、本刀 diff、证据）。只回答：每条 AC 是否被 diff 与证据满足。
-- P0：安全红线、不可逆数据损失、核心路径失效。可在 AC 之外，须给可复现输入。
-- P1：某条 AC 未满足或被违反。写明 AC 编号与失败输入；没有 AC 编号的发现不能是 P1。
-- P2：与某条 AC 相关、有复现、可延期的缺陷。记债，不阻塞。
-- P3：其余一切（AC 之外的缺陷、测试缺口、风格）。P2 + P3 合计最多 3 条。
-- 不报：base 上已存在的问题、库的默认行为、design 里记为接受的风险。
-结论：有 P0/P1 → REWORK；最高 P2 → CONCERNS（直接收，记债）；否则 PASS。
-复核轮（packet 带「上轮发现」）：只判上轮每条 P0/P1 是 fixed 还是 not-fixed；修复 diff 新破坏某条 AC 可报 P1，其余新发现记 P3。复核只有一轮，仍 not-fixed 交还用户。
-预算：只读 diff 文件及其直接依赖；不跑全量。`;
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 // Every refusal of `accept` carries the corrected line format and the next command (10.1.5 S1):
 // guidance in the tool output is read at the moment it is needed.
@@ -61,60 +51,20 @@ function resolveRun(ctx, id) {
   return id;
 }
 
-const findingLine = (x) => `- [${x.sev}]${x.tag ? `[${x.tag}]` : ''} ${x.loc} — ${x.text}`;
-
-/** Recheck packet sections: the previous run's P0/P1 lines and the diff since the tree it reviewed. */
-function recheckSections(ctx, run, root, tree, ignore) {
-  const file = /^[0-9a-f-]{8,40}$/.test(run) ? path.join(runsDir(ctx), run, 'accepted.json') : null;
-  if (!file || !fs.existsSync(file)) throw refuse(`--recheck ${run}: no accepted review run with that id (give the run id \`athena review accept\` printed)`, 'athena review show');
-  const prev = JSON.parse(fs.readFileSync(file, 'utf8'));
-  const blockers = prev.findings.filter(x => x.sev === 'P0' || x.sev === 'P1');
-  const spec = ['--', ...pathspec(ignore)];
-  const stat = git(root, ['diff-tree', '-r', '--stat=120', prev.tree_sha, tree, ...spec]) || '(no changes)';
-  const names = (git(root, ['diff-tree', '-r', '--name-status', prev.tree_sha, tree, ...spec]) || '').split('\n').filter(Boolean);
-  return [
-    '## 上轮发现', '', `- run ${run}: ${prev.verdict} on tree ${prev.tree_sha}`, '',
-    ...(blockers.length ? blockers.map(findingLine) : ['- (no P0/P1 findings)']), '',
-    '复核轮：只判上面每条 P0/P1 是 fixed 还是 not-fixed。not-fixed 的项原样重报为发现行；fixed 的项不再列为发现，在总结行写 `fixed: <location>`。修复 diff 新破坏某条 AC 可报 P1，其余新发现记 P3。', '',
-    '## 上轮 tree 以来的增量 diff', '', `- tree ${prev.tree_sha} → ${tree} (full patch: \`git -C ${root} diff ${prev.tree_sha} ${tree}\`)`, '',
-    '```', stat, '```', '', ...names.slice(0, 200).map(n => `- ${n}`), '',
-  ];
-}
-
-const MAX_ROUNDS = 2;
-const REVIEW_LOG = /^- \S+ review ([0-9a-f]{8}): (PASS|CONCERNS|REWORK|FAIL) \((\d+) findings(?:, tokens (\d+))?\)$/;
-
-/** Accepted review rounds of a sprint log: one per run (a retried accept logs the same run again). */
-function rounds(log) {
-  const runs = new Map();
-  for (const line of String(log).split('\n')) {
-    const m = line.match(REVIEW_LOG);
-    if (m) runs.set(m[1], m[4] === undefined ? null : Number(m[4]));
-  }
-  return runs;
-}
-
 function prepare(argv, io) {
   const { flags: f } = flags(argv, { scope: 'str', recheck: 'str', 'user-approved': 'bool' });
   const scope = f.scope || 'implementation';
   if (!['implementation', 'design'].includes(scope)) throw new UsageError('--scope implementation|design');
   const ctx = requireCtx(io);
   if (!ctx.sprintDir || !fs.existsSync(path.join(ctx.sprintDir, 'design.md'))) throw new UsageError('no sprint with a design.md in flight');
-  const logFile = path.join(ctx.sprintDir, 'log.md');
-  const done = rounds(fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8') : '').size;
-  if (done >= MAX_ROUNDS) {
-    if (!f['user-approved']) {
-      throw refuse(`sprint ${ctx.sprint} already has ${done} review rounds (limit ${MAX_ROUNDS} per slice); a further round needs the user's explicit approval — hand the open findings to the user, and only if they approve run \`${PREPARE} --user-approved\``, 'athena review show');
-    }
-    fs.appendFileSync(logFile, `- ${today()} review round ${done + 1} user-approved\n`);
-  }
+  roundGate(ctx, f['user-approved']);
   const design = fs.readFileSync(path.join(ctx.sprintDir, 'design.md'), 'utf8');
   const base = String(frontmatter.parse(design).base_commit || '');
   const ignore = reviewIgnore(ctx);
   const root = sourceRoot(ctx);
   const tree = treeSha(root, ignore);
   if (!tree) throw new UsageError(`cannot compute the source tree of ${root} (not a git work tree; check design \`repo:\`)`);
-  const recheck = f.recheck ? recheckSections(ctx, f.recheck, root, tree, ignore) : [];
+  const recheck = f.recheck ? recheckSections(runsDir(ctx), f.recheck, root, tree, ignore) : [];
   const run = crypto.randomUUID();
   const dir = path.join(runsDir(ctx), run);
   fs.mkdirSync(dir, { recursive: true });
@@ -177,19 +127,8 @@ function parseOutput(text) {
   if (fence) throw refuse('unterminated code fence in reviewer output', null, SAMPLE);
   if (verdicts.length !== 1) throw refuse(`reviewer output must hold exactly one \`VERDICT: PASS|CONCERNS|REWORK|FAIL\` line (found ${verdicts.length})`, null, SAMPLE);
   const [verdict] = verdicts;
-  // Contract v2: a P1 is "an AC is not met", so it names the AC.
-  const orphan = findings.find(f => f.sev === 'P1' && !/\bAC\d+\b/.test(`${f.loc} ${f.text}`));
-  if (orphan) {
-    throw refuse(`P1 finding without an AC reference: "${orphan.loc} — ${orphan.text.slice(0, 60)}" (a P1 names the unmet AC, e.g. \`AC2\` or \`design:AC2\`; otherwise downgrade to P2/P3)`, null, SAMPLE);
-  }
-  const blocker = findings.some(f => f.sev === 'P0' || f.sev === 'P1');
-  if (verdict === 'REWORK' && !blocker) {
-    throw refuse('VERDICT: REWORK requires a P0/P1 finding (with only P2 use CONCERNS; with only P3 or none use PASS)', null, SAMPLE);
-  }
-  if (verdict === 'PASS' && blocker) throw refuse('VERDICT: PASS with P0/P1 findings is contradictory (P0/P1 need REWORK or FAIL; a PASS carries P2/P3 only)', null, SAMPLE);
-  if (verdict === 'CONCERNS' && (blocker || !findings.some(f => f.sev === 'P2'))) {
-    throw refuse('VERDICT: CONCERNS requires findings with highest severity P2', null, SAMPLE);
-  }
+  const mismatch = verdictMismatch(verdict, findings);
+  if (mismatch) throw refuse(mismatch, null, SAMPLE);
   return { verdict, findings };
 }
 
@@ -233,8 +172,8 @@ function appendFindings(ctx, { run, verdict, findings, accepted_at: at }) {
   return at;
 }
 
-function publishReview(ctx, record, ledger) {
-  const { run, output_sha: outputSha, verdict, findings } = record;
+function publishReview(ctx, record, ledger, tokens) {
+  const { run, output_sha: outputSha } = record;
   const lock = path.join(runsDir(ctx), `${run}.accept.lock`);
   try { fs.mkdirSync(lock); }
   catch (error) {
@@ -245,17 +184,16 @@ function publishReview(ctx, record, ledger) {
     // A retry can find the batch even when the previous attempt failed to publish the receipt.
     record.accepted_at = appendFindings(ctx, record);
     fs.writeFileSync(path.join(ctx.sprintDir, 'review.json'), `${JSON.stringify(record, null, 2)}\n`);
-    // kept by tidy (only files.json goes): `prepare --recheck <run>` reads the reviewed tree and findings
-    fs.writeFileSync(path.join(runsDir(ctx), run, 'accepted.json'), `${JSON.stringify(record)}\n`);
     fs.appendFileSync(ledger, `${JSON.stringify({ run, output_sha: outputSha, at: record.accepted_at })}\n`);
-    fs.appendFileSync(path.join(ctx.sprintDir, 'log.md'), `- ${today()} review ${run.slice(0, 8)}: ${verdict} (${findings.length} findings)\n`);
+    book(ctx, path.join(runsDir(ctx), run), record, tokens);
   } finally {
     fs.rmdirSync(lock);
   }
 }
 
 function accept(argv, io) {
-  const { flags: f } = flags(argv, { run: 'str', file: 'str', 'reviewer-agent': 'str', family: 'str', platform: 'str' });
+  const { flags: f } = flags(argv, { run: 'str', file: 'str', 'reviewer-agent': 'str', family: 'str', platform: 'str', tokens: 'str' });
+  if (f.tokens !== undefined && !/^\d+$/.test(f.tokens)) throw refuse(`--tokens ${f.tokens}: give the reviewer's token count as a whole number`, acceptCmd(f.run));
   let ctx;
   try { ctx = requireCtx(io); } catch (error) { throw Object.assign(error, { next: 'athena init' }); }
   if (!ctx.sprintDir) throw refuse('no sprint in flight', 'athena status');
@@ -312,7 +250,7 @@ function accept(argv, io) {
     reviewer: { platform: f.platform || null, agent_id: f['reviewer-agent'] || null, family: f.family || process.env.ATHENA_REVIEWER_FAMILY || 'unknown' },
     accepted_at: new Date().toISOString(),
   };
-  publishReview(ctx, record, ledger);
+  publishReview(ctx, record, ledger, f.tokens === undefined ? undefined : Number(f.tokens));
   io.stdout.write(`review ${run}: ${parsed.verdict}, ${parsed.findings.length} finding(s) → sprints/${ctx.sprint}/review.json\n`);
   if (parsed.verdict === 'PASS') return 0;
   const next = parsed.verdict === 'CONCERNS'

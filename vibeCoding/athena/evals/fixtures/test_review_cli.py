@@ -84,7 +84,7 @@ class ReviewFlow(unittest.TestCase):
             ('verdict_only', ''),
             ('p3_only', PASS_OUT.splitlines()[0] + '\n'),
             ('p0_with_p2', '- [P0] app.js:1 — broken\n- [P2] app.js:1 — edge case\n'),
-            ('p1_with_p2', '- [P1] app.js:1 — broken\n- [P2] app.js:1 — edge case\n'),
+            ('p1_with_p2', '- [P1] app.js:1 — AC1 broken\n- [P2] app.js:1 — edge case\n'),
         ):
             with self.subTest(name=name):
                 result = accept(root, f'{findings}VERDICT: CONCERNS\n')
