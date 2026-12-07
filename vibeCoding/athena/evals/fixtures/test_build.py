@@ -15,14 +15,16 @@ import unittest
 
 sys.dont_write_bytecode = True
 
-from gate_harness import RELEASE  # noqa: E402  (release dir from VERSION)
+from gate_harness import RELEASE, tmpdir  # noqa: E402  (release dir from VERSION)
+from test_review_cli import ready
+from test_review_contract_v2 import CONTRACT_V2, prepared
+from test_state_cli import v2project
 
 ATHENA = Path(__file__).resolve().parents[2]          # vibeCoding/athena
 VIBE = ATHENA.parent                                  # vibeCoding
 BUILD = ATHENA / 'build.mjs'
 IGNORED = {'__pycache__', '.DS_Store'}
 GENERATED_EXTRAS = {'manifest.json', 'GENERATED.md', 'contracts.json'}
-REVIEWER_CONTRACT = 'agents/reviewer.md'  # Build input included in the adapter reviewer templates.
 BASELINES = {
     'claude': VIBE / 'old/04-athena-8.9-9.9.9/claude/9.9.9',
     'codex': VIBE / 'old/04-athena-8.9-9.9.9/codex/9.9.9',
@@ -169,10 +171,19 @@ class BuildBaseline(unittest.TestCase):
             with self.subTest(platform=platform):
                 self.assertEqual(json.loads((self.dist(platform) / 'manifest.json').read_text(encoding='utf-8'))['version'], version)
 
-    def test_severity_contract_is_identical_in_built_reviewers(self):
-        source = ATHENA / 'core/package' / REVIEWER_CONTRACT
-        self.assertTrue(source.is_file(), 'the shared reviewer contract must have a core source')
-        contract = source.read_text(encoding='utf-8').strip()
+    def test_writer_and_reviewer_agent_byte_budgets(self):
+        for platform, directory, suffix in (
+            ('claude', '.claude/agents', 'md'),
+            ('codex', '.codex/agents', 'toml'),
+            ('claude-plugin', 'agents', 'md'),
+        ):
+            for name, budget in (('generator', 800), ('reviewer', 700)):
+                with self.subTest(platform=platform, agent=name):
+                    agent = self.dist(platform) / directory / f'{name}.{suffix}'
+                    self.assertLessEqual(agent.stat().st_size, budget)
+
+    def test_reviewers_point_to_the_packet_as_the_only_contract(self):
+        self.assertFalse((ATHENA / 'core/package/agents/reviewer.md').exists())
         for platform, reviewer in (
             ('claude', '.claude/agents/reviewer.md'),
             ('codex', '.codex/agents/reviewer.toml'),
@@ -181,9 +192,19 @@ class BuildBaseline(unittest.TestCase):
         ):
             with self.subTest(platform=platform):
                 built = (self.dist(platform) / reviewer).read_text(encoding='utf-8')
-                self.assertIn(contract, built)
-                self.assertEqual(built.count('<!-- athena:reviewer-contract v2 -->'), 1)
-        self.assertFalse((self.dist('codex') / '.codex' / REVIEWER_CONTRACT).exists())
+                self.assertIn('合同与输出格式见 packet', built)
+                self.assertNotIn(CONTRACT_V2, built)
+
+    def test_prepare_packet_carries_contract_v2_and_output_format(self):
+        root = v2project(tmpdir(self))
+        ready(self, root)
+        _, packet = prepared(self, root)
+        self.assertIn(f'## Reviewer contract (v2)\n\n{CONTRACT_V2}\n', packet)
+        for format_clause in ('## Output contract', '- [Pn][tag] <file>:<line> — <text>',
+                              '- [Pn] <file>:<line> — <text>', 'Optional tags:',
+                              'VERDICT: PASS|CONCERNS|REWORK|FAIL', 'up to 5 summary lines',
+                              'use `VERDICT: FAIL`'):
+            self.assertIn(format_clause, packet)
 
     def test_built_rules_refer_to_the_reviewer_contract(self):
         for platform, rules, skills in (('claude', '.claude/rules', '.claude/skills'), ('codex', '.codex/standards', '.codex/skills'),
@@ -317,10 +338,9 @@ class BuildProperties(unittest.TestCase):
             self.assertIn(rel.as_posix(), run.stderr)
 
     def test_single_source_counts(self):
-        """Core files ship to both CC and CX after renames, except build inputs and declared excludes."""
+        """Core files ship to both CC and CX after renames, except declared excludes."""
         core = sorted(p.relative_to(ATHENA / 'core/package').as_posix()
                       for p in (ATHENA / 'core/package').rglob('*') if p.is_file())
-        core.remove(REVIEWER_CONTRACT)
         self.assertGreaterEqual(len(core), 70)
         templated = [rel for rel in core if b'{{athena:' in (ATHENA / 'core/package' / rel).read_bytes()]
         self.assertGreaterEqual(len(templated), 5)

@@ -158,13 +158,7 @@ class RoundLimit(unittest.TestCase):
 
 
 class ContractText(unittest.TestCase):
-    """AC5: the reviewer contract and the packet carry contract v2 verbatim."""
-
-    def test_core_contract_is_v2(self):
-        source = (ATHENA / 'core/package/agents/reviewer.md').read_text(encoding='utf-8')
-        self.assertIn('<!-- athena:reviewer-contract v2 -->', source)
-        self.assertIn(CONTRACT_V2, source)
-        self.assertNotIn('P2/P3 合计最多 5 条', source)
+    """AC5: the packet carries contract v2 verbatim."""
 
     def test_packet_carries_contract_v2(self):
         root = v2project(tmpdir(self))
