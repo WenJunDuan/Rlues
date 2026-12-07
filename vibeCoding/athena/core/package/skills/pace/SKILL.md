@@ -1,6 +1,6 @@
 ---
 name: pace
-description: 用户说「下一步」「门禁怎么解」或出现分诊后流程恢复问题时用；解释阶段、门禁与 CLI。新任务路径判定交 athena-dev。
+description: 查下一步、阶段、门禁与恢复。
 ---
 
 # PACE（Athena {{athena:ATHENA_VERSION}}）
@@ -28,7 +28,7 @@ description: 用户说「下一步」「门禁怎么解」或出现分诊后流�
 4. `athena run --covers AC1,AC2 -- <命令>`：证据绑定当前源码树（H2）。
 5. R/S：runtime-verify → polish（跳过要豁免 `skip_runtime_verify` / `skip_polish`）。
 6. `athena review prepare` → 独立 reviewer → `athena review accept`（H3，见 athena-review）。
-7. 记账全部写完 → `athena ship`（H2/H3 复核、归档、items done、`_index` 归零）→ 提交（记账见 rules/git）。
+7. 记账全部写完 → `athena ship`（H2/H3 复核、归档、items done、`_index` 归零）→ 提交（`.ai_state` 随代码同一提交）。
 
 `athena sprint stage <id>` 切阶段；`pause --resume-when` / `resume <slug>` / `drop <slug> --reason` 管中断（drop 的 slug 须是活跃 sprint，不符则拒绝；resume 失败时先看报错里的活跃 sprint，不要接着 drop）。ship 必须是最后一次写入：之后再改源码，证据与 review 作废。
 

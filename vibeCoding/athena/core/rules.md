@@ -16,7 +16,7 @@
 | K6 | 误拦记 issue 请放行，不绕过 | 规训写在 prompt 被模型权衡掉（9.9.x 铁律 8） | — | 宪法 + 熔断 |
 | K7 | 官方出处；待验证；转述写出处 | 文档层互相矛盾（9.9.6 review）；转录结论无核对（NV-C16/QA-26） | — | 宪法 |
 | K8 | 不可逆操作先确认 | 通用安全面 | — | 宪法 + H5 |
-| K9 | 记账随代码同一提交 | 记账提交碎片化、孤立记账提交（NV-A4） | CLI 自动归并 | rules/git（10.4 移出宪法） |
+| K9 | 记账随代码同一提交 | 记账提交碎片化、孤立记账提交（NV-A4） | CLI 自动归并 | rules/docs（K6 S1 从 rules/git 并入） |
 | K12 | 范围即交付物 | 模型悄悄缩小或替换任务范围（Anthropic Fable 5.1 指南 2026-09） | 评测中不再出现 | 宪法 |
 | K13 | athena 例行命令直接执行 | 模型逐条请示拖慢流程；auto 模式下状态变更须走 CLI（G-004）（OpenAI GPT-6 指南 2026-10：显式授权例行动作） | — | athena-session（10.4 移出宪法） |
 | K14 | 阶段切换给一行进度 | 新模型默认更少进度输出（Anthropic Fable 5.1 指南） | 平台原生进度足够 | 10.4 移出宪法（根瘦身，K5 消融判定是否恢复） |
@@ -40,12 +40,12 @@
 | R6 | UI a11y 与四态 | 通用 WCAG AA 基线 | — | rules/ui |
 | R7 | 注释与 `.ai_state` 产物写法 | 产物字段漂移致门禁误判（9.9.x doc-style） | — | rules/docs |
 | R8 | Bugfix 三段式 design | 外部写者 Bugfix 缺三件套、分诊路径不同步（NV-B2/NV-C3） | — | rules/docs + templates/bugfix-design.md |
-| R9 | Conventional Commits、禁 force push | 通用 | — | rules/git |
-| R10 | 子 agent 署名按子会话 | 子 agent 抄主会话署名（NV-B7） | — | rules/git + 派工模板 |
-| R11 | `cat`→`bat` alias 写 0 字节 | heredoc 写出空文件（NV-B5/NV-C20） | 用户去掉 alias | rules/shell + H5 warn |
-| R12 | macOS 无 `timeout` | 命令直接失败（NV-C20） | — | rules/shell |
-| R13 | `!` 前缀无 TTY | sudo 读不到密码挂住（NV-D16） | — | rules/shell |
-| R14 | Node/Python 单一版本 | 多版本并存致依赖错装（NV-D18） | — | rules/shell + deps-check |
+| R9 | Conventional Commits、禁 force push | 通用 | — | H5 保留推送保护，提交格式提示由 K6 S1 的 AC3 接入 |
+| R10 | 子 agent 署名按子会话 | 子 agent 抄主会话署名（NV-B7） | — | 派工模板（K6 S1 删除 rules/git） |
+| R11 | `cat`→`bat` alias 写 0 字节 | heredoc 写出空文件（NV-B5/NV-C20） | 用户去掉 alias | H5 warn（K6 S1 删除 rules/shell） |
+| R12 | macOS 无 `timeout` | 命令直接失败（NV-C20） | — | docs/INSTALL.md 本机说明 |
+| R13 | `!` 前缀无 TTY | sudo 读不到密码挂住（NV-D16） | — | docs/INSTALL.md 本机说明 |
+| R14 | Node/Python 单一版本 | 多版本并存致依赖错装（NV-D18） | — | deps-check（K6 S1 删除 rules/shell） |
 | R18 | 会话流程：开场 5 类核对、≤3 写者、每刀「本刀测试 + 守卫 + typecheck」、会话末全量一次、packet 绑树期间不动树（含未跟踪文件）、收尾清理推送 | 每刀跑根全量成瓶颈（2026-10-27 cc-8 三次全量）；review 窗口内新建文件致三个 accept 被拒（同日）；请求体新字段无能力位致旧服务端全拒（B-018）；用户每会话重复粘贴开场提示词（10.2 内化写者分档、第一性、先查 CC / Codex / Grok） | 用户改裁 | skills/athena-session |
 | R19 | 多人协同：写集不相交、认领一行、一个人类 DRI、交接四项、主干为准、CODEOWNERS 一人通过；tracker 派发、sprint 为真源 | 多开发者 + 多 AI 会话同改一仓无分工约定（用户 11-17）；并行同文件互相覆盖（CC agents / agent-teams 文档、spec-kit `[P]`、Kiro 同文件不并行；docs/research/2026-11-17-collab-rules-grok.md） | 只剩一个写者 | skills/athena-session |
 | R20 | UI 克制 U1–U5：布局已解释的不再写标签、副标题、说明段 | 用户多次要求「Avoid unnecessary secondary labels and descriptions」仍成片出现（quantum-links 10-25、11-17）；Apple HIG Writing、GOV.UK、Refactoring UI | 用户改裁 | rules/ui |
@@ -71,6 +71,13 @@
 | README 标准集细项、注释格式样例 | 教科书内容，模型已知 |
 | 5 条 9.9.6「待立」候选 | 常驻预算 → 本文件 + 测试预算；全局 env → platform.md；原子写 → 门禁核单写者；文档非一手 → K7；护栏匹配权限面 → H5 |
 
-## 加载方式（S5 决定）
+## K6 S1 规则退役
 
-rules 文件头带 `paths`（CC 原生路径作用域：只在读到匹配文件时加载）；`git.md`、`shell.md` 短小，常驻；CC 不装 `_index.md`（paths 已自动加载，严重度一行在 coding.md）。Codex / Pi 无路径作用域，按 `_index.md` 表需要时读。会话流程是 skill `athena-session`（2026-11-17 渐进披露：76 行流程常驻约 2.3k token），不是常驻 rule。补偿的失败：9.9.6 实测常驻预算超标（K 表外的「常驻预算是一等约束」）。删除条件：平台原生按需加载覆盖全部三端。
+| 文件 | 去向 |
+|---|---|
+| `rules/git.md` | 提交格式提示待 AC3 接入 H5 advisory，`.ai_state` 记账并入 rules/docs，分支与 PR 格式随文件退役 |
+| `rules/shell.md` | `gtimeout` 和 `!` 无 TTY 并入 docs/INSTALL.md。空 heredoc 已由 H5 提示，后台命令由证据守卫处理，版本检查见 deps-check |
+
+## 加载方式
+
+CC 安装的 rules 均有 `paths`，只在读到匹配文件时加载。Codex / Pi 无路径作用域，按 `_index.md` 表需要时读。会话流程由 skill `athena-session` 提供。补偿的失败：9.9.6 实测常驻预算超标（K 表外的「常驻预算是一等约束」）。删除条件：平台原生按需加载覆盖全部三端。

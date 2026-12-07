@@ -123,6 +123,27 @@ class FrozenParity(unittest.TestCase):
 class ThroughEveryAdapter(unittest.TestCase):
     """The same verdicts arrive through each platform's own payload and blocking protocol."""
 
+    def test_pre_tool_commit_message_format_is_advisory(self):
+        root = project(tmpdir(self), path='Feature', stage='impl')
+        for platform in PLATFORMS:
+            for command, warn in (
+                ('git commit -m "Fixed stuff."', True),
+                ('git commit -m "fix(x): y"', False),
+                ('git -C repo commit --message="no scope"', True),
+                ('git commit -m "fix(x): ends in a period."', True),
+                ('git commit -m "fix(x): ' + '字' * 51 + '"', True),
+                ('git commit -m "fix(x): ' + '字' * 50 + '" -m "Explain why."', False),
+                ('git commit -m "fix(x): y\n\nExplain why."', False),
+                ('echo \'git commit -m "Fixed stuff."\'', False),
+                ('git commit -F message.txt', False),
+                ('git commit -- -m', False),
+            ):
+                with self.subTest(platform=platform, command=command):
+                    verdict = call(platform, 'bash', root, command=command)
+                    self.assertFalse(verdict.blocked, verdict.reason)
+                    output = '\n'.join(verdict.raw.get('warnings', [])) if platform == 'pi' else verdict.raw.stderr
+                    self.assertEqual('advisory H5: commit message format' in output, warn, output)
+
     def test_three_platforms_agree(self):
         root = project(tmpdir(self), path='Feature', stage='impl')
         samples = [(c, False) for c in LIVE_FORMS[:6] + BENIGN[:4]] + [(c, True) for c in NON_NARROW[::4] + DANGERS[:6]] \

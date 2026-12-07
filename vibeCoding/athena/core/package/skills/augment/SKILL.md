@@ -1,7 +1,7 @@
 ---
 name: augment
 description: 用自然语言在项目代码里语义检索（有没有已有实现、改动影响哪些调用方）时用；精确字符串用 rg。
----
+{{athena:SKILL_INVOCATION_FLAG}}---
 
 # augment — 项目代码语义检索
 

@@ -1,6 +1,6 @@
 ---
 name: athena-runtime-verify
-description: impl 之后的运行时验证环。System/Refactor 强制；需要实跑接口而非只跑单测时触发。
+description: 实跑接口或流程，验证运行时行为。
 ---
 
 # /athena-runtime-verify — 运行时验证环

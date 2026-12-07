@@ -8,8 +8,6 @@
 | security.md | 碰用户输入、密钥、网络、文件、权限 |
 | ui.md | 写/审前端界面 |
 | docs.md | 写注释、文档、`.ai_state` 产物 |
-| git.md | commit / branch / PR |
-| shell.md | 本机命令行的已知坑 |
 
 严重度见 coding.md 开头。会话流程（开场漏项对账、写者与模型分层、验证与例外、合入、收尾与会话末整体审查）见 athena-session skill。
 每条规则的来由与删除条件见源码仓 `vibeCoding/athena/core/rules.md`。

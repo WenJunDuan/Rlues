@@ -1,7 +1,7 @@
 ---
 name: athena-requirements
 description: 为一项新能力写长效需求档（原始动机、范围取舍、用户视角验收）并澄清到定稿；Feature/System 开工前或需求变更时用。
----
+{{athena:SKILL_INVOCATION_FLAG}}---
 
 # athena-requirements — 需求档
 

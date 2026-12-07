@@ -24,7 +24,6 @@ function narrowHeredoc(command) {
 
 /** Command text bash actually executes: quoted narrow heredoc body masked, comments stripped. */
 function activeText(command) {
-  const heredoc = narrowHeredoc(command);
   let active = command;
   const heredocs = [];
   // Extend the same closed data-consumer grammar to complete top-level lines after
@@ -54,7 +53,7 @@ function activeText(command) {
     }
     lineStart = i + 1;
   }
-  return { heredoc, heredocs, masked: active, active: words.stripComments(active) };
+  return { heredocs, masked: active, active: words.stripComments(active) };
 }
 
 /** Does a parsed command write a ledger path (as its destination, not as a source)? */
@@ -252,4 +251,18 @@ function check(ev, ctx) {
   return null;
 }
 
-module.exports = { check, analyze, activeText, PUSH_OK_STAGES };
+/** Advisory for inline commit subjects visible to the shell lexer. */
+function commitWarnings(command) {
+  for (const { name, args } of words.parse(activeText(command || '').active)) {
+    if (name !== 'git' || words.gitSubcommand(args) !== 'commit') continue;
+    const i = args.findIndex(({ value }) => /^(?:--$|-m$|--message(?:=|$))/.test(value));
+    if (i < 0 || args[i].value === '--') continue;
+    const message = args[i].value.startsWith('--message=') ? args[i].value.slice('--message='.length) : args[i + 1]?.value;
+    const header = (message || '').split('\n', 1)[0].trimEnd();
+    if (/^(?:feat|fix|refactor|perf|docs|test|chore|ci|style|revert)\([^\s()]+\): \S.{0,49}$/u.test(header) && !/[.。]$/.test(header)) continue;
+    return [{ rule: 'H5', message: 'commit message format: use <type>(<scope>): <subject> (up to 50 subject characters, no final period)' }];
+  }
+  return [];
+}
+
+module.exports = { check, analyze, activeText, commitWarnings, PUSH_OK_STAGES };

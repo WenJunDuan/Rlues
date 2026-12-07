@@ -1,7 +1,7 @@
 ---
 name: grok-exec
 description: 用户点名让 grok 施工或只读核实/审查时用：headless 派外部写者，独立 worktree、拒读凭据、拒 push，交回后由主仓复跑接回。
----
+{{athena:SKILL_INVOCATION_FLAG}}---
 
 # grok-exec — 外部写者合同
 
