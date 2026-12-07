@@ -10,7 +10,7 @@ from gate_harness import ATHENA, ENV, GATE, RELEASE, athena, call, check_file, g
 from test_state_cli import ok, v2project
 
 PASS_OUT = '- [P3] app.js:1 — naming nit\nVERDICT: PASS\n'
-CONTRACT = re.compile(r'<!-- athena:reviewer-contract v1 -->.*?<!-- /athena:reviewer-contract -->', re.S)
+CONTRACT = re.compile(r'<!-- athena:reviewer-contract v2 -->.*?<!-- /athena:reviewer-contract -->', re.S)
 
 
 def ready(testcase, root, slug='s-x'):

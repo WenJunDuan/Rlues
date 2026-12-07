@@ -182,7 +182,7 @@ class BuildBaseline(unittest.TestCase):
             with self.subTest(platform=platform):
                 built = (self.dist(platform) / reviewer).read_text(encoding='utf-8')
                 self.assertIn(contract, built)
-                self.assertEqual(built.count('<!-- athena:reviewer-contract v1 -->'), 1)
+                self.assertEqual(built.count('<!-- athena:reviewer-contract v2 -->'), 1)
         self.assertFalse((self.dist('codex') / '.codex' / REVIEWER_CONTRACT).exists())
 
     def test_built_rules_refer_to_the_reviewer_contract(self):

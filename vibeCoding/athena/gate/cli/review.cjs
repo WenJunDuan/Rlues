@@ -21,7 +21,16 @@ const FINDING_TAGS = new Set(['default-behavior', 'denylist', 'guard-scope', 'cr
 const SPECIAL_LOCATION = /^(?:evidence|packet|design):/;
 const SEVERITY_MARKER = /(?<![a-z0-9])p[0-3](?![a-z0-9])|[[(]\s*p\d+\s*[\])]/i;
 const FINDING_LINE = /^- \[(P[0-3])\](?:\[([^\]\s]+)\])? (\S.*?) (?:—|–|--) (\S.*)$/;
-const DIMENSIONS = ['spec coverage (MISSING/EXTRA/DEVIATED per AC)', 'correctness', 'security', 'test risk', 'over-engineering'];
+// Reviewer contract v2 (core/package/agents/reviewer.md carries the same text; test_review_contract_v2 pins both).
+const CONTRACT_V2 = `只读。输入是 packet（AC、本刀 diff、证据）。只回答：每条 AC 是否被 diff 与证据满足。
+- P0：安全红线、不可逆数据损失、核心路径失效。可在 AC 之外，须给可复现输入。
+- P1：某条 AC 未满足或被违反。写明 AC 编号与失败输入；没有 AC 编号的发现不能是 P1。
+- P2：与某条 AC 相关、有复现、可延期的缺陷。记债，不阻塞。
+- P3：其余一切（AC 之外的缺陷、测试缺口、风格）。P2 + P3 合计最多 3 条。
+- 不报：base 上已存在的问题、库的默认行为、design 里记为接受的风险。
+结论：有 P0/P1 → REWORK；最高 P2 → CONCERNS（直接收，记债）；否则 PASS。
+复核轮（packet 带「上轮发现」）：只判上轮每条 P0/P1 是 fixed 还是 not-fixed；修复 diff 新破坏某条 AC 可报 P1，其余新发现记 P3。复核只有一轮，仍 not-fixed 交还用户。
+预算：只读 diff 文件及其直接依赖；不跑全量。`;
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 // Every refusal of `accept` carries the corrected line format and the next command (10.1.5 S1):
 // guidance in the tool output is read at the moment it is needed.
@@ -129,8 +138,8 @@ function prepare(argv, io) {
     ...recheck,
     '## Evidence on this tree', '', ...(valid.length ? valid.map(r => `- ${r.id} ${r.kind} exit ${r.exit} covers ${(r.covers || []).join(',') || '—'}: ${r.command}`) : ['- none yet (H2 will refuse ship)']), '',
     ...(claims.length ? ['## Transcribed claims (verify, do not trust)', '', ...claims, ''] : []),
-    '## Dimensions', '', ...DIMENSIONS.map(d => `- ${d}`), '',
-    '## Output contract', '', 'Follow the reviewer contract: findings lines `- [Pn][tag] <file>:<line> — <text>` or `- [Pn] <file>:<line> — <text>` (P0–P3). Evidence, packet and design locations may use `<evidence|packet|design>:<id|—>`.',
+    '## Reviewer contract (v2)', '', CONTRACT_V2, '',
+    '## Output contract', '', 'Findings lines `- [Pn][tag] <file>:<line> — <text>` or `- [Pn] <file>:<line> — <text>` (P0–P3). Evidence, packet and design locations may use `<evidence|packet|design>:<id|—>`. A P1 line names its AC (`AC2`, or location `design:AC2`).',
     `Optional tags: ${[...FINDING_TAGS].join(', ')}.`,
     'Then exactly one line `VERDICT: PASS|CONCERNS|REWORK|FAIL`. No run id, no timestamps, no frontmatter.', '',
   ].join('\n');
