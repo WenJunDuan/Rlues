@@ -229,7 +229,7 @@ class ReviewFlow(unittest.TestCase):
                            ('- [P2] review.cjs:1 — the verdict regex is loose\nOverall verdict prose is fine.\nVERDICT: CONCERNS\n', 3),
                            ('- [P3] src/my file.js:1 — spaced path ok\nVERDICT: PASS\n', 0)):
             with self.subTest(text=text):
-                ok(self, athena('review', 'prepare', cwd=root))
+                ok(self, athena('review', 'prepare', '--user-approved', cwd=root))  # one round per accepted case
                 self.assertEqual(accept(root, text).returncode, code)
         self.assertEqual(json.loads((root / '.ai_state/sprints/s-x/review.json').read_text())['verdict'], 'PASS')
 
@@ -302,7 +302,7 @@ class Binding(unittest.TestCase):
         self.assertIn('acceptance lines changed', ok(self, athena('review', 'show', cwd=root)).stdout)
         ok(self, athena('sprint', 'stage', 'ship', cwd=root))
         self.assertIn('acceptance lines changed', call('cc', 'stop', root).reason)
-        ok(self, athena('review', 'prepare', cwd=root))
+        ok(self, athena('review', 'prepare', '--user-approved', cwd=root))  # third round
         old = root.parent / 'stale-output.md'
         old.write_text('VERDICT: PASS\n')
         import os

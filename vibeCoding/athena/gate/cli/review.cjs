@@ -14,7 +14,7 @@ const h1 = require('../rules/h1-design.cjs');
 const { excludedCommits, sprintChanges } = require('./lib/review-changes.cjs');
 
 const USAGE = `usage:
-  athena review prepare [--scope implementation|design] [--recheck <accepted run id>]
+  athena review prepare [--scope implementation|design] [--recheck <accepted run id>] [--user-approved]
   athena review accept --run <id|latest> [--file <reviewer output> | stdin] [--reviewer-agent <id>] [--family anthropic|openai|xai|…] [--platform cc|cx|pi]
   athena review show [--run <id|latest>]`;
 const FINDING_TAGS = new Set(['default-behavior', 'denylist', 'guard-scope', 'cross-repo-order', 'contract', 'migration', 'ui', 'test-gap', 'security', 'other']);
@@ -72,12 +72,33 @@ function recheckSections(ctx, run, root, tree, ignore) {
   ];
 }
 
+const MAX_ROUNDS = 2;
+const REVIEW_LOG = /^- \S+ review ([0-9a-f]{8}): (PASS|CONCERNS|REWORK|FAIL) \((\d+) findings(?:, tokens (\d+))?\)$/;
+
+/** Accepted review rounds of a sprint log: one per run (a retried accept logs the same run again). */
+function rounds(log) {
+  const runs = new Map();
+  for (const line of String(log).split('\n')) {
+    const m = line.match(REVIEW_LOG);
+    if (m) runs.set(m[1], m[4] === undefined ? null : Number(m[4]));
+  }
+  return runs;
+}
+
 function prepare(argv, io) {
-  const { flags: f } = flags(argv, { scope: 'str', recheck: 'str' });
+  const { flags: f } = flags(argv, { scope: 'str', recheck: 'str', 'user-approved': 'bool' });
   const scope = f.scope || 'implementation';
   if (!['implementation', 'design'].includes(scope)) throw new UsageError('--scope implementation|design');
   const ctx = requireCtx(io);
   if (!ctx.sprintDir || !fs.existsSync(path.join(ctx.sprintDir, 'design.md'))) throw new UsageError('no sprint with a design.md in flight');
+  const logFile = path.join(ctx.sprintDir, 'log.md');
+  const done = rounds(fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8') : '').size;
+  if (done >= MAX_ROUNDS) {
+    if (!f['user-approved']) {
+      throw refuse(`sprint ${ctx.sprint} already has ${done} review rounds (limit ${MAX_ROUNDS} per slice); a further round needs the user's explicit approval — hand the open findings to the user, and only if they approve run \`${PREPARE} --user-approved\``, 'athena review show');
+    }
+    fs.appendFileSync(logFile, `- ${today()} review round ${done + 1} user-approved\n`);
+  }
   const design = fs.readFileSync(path.join(ctx.sprintDir, 'design.md'), 'utf8');
   const base = String(frontmatter.parse(design).base_commit || '');
   const ignore = reviewIgnore(ctx);
