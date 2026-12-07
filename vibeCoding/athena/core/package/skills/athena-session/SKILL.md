@@ -1,6 +1,6 @@
 ---
 name: athena-session
-description: 会话工作流：用户说「开工 / 按会话流程」、要派写者、合入 review、多人协同或收尾时用。
+description: 开工、派写者、合入审查或收尾。
 ---
 
 # athena-session（开场 → 执行 → 验证 → 收尾）

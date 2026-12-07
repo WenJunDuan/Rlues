@@ -1,7 +1,7 @@
 ---
 name: brainstorm
 description: PACE 最早的可选 stage。想法模糊、写不出验收标准时触发。一次一问 + 推荐答 + 先查库再问人。
----
+{{athena:SKILL_INVOCATION_FLAG}}---
 
 # /brainstorm — PACE 分诊层
 

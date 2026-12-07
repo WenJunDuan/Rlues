@@ -1,6 +1,6 @@
 ---
 name: pace
-description: 用户说「下一步」「门禁怎么解」或出现分诊后流程恢复问题时用；解释阶段、门禁与 CLI。新任务路径判定交 athena-dev。
+description: 查下一步、阶段、门禁与恢复。
 ---
 
 # PACE（Athena {{athena:ATHENA_VERSION}}）

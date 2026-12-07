@@ -1,7 +1,7 @@
 ---
 name: architect-doc
 description: 维护 .ai_state/architecture/ 当前架构档；System 完成、Refactor 改动 ≥5 文件、新增子系统或用户要求更新架构档时用。
----
+{{athena:SKILL_INVOCATION_FLAG}}---
 
 # architect-doc — 架构现状档
 

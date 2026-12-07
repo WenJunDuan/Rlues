@@ -1,7 +1,7 @@
 ---
 name: llm-as-a-verifier
 description: 用户说「给候选排序」或出现测试已绿的多个合格 diff 且已启用 LaaV 时用；可选 best-of-N 排序，不替代 test/review/VM 或 ship 门禁。
----
+{{athena:SKILL_INVOCATION_FLAG}}---
 
 # /llm-as-a-verifier — 可选排序器
 

@@ -1,7 +1,7 @@
 ---
 name: deps-check
 description: 在线查依赖可升级版本 (Maven / npm / PyPI / Cargo / Go / RubyGems / Composer / NuGet)。用户问有无依赖要更新时触发。
----
+{{athena:SKILL_INVOCATION_FLAG}}---
 
 # /deps-check — 多生态依赖更新检查 (v1)
 

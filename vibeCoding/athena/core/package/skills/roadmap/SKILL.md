@@ -1,7 +1,7 @@
 ---
 name: roadmap
 description: 用户说「拆分」「路线图」「分阶段」或出现至少两个可独立验收交付切片时用；产出 PACE roadmap 与 items。
----
+{{athena:SKILL_INVOCATION_FLAG}}---
 
 # /roadmap — 大需求拆分
 

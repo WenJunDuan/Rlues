@@ -5,7 +5,8 @@
   "vars": {
     "SKILLS_DIR": "~/.athena/current/pi/plugin/skills",
     "TEMPLATES_DIR": "~/.athena/current/pi/plugin/core/gate/templates",
-    "RULES_DIR": "~/.athena/current/pi/config/rules"
+    "RULES_DIR": "~/.athena/current/pi/config/rules",
+    "SKILL_INVOCATION_FLAG": ""
   },
   "gate_root": "plugin/core/gate",
   "core_map": {

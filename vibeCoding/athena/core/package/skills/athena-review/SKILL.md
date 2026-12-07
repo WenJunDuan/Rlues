@@ -1,6 +1,6 @@
 ---
 name: athena-review
-description: 独立审查并把结论绑定到源码树：实现与证据就绪、准备 ship 前使用（Bugfix/Feature/Refactor/System 必需，H3）。
+description: 实现就绪后做独立审查并绑定源码。
 ---
 
 # athena-review

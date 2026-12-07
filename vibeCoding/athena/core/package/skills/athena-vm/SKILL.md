@@ -1,7 +1,7 @@
 ---
 name: athena-vm
 description: 把用户虚拟机注册为 runtime-verify 的真实环境。需要 VM 环境或跑 setup / doctor 时触发。
----
+{{athena:SKILL_INVOCATION_FLAG}}---
 
 # athena-vm — VM 运行时接入
 

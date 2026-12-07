@@ -1,7 +1,7 @@
 ---
 name: athena-setup
 description: 安装、升级、回滚、体检 Athena（CC/CX/Pi 共用核心 ~/.athena），以及把项目 .ai_state 从 9.9.x 迁到 {{athena:ATHENA_VERSION}} 时使用。
----
+{{athena:SKILL_INVOCATION_FLAG}}---
 
 # athena-setup（{{athena:ATHENA_VERSION}}）
 

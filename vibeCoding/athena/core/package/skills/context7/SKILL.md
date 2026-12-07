@@ -1,7 +1,7 @@
 ---
 name: context7
 description: 查第三方库/框架的官方 API、用法、版本差异时用（context7 文档检索）；项目内代码用 augment 或 rg。
----
+{{athena:SKILL_INVOCATION_FLAG}}---
 
 # context7 — 库文档检索
 

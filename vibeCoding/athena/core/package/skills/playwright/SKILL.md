@@ -1,8 +1,7 @@
 ---
 name: playwright
 description: Playwright 浏览器与 E2E 测试。需要加跑调前端测试，或 runtime-verify 要验证 UI 流程时触发。
----
-
+{{athena:SKILL_INVOCATION_FLAG}}---
 # /playwright — Browser Runtime Tests
 
 ## Core Rule

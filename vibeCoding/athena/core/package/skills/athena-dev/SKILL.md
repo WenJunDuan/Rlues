@@ -1,6 +1,6 @@
 ---
 name: athena-dev
-description: 用户说「检查」「诊断」「修复」「修改」「构建」或出现新任务时用；先分清续做与新目标，再判路径。分诊后的阶段与门禁查 pace。
+description: 检查、诊断、修改或构建时给任务分诊。
 ---
 
 # athena-dev — 任务分诊

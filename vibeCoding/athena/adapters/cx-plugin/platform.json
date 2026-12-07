@@ -5,7 +5,8 @@
   "gate_root": "gate",
   "vars": {
     "SKILLS_DIR": "${PLUGIN_ROOT}/skills",
-    "TEMPLATES_DIR": "${PLUGIN_ROOT}/gate/templates"
+    "TEMPLATES_DIR": "${PLUGIN_ROOT}/gate/templates",
+    "SKILL_INVOCATION_FLAG": ""
   },
   "core_map": {
     "skills/": "skills/",

@@ -5,7 +5,8 @@
   "vars": {
     "SKILLS_DIR": "~/.agents/skills",
     "TEMPLATES_DIR": "~/.athena/current/templates",
-    "RULES_DIR": "~/.codex/standards"
+    "RULES_DIR": "~/.codex/standards",
+    "SKILL_INVOCATION_FLAG": ""
   },
   "rename": {
     "rules/": "standards/"

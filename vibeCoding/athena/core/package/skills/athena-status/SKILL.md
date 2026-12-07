@@ -1,6 +1,6 @@
 ---
 name: athena-status
-description: 看项目状态、记检查点、记或关问题账；用户问进度/状态、会话要结束或交接、发现要留痕的问题时用。
+description: 查项目状态、记检查点和问题账。
 ---
 
 # athena-status（状态 · 检查点 · 问题账）

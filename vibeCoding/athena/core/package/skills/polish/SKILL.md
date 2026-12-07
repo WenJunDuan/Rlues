@@ -1,6 +1,6 @@
 ---
 name: polish
-description: Refactor/System 的 polish 阶段：runtime-verify 之后、独立 review 之前，在实现 worktree 做有界清理并补架构档。
+description: 运行验证后、审查前做有界清理。
 ---
 
 # polish

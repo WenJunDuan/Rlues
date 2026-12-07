@@ -1,6 +1,6 @@
 ---
 name: codex-exec
-description: 派 codex 当外部写者或只读审查者时用：headless `codex exec`，独立 worktree、简报自包含，提交被沙箱拒时打 bundle 接回，主仓复跑与异族 review。
+description: 派外部 Codex 写代码或只读审查。
 ---
 
 # codex-exec — 外部写者 / 审查者合同
