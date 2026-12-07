@@ -324,12 +324,24 @@ class Rules103(unittest.TestCase):
             self.assertIn(needle, coding)
 
     def test_ac2_session_references_absorb_local_rules(self):
+        models = (self.REFS / 'models.md').read_text(encoding='utf-8')
+        for needle in ('| 难度 | 写者（开工） | review |', 'Opus 5.5', 'Fable', 'Haiku 5.5', 'Sonnet 5.5',
+                       '只查资料（摘事实带出处）、对账、简单写入；对照分析、设计、完善与 review 不用 grok，交 Claude（用户 12-07 CP）',
+                       '记账（design / log / ADR）由主 agent 写'):
+            self.assertIn(needle, models)
         writers = (self.REFS / 'writers.md').read_text(encoding='utf-8')
-        for needle in ('| 写者 / 模型 | 承担 |', 'Opus 5.5', 'Fable', 'Haiku 5.5', 'Sonnet 5.5', 'review 不用 grok', '记账（design / log / ADR）由主 agent 写'):
-            self.assertIn(needle, writers)
+        self.assertIn('(models.md)', writers)
+        self.assertNotIn('| 写者 / 模型 |', writers, 'one model table: models.md')
         verify = (self.REFS / 'verify.md').read_text(encoding='utf-8')
-        for needle in ('改共享接口形状', '升合同版本', '删导出', '全量只在会话最后跑一次'):
+        for needle in ('改共享接口形状', '升合同版本', '删导出', '全量只在会话最后跑一次', '## 实证', '同一用例转绿'):
             self.assertIn(needle, verify)
+        self.assertNotIn('reviewer 简报只给本刀', verify, 'packet scope is mechanised by review contract v2')
+        audit = (self.REFS / 'instruction-audit.md').read_text(encoding='utf-8')
+        for needle in ('## 3. 盲法消融', '预登记', '先机制化，再删文字'):
+            self.assertIn(needle, audit)
+        skill = (self.REFS.parent / 'SKILL.md').read_text(encoding='utf-8')
+        for name in ('models', 'instruction-audit'):
+            self.assertIn(f'(references/{name}.md)', skill)
         for harness_only in ('dep-guard', 'contract-parity'):
             self.assertNotIn(harness_only, verify, 'harness-only lines belong to project rules')
         opened = (self.REFS / 'open.md').read_text(encoding='utf-8')
@@ -343,7 +355,7 @@ class Rules103(unittest.TestCase):
             dists = [Path(tmp) / 'dist/claude' / RELEASE / '.claude/rules', Path(tmp) / 'dist/codex' / RELEASE / '.codex/standards',
                      Path(tmp) / 'dist/pi' / RELEASE / 'config/rules']
             for rules in [ATHENA / 'core/package/rules', *dists]:
-                for name in ('models.md', 'verify.md', 'session-open.md'):
+                for name in ('models.md', 'verify.md', 'session-open.md', 'instruction-audit.md'):   # 10.4: sole source is athena-session references
                     with self.subTest(dir=str(rules), name=name):
                         self.assertTrue(rules.is_dir())
                         self.assertFalse((rules / name).exists())

@@ -2,21 +2,10 @@
 
 写入分区（谁直做、何时隔离）以 [stages.md](../../pace/references/stages.md)「写入分区」为准（由 `core/pace/stages.yaml` 生成）；本文件只放会话层的写者分工。
 
-## 模型分层（唯一来源）
+## 分工
 
-用户 2026-11-23 BQ 裁定，11-29 CE 合并为一张表；派子 agent / workflow / 外部写者按此选。
-
-| 写者 / 模型 | 承担 |
-|---|---|
-| codex（模型名见项目 session-workflow.md） | 简单、一般、复杂的实现任务（主力写者） |
-| grok（先 `grok models` 探活） | 只读调研、对账；不做 review |
-| Opus 5.5（`opus`） | 很复杂、极度复杂、系统性任务（跨模块 / 跨仓 / 安全）；设计审议；每刀 review（与写者异族时） |
-| Fable（`fable`） | 架构级、极度复杂的系统行为任务（只读出方案，主 agent 落盘）；会话末整体审查（closing-review） |
-| Haiku 5.5（`haiku`） | 只产出文字材料（README、交接草稿、资料整理、发布说明）；事实由 Opus 核对后落盘 |
-| Sonnet 5.5 | 不用 |
-
-- 同时 ≤3 个写者。每刀只 review 一轮，用与写者不同家族的 reviewer：codex / grok 写 → Opus 审；Opus 写 → codex 审；review 不用 grok。只有 P0 / P1 阻塞。
-- `.ai_state` 记账（design / log / ADR）由主 agent 写。
+- 选写者与 reviewer 按 [models.md](models.md)（唯一来源）。
+- 同时 ≤3 个写者。review 轮次与阻塞级别由 reviewer 合同 v2 与 `athena review` 机械约束，简报不复述。
 
 ## 派工
 
