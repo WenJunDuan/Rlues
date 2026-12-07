@@ -19,3 +19,5 @@ description: 会话工作流：用户说「开工 / 按会话流程」、要派�
 | 多人协同 | 多开发者 / 多 AI 会话 | 写集不相交、认领一行、一个人类 DRI、主干为准 | [collab.md](references/collab.md) |
 
 进入哪个阶段就读哪份 reference，不整读。写入分区以 [stages.md](../pace/references/stages.md) 为准；门禁拦截按 reason 里的参考路径读。
+
+`athena` 的 status / run / sprint / review 是例行动作，直接执行不用问。Refactor/System、多写者、或 review 窗口内还有并行写者，用隔离工作区；子 agent 只为隔离或并行而派。长任务在阶段切换处给一行进度。

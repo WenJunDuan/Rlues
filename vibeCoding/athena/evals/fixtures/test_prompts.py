@@ -37,20 +37,21 @@ class Prompts(unittest.TestCase):
 
     def test_ac1_one_constitution_three_platforms(self):
         texts = {p: f.read_text(encoding='utf-8') for p, f in self.constitutions().items()}
-        normal = {p: re.sub(r'\S*/(?:rules|standards)/', '<RULES>/', re.sub(r'\S*/pace/references/', '<SKILLS>/pace/references/', t))
+        normal = {p: re.sub(r'\S*/(?:rules|standards)/', '<RULES>/', re.sub(r'\S*/skills/', '<SKILLS>/', t))
                   for p, t in texts.items()}
         self.assertEqual(len(set(normal.values())), 1, 'three constitutions differ beyond SKILLS_DIR')
         for p, t in texts.items():
             with self.subTest(platform=p):
-                self.assertLessEqual(len(t.encode()), 2500)
+                self.assertLessEqual(len(t.encode()), 1200)    # 10.4 K3 root slim (2325 B before)
                 self.assertNotIn('INTJ', t)
                 self.assertNotIn('/goal', t)
                 self.assertIsNone(re.search(r'\*\*[^*]*[A-Z]{4,}', t), 'no all-caps emphasis')
-                self.assertIn('review 窗口内还有并行写者', t)   # NV-C2
-                self.assertIn('转述别人的结论写出处', t)       # NV-C16
-                self.assertIn('收尾前看最后一段', t)           # K3 (10.1.5): named early-stop shapes
+                self.assertIn('AC 写行为，不写命令', t)          # K15 (10.4): AC shape
+                self.assertIn('范围内的后续现在做完', t)         # K3: named early-stop shape
                 self.assertIn('不悄悄缩小、扩大或替换', t)     # K12 (10.1.5)
-                self.assertIn('直接执行不用问', t)             # K13 (10.1.5)
+                self.assertIn('一刀一轮，只对 AC', t)            # K16 (10.4): review contract v2
+                self.assertIn('事实带出处', t)                   # NV-C16
+                self.assertIn('.ai_state/_index.md', t)          # K1: state entry pointer
                 self.assertRegex(t, r'规范：.*(?:rules|standards)/.*_index\.md')  # pd-1 AC4: index pointer on every platform
 
     def test_ac2_rules_budget_and_provenance(self):
@@ -357,5 +358,8 @@ class Rules103(unittest.TestCase):
         closing = (ATHENA / 'core/package/rules/closing-review.md').read_text(encoding='utf-8')
         self.assertIn('bug→属性测试', closing)
         self.assertIn('删一半', closing)
-        agents = (ATHENA / 'core/package/AGENTS.md').read_text(encoding='utf-8')
-        self.assertIn('只记续做状态、AC 与证据摘要、产物路径', agents)
+        git = (ATHENA / 'core/package/rules/git.md').read_text(encoding='utf-8')
+        self.assertIn('只记续做状态、AC 与证据摘要、产物路径', git)   # K9 moved out of the root in 10.4
+        session = (ATHENA / 'core/package/skills/athena-session/SKILL.md').read_text(encoding='utf-8')
+        for needle in ('直接执行不用问', 'review 窗口内还有并行写者'):   # K13 / NV-C2 moved out of the root in 10.4
+            self.assertIn(needle, session)

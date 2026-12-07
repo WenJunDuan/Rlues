@@ -10,7 +10,7 @@ description: PACE 最早的可选 stage。想法模糊、写不出验收标准�
 | 信号 | 来源 | 是否进 brainstorm |
 |---|---|---|
 | 用户显式 "想法不清楚" / "先 brainstorm" / "帮我想清楚" | 用户 | ✅ |
-| 语义模糊: 主 agent 无法从输入直接写出可观测验收标准 （宪法「路由」） | 自动 | ✅ |
+| 语义模糊: 主 agent 无法从输入直接写出可观测验收标准 （athena-dev 分诊） | 自动 | ✅ |
 | 用户带方案但说 "听听别的意见" / "pressure-test 一下" | 用户 | ✅ |
 | 用户显式 `--skip-brainstorm` / 输入开头 "直接做:" | 用户 | ❌ |
 | 显式 bug / 重构描述 | 自动 | ❌ (走 Bugfix/Refactor 路径) |

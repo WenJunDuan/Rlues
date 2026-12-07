@@ -188,8 +188,8 @@ class PluginShells(unittest.TestCase):
                 self.assertEqual(start.returncode, 0, start.stderr)
                 if name == 'claude-plugin':
                     context = json.loads(start.stdout)['hookSpecificOutput']['additionalContext']
-                    self.assertIn('# Athena — 工程协作约定', context)
-                    self.assertIn(f'{out(name)}/skills/pace/references/stages.md', context)
+                    self.assertIn('# Athena — 协作约定', context)
+                    self.assertIn(f'{out(name)}/skills/', context)
                     self.assertNotIn('${CLAUDE_PLUGIN_ROOT}', context)
                 else:
                     self.assertEqual(start.stdout, '', 'Codex plugin form injects no constitution (AGENTS.md comes from the installer)')

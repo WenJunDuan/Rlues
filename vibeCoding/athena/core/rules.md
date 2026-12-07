@@ -9,19 +9,21 @@
 | id | 规则 | 补偿的失败（出处） | 删除条件 | 位置 |
 |---|---|---|---|---|
 | K1 | 先读 `_index.md`，按指针只读所需 | 全量 glob 把上下文烧光；状态多处矛盾（compound 2026-07-13 index-field-audit） | 平台原生提供项目状态索引 | 宪法 |
-| K2 | 分诊；无 AC → brainstorm；≥2 切片 → roadmap | 凭感觉选路径，改动面超限无人回头（compound 2026-07-08 hook-order） | 路由由 CLI 机械判定 | 宪法 + athena-dev |
+| K2 | 分诊；无 AC → brainstorm；≥2 切片 → roadmap | 凭感觉选路径，改动面超限无人回头（compound 2026-07-08 hook-order） | 路由由 CLI 机械判定 | athena-dev（10.4 移出宪法） |
 | K3 | AC 有证据 + 门禁放行才算完成；收尾前自检末段 | 无证据「静默假过」（compound 2026-07-08 token-usage-null）；以说明代替完成；泛化的「继续做」不如点名早停形态（Anthropic Fable 5.1 / Opus 5.5 指南 2026-09） | 模型实测不再提前收工 | 宪法 + H2/H3 |
-| K4 | 写入分区（黄区默认直做，10.1.5）；review 窗口内并行写者隔离 | 并行 generator 主 checkout 互相覆盖（compound 2026-07-11 worktree-ledger-gap）；review 窗口并行文档写者使 bind 恒拒（NV-C2） | — | 宪法 + H4 |
+| K4 | 写入分区（黄区默认直做，10.1.5）；review 窗口内并行写者隔离 | 并行 generator 主 checkout 互相覆盖（compound 2026-07-11 worktree-ledger-gap）；review 窗口并行文档写者使 bind 恒拒（NV-C2） | — | athena-session writers + H4（10.4 移出宪法） |
 | K5 | `athena run` 做验证 | 证据缺失当作通过（compound 2026-07-10 codex-wire-evidence） | — | 宪法 + H2 |
 | K6 | 误拦记 issue 请放行，不绕过 | 规训写在 prompt 被模型权衡掉（9.9.x 铁律 8） | — | 宪法 + 熔断 |
 | K7 | 官方出处；待验证；转述写出处 | 文档层互相矛盾（9.9.6 review）；转录结论无核对（NV-C16/QA-26） | — | 宪法 |
 | K8 | 不可逆操作先确认 | 通用安全面 | — | 宪法 + H5 |
-| K9 | 记账随代码同一提交 | 记账提交碎片化、孤立记账提交（NV-A4） | CLI 自动归并 | 宪法 + rules/git |
+| K9 | 记账随代码同一提交 | 记账提交碎片化、孤立记账提交（NV-A4） | CLI 自动归并 | rules/git（10.4 移出宪法） |
 | K12 | 范围即交付物 | 模型悄悄缩小或替换任务范围（Anthropic Fable 5.1 指南 2026-09） | 评测中不再出现 | 宪法 |
-| K13 | athena 例行命令直接执行 | 模型逐条请示拖慢流程；auto 模式下状态变更须走 CLI（G-004）（OpenAI GPT-6 指南 2026-10：显式授权例行动作） | — | 宪法 |
-| K14 | 阶段切换给一行进度 | 新模型默认更少进度输出（Anthropic Fable 5.1 指南） | 平台原生进度足够 | 宪法 |
+| K13 | athena 例行命令直接执行 | 模型逐条请示拖慢流程；auto 模式下状态变更须走 CLI（G-004）（OpenAI GPT-6 指南 2026-10：显式授权例行动作） | — | athena-session（10.4 移出宪法） |
+| K14 | 阶段切换给一行进度 | 新模型默认更少进度输出（Anthropic Fable 5.1 指南） | 平台原生进度足够 | 10.4 移出宪法（根瘦身，K5 消融判定是否恢复） |
 | K11 | 同一路径失败三次带 stderr 报阻塞 | 同一失败换花样硬试、烧轮数（9.9.x CLAUDE.md 根入口） | 熔断覆盖工具失败 | 宪法 |
 | K10 | 电报体 | o200k 实测省 21–30%（9.9.0）；文言歧义被否（9.9.1） | — | 宪法 + rules/docs |
+| K15 | 先写一句目标与可判定 AC（AC 写行为，不写命令） | theme AC1–4 都是「测试通过」、AC3 与 AC4 同一命令，3 轮 REWORK 无一挂 AC（quantum-links docs/research/2026-12-07-prompt-framework-wish-audit.md 根因 2） | H1 机械拦命令型 AC | 宪法 + H1 advisory |
+| K16 | 审查一刀一轮，只对 AC | 多轮返工主因是 review 合同无边界（同上根因 1/3/4；7 次 REWORK/CONCERNS 仅 1 次 AC 级） | — | 宪法 + reviewer 合同 v2 + athena review |
 
 ## rules
 
