@@ -1,6 +1,7 @@
 """Review contract v2 + baseline metrics + AC shape (K0/K1/K2, sprint athena-review-contract-v2 AC1–AC7)."""
 import json
 import re
+import subprocess
 import unittest
 
 from gate_harness import ATHENA, GATE, athena, call, check_file, tmpdir
@@ -215,6 +216,52 @@ class AcShape(unittest.TestCase):
         self.assertIn('验证:', example)
         self.assertNotRegex(example.split('验证:')[0], r'^\s*`')
         self.assertNotIn('TODO', example)
+
+
+WORKFLOW_DRIVER = r"""
+const fs = require('fs');
+const [src, review, scenario] = process.argv.slice(1);
+const { parseOutput } = require(review);
+const findings = JSON.parse(scenario);
+let output = null;
+const agent = async (prompt, opts) => {
+  if (opts.label === 'prepare') return { run: 'r1', packet: '/tmp/packet.md' };
+  if (opts.label.startsWith('verify')) return { real: true, why: 'reproduced' };
+  if (opts.label === 'accept') { output = prompt.split('<<<\n')[1].split('\n>>>')[0]; return { exit: 0, output: '' }; }
+  return { findings };
+};
+const parallel = async (fns) => Promise.all(fns.map(f => f()));
+const body = fs.readFileSync(src, 'utf8').replace('export const meta', 'const meta');
+new (Object.getPrototypeOf(async function () {}).constructor)('agent', 'parallel', body)(agent, parallel).then(result => {
+  let parsed = null, error = null;
+  try { parsed = parseOutput(output); } catch (e) { error = e.message; }
+  process.stdout.write(JSON.stringify({ result, output, parsed, error }));
+});
+"""
+
+
+class Workflow(unittest.TestCase):
+    """Follow-up: the cc athena-review workflow emits output that contract v2 accepts."""
+
+    def drive(self, findings):
+        src = ATHENA / 'adapters/cc/package/workflows/athena-review.js'
+        run = subprocess.run(['node', '-e', WORKFLOW_DRIVER, str(src), str(GATE / 'cli/review.cjs'), json.dumps(findings)],
+                             capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        return json.loads(run.stdout)
+
+    def test_p1_lines_carry_their_ac_and_orphans_are_downgraded(self):
+        out = self.drive([{'sev': 'P1', 'ac': 'AC1', 'loc': 'app.js:1', 'text': 'add(1,1) returns 1'},
+                          {'sev': 'P1', 'loc': 'app.js:2', 'text': 'style of a helper'}])
+        self.assertIsNone(out['error'], out['output'])
+        self.assertIn('- [P1] app.js:1 — AC1: add(1,1) returns 1', out['output'])
+        self.assertIn('- [P3] app.js:2 — style of a helper', out['output'])
+        self.assertEqual(out['parsed']['verdict'], 'REWORK')
+
+    def test_p3_only_is_pass(self):
+        out = self.drive([{'sev': 'P3', 'loc': 'app.js:1', 'text': 'naming'}])
+        self.assertIsNone(out['error'], out['output'])
+        self.assertEqual(out['parsed']['verdict'], 'PASS')
 
 
 if __name__ == '__main__':
