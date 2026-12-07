@@ -15,7 +15,7 @@ codex 是外部执行器：它的自测不算证据，主 agent 负责接回、�
 4. 简报放仓库外（如 `/tmp/<proj>/<slug>.brief.md`），**design 全文内联**，外加：worktree 绝对路径与分支；必读规则文件；只跑哪些测试目录 + 守卫 + typecheck（不跑全量）；纪律（不 athena、不改 `.ai_state`、不 push、不 pkill）；预分配的迁移号；「git 被沙箱拒就 `git commit-tree` 打 bundle，报告 bundle 路径与 commit id」；报告格式（逐 AC / 逐条、用例名、红态证据、测试数、剩余风险）。返工轮附审查原文路径，写明「先写会失败的用例，逐条记录修复前失败」。
 5. 启动（后台，完成时通知；不用 nohup / `&`）：
    ```
-   cd <worktree> && codex exec -m <model> -c model_reasoning_effort=high -s workspace-write \
+   cd <worktree> && ATHENA_QUIET=1 codex exec -m <model> -c model_reasoning_effort=high -s workspace-write \
      --add-dir <主仓>/.git -C . --output-last-message /tmp/<proj>/<slug>.out.md \
      "$(command cat /tmp/<proj>/<slug>.brief.md)" < /dev/null > /tmp/<proj>/<slug>.log 2>&1
    ```

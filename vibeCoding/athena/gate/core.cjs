@@ -164,15 +164,16 @@ function constitution(ev) {
 
 /** Context injected at session start / prompt / after compaction. */
 function inject(ev, ctx) {
+  const quiet = ev.event === 'session_start' && process.env.ATHENA_QUIET === '1';
   // The constitution is capped on its own; the state lines keep their 2000-char cap.
-  const head = constitution(ev);
+  const head = quiet ? {} : constitution(ev);
   const warn = head.warning ? [head.warning] : [];
-  if (!ctx) return head.text || warn.length ? allow({ context: head.text, warnings: warn }) : allow();
-  const lines = [];
-  const i = ctx.index;
-  if (context.idle(ctx)) lines.push('[athena] idle — no sprint in flight.');
-  else lines.push(`[athena] path=${ctx.path || '?'} stage=${ctx.stage || '?'} sprint=${ctx.sprint || '?'}`);
-  if (i.next_action) lines.push(`next_action: ${String(i.next_action).slice(0, 160)}`);
+  if (!ctx) return allow({ context: head.text, warnings: warn });
+  const route = context.idle(ctx) ? '[athena] idle — no sprint in flight.'
+    : `[athena] path=${ctx.path || '?'} stage=${ctx.stage || '?'} sprint=${ctx.sprint || '?'}`;
+  if (quiet) return allow({ context: route });
+  const lines = [route];
+  if (ctx.index.next_action) lines.push(`next_action: ${String(ctx.index.next_action).slice(0, 160)}`);
   const active = exemptions.review(ctx).filter(x => x.status === 'active');
   for (const x of active) lines.push(`exemption ${x.entry.key} until ${x.entry.until}: ${x.entry.reason}`);
   const warnings = ev.event === 'session_start' ? advisory.run(ctx, ev, advisory.AT.session) : [];
