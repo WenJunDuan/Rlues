@@ -19,6 +19,8 @@ description: 开工、派写者、合入审查或收尾。
 | 收尾 | 会话结束 | 全量 + 整体 review（[closing-review.md](references/closing-review.md)）→ 交接 / tidy → 清理 → 推送 | [close.md](references/close.md) |
 | 多人协同 | 多开发者 / 多 AI 会话 | 写集不相交、认领一行、一个人类 DRI、主干为准 | [collab.md](references/collab.md) |
 | 指令审计 | 定期降熵、closing-review 前 | 盘点 → 先机制化再删 → 盲法消融 | [instruction-audit.md](references/instruction-audit.md) |
+| VM 验证 | 需要在真实 VM 验证时 | 注册环境与体检 | [athena-vm](../athena-vm/SKILL.md) |
+| 架构归档 | System 完成、Refactor 改动 ≥5 文件或新增子系统 | 更新当前架构档 | [architect-doc](../architect-doc/SKILL.md) |
 
 进入哪个阶段就读哪份 reference，不整读。写入分区以 [stages.md](../pace/references/stages.md) 为准；门禁拦截按 reason 里的参考路径读。
 

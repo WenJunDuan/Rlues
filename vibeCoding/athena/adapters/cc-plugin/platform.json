@@ -7,7 +7,8 @@
     "SKILLS_DIR": "${CLAUDE_PLUGIN_ROOT}/skills",
     "TEMPLATES_DIR": "${CLAUDE_PLUGIN_ROOT}/gate/templates",
     "ATHENA_BIN_DIR": "${CLAUDE_PLUGIN_ROOT}/bin",
-    "SKILL_INVOCATION_FLAG": "disable-model-invocation: true\n"
+    "SKILL_INVOCATION_FLAG": "disable-model-invocation: true\n",
+    "EXTENDED_SKILL_ROUTES": "| 安装、升级、回滚或迁移 Athena | [athena-setup](../athena-setup/SKILL.md) |\n| 查依赖可升级版本 | [deps-check](../deps-check/SKILL.md) |\n| 用户点名派 Grok 施工或审查 | [grok-exec](../grok-exec/SKILL.md) |\n| 对多个合格候选排序 | [llm-as-a-verifier](../llm-as-a-verifier/SKILL.md) |\n| 在项目代码里做语义检索 | [augment](../augment/SKILL.md) |\n| 查第三方库官方文档 | [context7](../context7/SKILL.md) |\n| 编写或运行浏览器端到端测试 | [playwright](../playwright/SKILL.md) |"
   },
   "core_map": {
     "AGENTS.md": "constitution.md",

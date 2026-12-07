@@ -39,3 +39,12 @@ description: 检查、诊断、修改或构建时给任务分诊。
 - 没有 `.ai_state`：按宪法直接工作；需要跟踪（sprint、门禁证据）时经用户同意再 `athena init`（主 checkout），失败不伪造状态。
 
 边界不清、写者冲突、缺权限：报具体阻塞，不用「无法分级」代替。
+
+## 按需读取 skill
+
+| 场景 | Skill |
+|---|---|
+| 想法还无法写成可观察的验收标准 | [brainstorm](../brainstorm/SKILL.md) |
+| 拆成多个可独立验收的交付 | [roadmap](../roadmap/SKILL.md) |
+| 新能力立项或变更需求 | [athena-requirements](../athena-requirements/SKILL.md) |
+{{athena:EXTENDED_SKILL_ROUTES}}
