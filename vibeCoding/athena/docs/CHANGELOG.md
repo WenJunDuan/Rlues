@@ -1,5 +1,9 @@
 # Athena CHANGELOG
 
+## 10.4.1 — A7 不再误报 athena 自产归档
+
+- A7「跟踪文件 >200 KB」豁免 athena 自己产出的归档：按月包、`<账>-YYYY-MM` / `-YYYY-qN` 包与月度 jsonl / md、`archive/README.md` 重定向表；截图、dump 等仍提示（quantum-links G-052）。
+
 ## 10.4.0 — review 合同 v2、指标、根瘦身
 
 依据：quantum-links `.ai_state/docs/research/2026-12-07-prompt-framework-wish-audit.md`（K0–K4）。

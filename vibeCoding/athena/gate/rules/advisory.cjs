@@ -99,10 +99,12 @@ const CHECKS = {
       const size = Buffer.byteLength(read(path.join(ctx.aiState, name)) || '');
       if (size > 16384) notes.push(`${name} ${size} B (>16 KB)`);
     }
-    // Ledger diet: tracked .ai_state files >200 KB (screenshots, PDFs, dumps); athena's own month packs excepted.
+    // Ledger diet: tracked .ai_state files >200 KB (screenshots, PDFs, dumps). athena's own archive outputs are
+    // excepted: month packs, `<ledger>-YYYY-MM` / `-YYYY-qN` packs and month files, and the archive redirect table.
     const owner = path.dirname(ctx.aiState);
     const base = path.basename(ctx.aiState);
-    const pack = new RegExp(`^${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/archive/\\d{4}-\\d{2}\\.tar\\.(?:zst|gz)$`);
+    const own = '(?:\\d{4}-\\d{2}\\.tar\\.(?:zst|gz)|[a-z]+(?:-[a-z]+)*-\\d{4}-(?:\\d{2}|q[1-4])\\.(?:tar\\.(?:zst|gz)|jsonl|md)|README\\.md)';
+    const pack = new RegExp(`^${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/archive/${own}$`);
     const big = (git(owner, ['ls-files', '-z', '--', base]) || '').split('\0').filter(Boolean)
       .filter(rel => !pack.test(rel))
       .filter(rel => (fs.statSync(path.join(owner, rel), { throwIfNoEntry: false }) || { size: 0 }).size > 200 * 1024);

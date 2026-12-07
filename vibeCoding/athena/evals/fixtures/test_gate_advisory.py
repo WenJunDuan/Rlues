@@ -96,6 +96,10 @@ class Advisories(unittest.TestCase):
         (state / 'docs/research/shot.png').write_bytes(b'x' * (200 * 1024 + 1))
         (state / 'archive').mkdir()
         (state / 'archive/2026-01.tar.zst').write_bytes(b'x' * (300 * 1024))
+        # athena's own archive outputs (quarter packs, month ledgers, redirect table) are expected to be big; a dump is not
+        for own in ('ledgers-2026-q4.tar.zst', 'findings-2026-12.jsonl', 'issues-2026-11.md', 'README.md'):
+            (state / 'archive' / own).write_bytes(b'x' * (300 * 1024))
+        (state / 'archive/dump.jsonl').write_bytes(b'x' * (300 * 1024))
         self.assertNotIn('A7', advisories(root, ['A7']), 'untracked files are not the tracked area')
         git(root, 'add', '-A')
         git(root, 'commit', '-qm', 'big')
@@ -103,6 +107,9 @@ class Advisories(unittest.TestCase):
         self.assertIn('docs/research/shot.png', message)
         self.assertIn('>200 KB', message)
         self.assertNotIn('2026-01.tar.zst', message, 'athena month packs are expected to be big')
+        for own in ('ledgers-2026-q4.tar.zst', 'findings-2026-12.jsonl', 'issues-2026-11.md', 'archive/README.md'):
+            self.assertNotIn(own, message, 'athena archive outputs are expected to be big')
+        self.assertIn('archive/dump.jsonl', message)
         nested = state / 'sprints/demo/archive/2026-01.tar.gz'
         nested.parent.mkdir(parents=True)
         nested.write_bytes(b'x' * 204801)
