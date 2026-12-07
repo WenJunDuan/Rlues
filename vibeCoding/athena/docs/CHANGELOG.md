@@ -1,5 +1,17 @@
 # Athena CHANGELOG
 
+## 10.4.0 — review 合同 v2、指标、根瘦身
+
+依据：quantum-links `.ai_state/docs/research/2026-12-07-prompt-framework-wish-audit.md`（K0–K4）。
+
+- review 合同 v2：P1 必须挂 AC 编号，REWORK 必须有 P0/P1，`accept` 机械拒收违者；`prepare --recheck <run>` 带上轮发现与增量 diff，复核只判 fixed / not-fixed；每 sprint 第 3 轮 review 须用户放行（`--user-approved`）。reviewer 定义、review packet 与 `athena-review` workflow 同步。
+- 指标：`accept --tokens N` 记 reviewer token；`athena status --metrics` 汇总 review 轮次、token 与墙钟。
+- AC 形状：H1 提示 AC 只有命令、或多条 AC 共用同一验证命令（advisory）。
+- 根瘦身：宪法 2,325 B → 约 1 KB（目标与行为式 AC、一刀一轮只对 AC、状态入口指针）；记账移到 rules/git，例行命令与隔离移到 `athena-session`；closing-review 从按路径加载的 rules 移到 `athena-session` 参考（原随 HANDOFF / SPRINTS 加载 7 KB）；CC 常驻指令守卫 ≤6 KB。
+- 用户规则收编：本机 `~/.claude/rules` 的 models / verify / instruction-audit 收编为 `athena-session` 参考的唯一来源且不常驻（session-open 已由 open.md 覆盖）；writers.md 不再有第二张模型表；写者上限、简报必写项各只留一处。
+- HANDOFF 归档：`athena tidy` 只留最新 `# 交接` 段，旧段追加到 `archive/handoff-<月>.md`；归档后仍 >6 KB 时给 advisory。
+- 升级提示：本机 `~/.claude/rules/{models,verify,instruction-audit,session-open}.md` 是用户自建文件，安装器不删；装 10.4 后手动移走，避免与参考重复常驻。
+
 ## 10.3.0
 
 - G-048：H4 不再误拦只读子 agent——architect 与 `permissionMode: plan` 定义归只读；general-purpose 等可写类型任务含单独一行 `readonly: true`（只读调研 / 只写仓库外）时放行；无标记、未隔离的主仓写者照拦。
