@@ -99,7 +99,7 @@ class Recheck(unittest.TestCase):
         self.assertIn('not-fixed', previous)
         delta = packet.split('## 上轮 tree 以来的增量 diff')[1].split('\n## ')[0]
         self.assertIn(old_tree, delta)
-        self.assertEqual(sorted(re.findall(r'^- (.+)$', delta, re.M)), ['A\textra.js', 'M\tapp.js'])
+        self.assertEqual(sorted(re.findall(r'^- ([A-Z]\t.+)$', delta, re.M)), ['A\textra.js', 'M\tapp.js'])
 
     def test_recheck_needs_an_accepted_run(self):
         root = v2project(tmpdir(self))

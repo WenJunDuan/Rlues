@@ -7,13 +7,14 @@ const { requireCtx, flags, today, UsageError } = require('./lib/common.cjs');
 const archive = require('./lib/archive.cjs');
 const evidence = require('../lib/evidence.cjs');
 const frontmatter = require('../lib/frontmatter.cjs');
-const { treeSha, treeFiles } = require('../lib/tree-sha.cjs');
+const { treeSha, treeFiles, pathspec } = require('../lib/tree-sha.cjs');
+const { git } = require('../lib/context.cjs');
 const { reviewIgnore, sourceRoot } = require('../core.cjs');
 const h1 = require('../rules/h1-design.cjs');
 const { excludedCommits, sprintChanges } = require('./lib/review-changes.cjs');
 
 const USAGE = `usage:
-  athena review prepare [--scope implementation|design]
+  athena review prepare [--scope implementation|design] [--recheck <accepted run id>]
   athena review accept --run <id|latest> [--file <reviewer output> | stdin] [--reviewer-agent <id>] [--family anthropic|openai|xai|…] [--platform cc|cx|pi]
   athena review show [--run <id|latest>]`;
 const FINDING_TAGS = new Set(['default-behavior', 'denylist', 'guard-scope', 'cross-repo-order', 'contract', 'migration', 'ui', 'test-gap', 'security', 'other']);
@@ -51,8 +52,28 @@ function resolveRun(ctx, id) {
   return id;
 }
 
+const findingLine = (x) => `- [${x.sev}]${x.tag ? `[${x.tag}]` : ''} ${x.loc} — ${x.text}`;
+
+/** Recheck packet sections: the previous run's P0/P1 lines and the diff since the tree it reviewed. */
+function recheckSections(ctx, run, root, tree, ignore) {
+  const file = /^[0-9a-f-]{8,40}$/.test(run) ? path.join(runsDir(ctx), run, 'accepted.json') : null;
+  if (!file || !fs.existsSync(file)) throw refuse(`--recheck ${run}: no accepted review run with that id (give the run id \`athena review accept\` printed)`, 'athena review show');
+  const prev = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const blockers = prev.findings.filter(x => x.sev === 'P0' || x.sev === 'P1');
+  const spec = ['--', ...pathspec(ignore)];
+  const stat = git(root, ['diff-tree', '-r', '--stat=120', prev.tree_sha, tree, ...spec]) || '(no changes)';
+  const names = (git(root, ['diff-tree', '-r', '--name-status', prev.tree_sha, tree, ...spec]) || '').split('\n').filter(Boolean);
+  return [
+    '## 上轮发现', '', `- run ${run}: ${prev.verdict} on tree ${prev.tree_sha}`, '',
+    ...(blockers.length ? blockers.map(findingLine) : ['- (no P0/P1 findings)']), '',
+    '复核轮：只判上面每条 P0/P1 是 fixed 还是 not-fixed。not-fixed 的项原样重报为发现行；fixed 的项不再列为发现，在总结行写 `fixed: <location>`。修复 diff 新破坏某条 AC 可报 P1，其余新发现记 P3。', '',
+    '## 上轮 tree 以来的增量 diff', '', `- tree ${prev.tree_sha} → ${tree} (full patch: \`git -C ${root} diff ${prev.tree_sha} ${tree}\`)`, '',
+    '```', stat, '```', '', ...names.slice(0, 200).map(n => `- ${n}`), '',
+  ];
+}
+
 function prepare(argv, io) {
-  const { flags: f } = flags(argv, { scope: 'str' });
+  const { flags: f } = flags(argv, { scope: 'str', recheck: 'str' });
   const scope = f.scope || 'implementation';
   if (!['implementation', 'design'].includes(scope)) throw new UsageError('--scope implementation|design');
   const ctx = requireCtx(io);
@@ -63,6 +84,7 @@ function prepare(argv, io) {
   const root = sourceRoot(ctx);
   const tree = treeSha(root, ignore);
   if (!tree) throw new UsageError(`cannot compute the source tree of ${root} (not a git work tree; check design \`repo:\`)`);
+  const recheck = f.recheck ? recheckSections(ctx, f.recheck, root, tree, ignore) : [];
   const run = crypto.randomUUID();
   const dir = path.join(runsDir(ctx), run);
   fs.mkdirSync(dir, { recursive: true });
@@ -83,6 +105,7 @@ function prepare(argv, io) {
     ...(excluded.length ? ['## Excluded commits (paused intervals)', '', ...excluded.map(c => `- ${c} (committed while ${ctx.sprint} was paused)`), ''] : []),
     '## Acceptance', '', ...(ac.length ? ac.map(a => `- ${a.id}: ${a.text}`) : ['- (none found — that alone is a finding)']), '',
     '## Changes (base → current tree)', '', '```', diff.stat, '```', '', ...diff.names.slice(0, 200).map(n => `- ${n}`), '',
+    ...recheck,
     '## Evidence on this tree', '', ...(valid.length ? valid.map(r => `- ${r.id} ${r.kind} exit ${r.exit} covers ${(r.covers || []).join(',') || '—'}: ${r.command}`) : ['- none yet (H2 will refuse ship)']), '',
     ...(claims.length ? ['## Transcribed claims (verify, do not trust)', '', ...claims, ''] : []),
     '## Dimensions', '', ...DIMENSIONS.map(d => `- ${d}`), '',
@@ -192,6 +215,8 @@ function publishReview(ctx, record, ledger) {
     // A retry can find the batch even when the previous attempt failed to publish the receipt.
     record.accepted_at = appendFindings(ctx, record);
     fs.writeFileSync(path.join(ctx.sprintDir, 'review.json'), `${JSON.stringify(record, null, 2)}\n`);
+    // kept by tidy (only files.json goes): `prepare --recheck <run>` reads the reviewed tree and findings
+    fs.writeFileSync(path.join(runsDir(ctx), run, 'accepted.json'), `${JSON.stringify(record)}\n`);
     fs.appendFileSync(ledger, `${JSON.stringify({ run, output_sha: outputSha, at: record.accepted_at })}\n`);
     fs.appendFileSync(path.join(ctx.sprintDir, 'log.md'), `- ${today()} review ${run.slice(0, 8)}: ${verdict} (${findings.length} findings)\n`);
   } finally {
@@ -282,7 +307,7 @@ function show(argv, io) {
   const acNow = acSha(fs.readFileSync(path.join(ctx.sprintDir, 'design.md'), 'utf8'));
   const state = r.tree_sha !== current ? 'STALE: source changed' : (r.ac_sha && r.ac_sha !== acNow ? 'STALE: acceptance lines changed' : 'current');
   io.stdout.write(`${r.verdict} run ${r.run} tree ${String(r.tree_sha).slice(0, 12)} (${state}) reviewer ${r.reviewer && r.reviewer.family}\n`);
-  for (const x of r.findings || []) io.stdout.write(`- [${x.sev}]${x.tag ? `[${x.tag}]` : ''} ${x.loc} — ${x.text}\n`);
+  for (const x of r.findings || []) io.stdout.write(`${findingLine(x)}\n`);
   return 0;
 }
 
