@@ -16,7 +16,7 @@ description: 会话工作流：用户说「开工 / 按会话流程」、要派�
 | 选模型 | 派写者 / reviewer 前 | 按难度分档，写者与 reviewer 异族 | [models.md](references/models.md) |
 | 验证 | 每刀、会话末 | 每刀本刀测试 + 守卫快检 + typecheck；会话末根全量一次；证据单条 `athena run` | [verify.md](references/verify.md) |
 | 合入与 review | collect、prepare、accept | packet 发出后到 accept 前不动主树（含未跟踪文件）；先 accept 落盘再改 | [merge-review.md](references/merge-review.md) |
-| 收尾 | 会话结束 | 全量 + 整体 review → 交接 / tidy → 清理 → 推送 | [close.md](references/close.md) |
+| 收尾 | 会话结束 | 全量 + 整体 review（[closing-review.md](references/closing-review.md)）→ 交接 / tidy → 清理 → 推送 | [close.md](references/close.md) |
 | 多人协同 | 多开发者 / 多 AI 会话 | 写集不相交、认领一行、一个人类 DRI、主干为准 | [collab.md](references/collab.md) |
 | 指令审计 | 定期降熵、closing-review 前 | 盘点 → 先机制化再删 → 盲法消融 | [instruction-audit.md](references/instruction-audit.md) |
 

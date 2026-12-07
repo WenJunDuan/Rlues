@@ -2,7 +2,7 @@
 
 出处：土豆姐 @poteto 提示词，用户 2026-12-04 CL 会话要求并入 rules。
 来源：原为本机 `~/.claude/rules/instruction-audit.md`，10.4 收编于此（按需读，不常驻）。
-用途：定期给面向 agent 的文本降熵，包括 AGENTS.md / CLAUDE.md、`.claude/rules`、`~/.claude/rules`、技能、`.ai_state/architecture` 与规格 md。不在每刀里做。适合做成会话里一刀，或者在 closing-review 前跑。
+用途：定期给面向 agent 的文本降熵，包括 AGENTS.md / CLAUDE.md、`.claude/rules`、`~/.claude/rules`、技能、`.ai_state/architecture` 与规格 md。不在每刀里做。适合做成会话里一刀，或者在 [closing-review.md](closing-review.md) 前跑。
 
 ## 1. 盘点
 - 列出每份文件及其字节数。每条陈述归入下面三类之一：

@@ -186,11 +186,13 @@ class BuildBaseline(unittest.TestCase):
         self.assertFalse((self.dist('codex') / '.codex' / REVIEWER_CONTRACT).exists())
 
     def test_built_rules_refer_to_the_reviewer_contract(self):
-        for platform, rules in (('claude', '.claude/rules'), ('codex', '.codex/standards'), ('pi', 'config/rules')):
+        for platform, rules, skills in (('claude', '.claude/rules', '.claude/skills'), ('codex', '.codex/standards', '.codex/skills'),
+                                        ('pi', 'config/rules', 'plugin/skills')):
             with self.subTest(platform=platform):
                 directory = self.dist(platform) / rules
                 coding = (directory / 'coding.md').read_text(encoding='utf-8')
-                closing = (directory / 'closing-review.md').read_text(encoding='utf-8')
+                self.assertFalse((directory / 'closing-review.md').exists(), '10.4: moved to athena-session references')
+                closing = (self.dist(platform) / skills / 'athena-session/references/closing-review.md').read_text(encoding='utf-8')
                 self.assertIn('reviewer 合同', coding)
                 self.assertIn('reviewer 合同', closing)
                 self.assertNotIn('P0 违反 = REWORK', coding)
