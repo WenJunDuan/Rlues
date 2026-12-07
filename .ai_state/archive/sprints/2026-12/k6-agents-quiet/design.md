@@ -7,9 +7,9 @@ roadmap: ""
 item: ""
 base_commit: "68aa5c5"
 review_ignore: []
-status: "paused"
-resume_when: "codex delivers k6-agents-quiet"
-paused_stage: "design"
+status: "active"
+resume_when: "k6-agents-quiet review verdict"
+paused_stage: "impl"
 ---
 
 # Design — k6-agents-quiet

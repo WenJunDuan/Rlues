@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "run": "9f7a774a-21a7-4527-9ff4-9eb991942dde",
+  "scope": "implementation",
+  "base_commit": "68aa5c5",
+  "tree_sha": "1ab6c58e718e634a972299b6804ae0f49905e960",
+  "ignore": [],
+  "packet_sha": "97dcd23b9c09fc1642a2497620d39c0517910f0ba899c0180959288d212509fd",
+  "ac_sha": "6bf69b3e2022e665bdc4a2989dba8fd3f478864bb292abc1e8988ddb68936344",
+  "output_sha": "77036b741d0a163511c1d3d27a3202ab7f8ff07189c39b304a450e3b29b6ea7e",
+  "verdict": "PASS",
+  "findings": [
+    {
+      "sev": "P3",
+      "loc": "vibeCoding/athena/build.mjs:182",
+      "text": "The build now special-cases one platform: `if (platform === \"pi\") vars.REVIEWER_CONTRACT = \"合同与输出格式见 packet。\"`. It does this so it can keep the old `{{athena:REVIEWER_CONTRACT}}` marker in vibeCoding/athena/adapters/pi/top/plugin/prompts/reviewer.md:9. That prompt is inside the allowed write set, so the line could have been written into it directly and `REVIEWER_CONTRACT` removed everywhere. The output is still correct; this is a cleanup point.",
+      "tag": "other"
+    }
+  ],
+  "reviewer": {
+    "platform": null,
+    "agent_id": null,
+    "family": "unknown"
+  },
+  "accepted_at": "2026-12-07T15:34:59.328Z"
+}

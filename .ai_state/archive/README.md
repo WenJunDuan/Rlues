@@ -84,3 +84,4 @@
 | sprints/2026-11-29-cc-advisor/ | archive/sprints/2026-11/2026-11-29-cc-advisor/ |
 | sprints/2026-11-29-severity-findings/ | archive/sprints/2026-11/2026-11-29-severity-findings/ |
 | sprints/k6-resident-rules-out/ | archive/sprints/2026-12/k6-resident-rules-out/ |
+| sprints/k6-agents-quiet/ | archive/sprints/2026-12/k6-agents-quiet/ |

@@ -1,0 +1,12 @@
+sprint: "k6-agents-quiet"
+shipped: "2026-12-07T15:34:59.637Z"
+tree_sha: "1ab6c58e718e634a972299b6804ae0f49905e960"
+review: {run: "9f7a774a-21a7-4527-9ff4-9eb991942dde", verdict: "PASS"}
+final: {id: "0f0c33e634de", command: "python3 -m unittest discover -s vibeCoding/athena/evals/fixtures -p test_resident_budget.py", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "CC 产物 generator.md 不超过 800 B、reviewer.md 不超过 700 B（CX toml 同限），review prepare 生成的 packet 仍含完整合同 v2 与输出格式。验证: athena run --covers AC1 -- python3 -m unittest disc", evidence: ["fdec98a3c7e4"]}
+  - {id: AC2, text: "review accept 收到 4 条 P2/P3 时拒收并提示合并，收到 3 条照收。验证: athena run --covers AC2 -- python3 -m unittest discover -s vibeCoding/athena/evals/fixtures -p 'test_review_con", evidence: ["0837012ec12b"]}
+  - {id: AC3, text: "writer dispatch 打印的简报块含「不做」与「回报」两段。验证: athena run --covers AC3 -- python3 -m unittest discover -s vibeCoding/athena/evals/fixtures -p 'test_writer_cli.py'", evidence: ["bd673834fc33"]}
+  - {id: AC4, text: "设 ATHENA_QUIET=1 时 SessionStart 只输出一行路由，无 advisory / tidy / 待裁定；不设时输出不变。验证: athena run --covers AC4 -- python3 -m unittest discover -s vibeCoding/athena/evals/f", evidence: ["68ae76820274"]}
+  - {id: AC5, text: "宪法写明改写已推送历史需先确认，commit 格式提示对 `git commit -am \"Fixed stuff.\"` 与 `-m\"Fixed\"` 同样给 advisory。验证: athena run --covers AC5 -- python3 -m unittest discover -s vibeCodin", evidence: ["695c83f08ae8"]}
+  - {id: AC6, text: "提示词与预算测试仍通过（宪法加一句后常驻 ≤3,072 B）。验证: athena run --covers AC6 -- python3 -m unittest discover -s vibeCoding/athena/evals/fixtures -p 'test_resident_budget.py'", evidence: ["0f0c33e634de"]}
