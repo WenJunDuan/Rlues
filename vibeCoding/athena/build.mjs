@@ -177,7 +177,9 @@ function assemble(src, platform, version, reviewerContract) {
   if (!PLATFORM_RE.test(dir)) throw new BuildError(`adapters/${platform}/platform.json: invalid dist_dir ${dir}`);
   // ATHENA_VERSION comes from VERSION only (single source); a platform.json var of that name is an error.
   if (config.vars && Object.prototype.hasOwnProperty.call(config.vars, "ATHENA_VERSION")) throw new BuildError(`adapters/${platform}/platform.json: vars.ATHENA_VERSION is reserved (set VERSION instead)`);
-  const vars = { ...(config.vars || {}), ATHENA_VERSION: version, REVIEWER_CONTRACT: reviewerContract };
+  const rulesDir = config.vars?.RULES_DIR;
+  const rulesPointer = rulesDir ? `规范：${rulesDir}/（CC 按 paths 自动加载；其他平台按 \`_index.md\` 需要时读）；` : "";
+  const vars = { ...(config.vars || {}), ATHENA_VERSION: version, REVIEWER_CONTRACT: reviewerContract, RULES_POINTER: rulesPointer };
   const root = config.package_root || "";
   if (root && (path.isAbsolute(root) || root.split(/[\\/]/).includes(".."))) {
     throw new BuildError(`adapters/${platform}/platform.json: invalid package_root ${root}`);

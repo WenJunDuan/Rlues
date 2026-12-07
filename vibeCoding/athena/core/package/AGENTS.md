@@ -9,5 +9,5 @@
 - 阻塞：同一路径失败三次，带 stderr 报告。门禁拦了按 reason 修；认为误拦，记 athena issue add --type gate 并请用户放行。
 - 输出：结论先行，表格优先，事实带出处。
 
-规范：{{athena:RULES_DIR}}/（CC 按 paths 自动加载；其他平台按 `_index.md` 需要时读）；技能 / 阶段见 {{athena:SKILLS_DIR}}/（athena-session、pace/references/stages.md）。
+{{athena:RULES_POINTER}}技能 / 阶段见 {{athena:SKILLS_DIR}}/（athena-session、pace/references/stages.md）。
 状态入口：.ai_state/_index.md（有则先读，按指针取用）。

@@ -37,9 +37,9 @@ class Prompts(unittest.TestCase):
 
     def test_ac1_one_constitution_three_platforms(self):
         texts = {p: f.read_text(encoding='utf-8') for p, f in self.constitutions().items()}
-        normal = {p: re.sub(r'\S*/(?:rules|standards)/', '<RULES>/', re.sub(r'\S*/skills/', '<SKILLS>/', t))
+        normal = {p: re.sub(r'(?m)^规范：[^\n]+?）；', '', re.sub(r'\S*/skills/', '<SKILLS>/', t))
                   for p, t in texts.items()}
-        self.assertEqual(len(set(normal.values())), 1, 'three constitutions differ beyond SKILLS_DIR')
+        self.assertEqual(len(set(normal.values())), 1, 'three constitutions differ beyond the platform pointers')
         for p, t in texts.items():
             with self.subTest(platform=p):
                 self.assertLessEqual(len(t.encode()), 1200)    # 10.4 K3 root slim (2325 B before)
@@ -52,7 +52,17 @@ class Prompts(unittest.TestCase):
                 self.assertIn('一刀一轮，只对 AC', t)            # K16 (10.4): review contract v2
                 self.assertIn('事实带出处', t)                   # NV-C16
                 self.assertIn('.ai_state/_index.md', t)          # K1: state entry pointer
-                self.assertRegex(t, r'规范：.*(?:rules|standards)/.*_index\.md')  # pd-1 AC4: index pointer on every platform
+
+    def test_rules_pointer_only_on_platforms_without_paths(self):
+        constitutions = self.constitutions()
+        cc_plugin = self.out('claude-plugin') / 'constitution.md'
+        for platform, f in [('claude', constitutions['claude']), ('claude-plugin', cc_plugin)]:
+            with self.subTest(platform=platform):
+                self.assertNotIn('规范：', f.read_text(encoding='utf-8'))
+        for platform, directory in [('codex', '~/.codex/standards'), ('pi', '~/.athena/current/pi/config/rules')]:
+            with self.subTest(platform=platform):
+                text = constitutions[platform].read_text(encoding='utf-8')
+                self.assertIn(f'规范：{directory}/（CC 按 paths 自动加载；其他平台按 `_index.md` 需要时读）；', text)
 
     def test_ac2_rules_budget_and_provenance(self):
         rules = sorted((ATHENA / 'core/package/rules').glob('*.md'))
