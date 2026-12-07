@@ -12,7 +12,7 @@ description: 会话工作流：用户说「开工 / 按会话流程」、要派�
 | 阶段 | 何时 | 要点 | Read |
 |---|---|---|---|
 | 开场 | 用户说「开工 / 按会话流程」 | 读交接 / 队列 / 状态，漏项对账；表格核对 5 类，再给 sprint 清单；确认后立即派满写者 | [open.md](references/open.md) |
-| 写者 | 派工、简报、续做、代提交 | 同时 ≤3 个写者；简报写明推理档位、允许写集、AC 原文、验证命令 | [writers.md](references/writers.md) |
+| 写者 | 派工、简报、续做、代提交 | 并发上限、简报必写项、续做与代提交 | [writers.md](references/writers.md) |
 | 选模型 | 派写者 / reviewer 前 | 按难度分档，写者与 reviewer 异族 | [models.md](references/models.md) |
 | 验证 | 每刀、会话末 | 每刀本刀测试 + 守卫快检 + typecheck；会话末根全量一次；证据单条 `athena run` | [verify.md](references/verify.md) |
 | 合入与 review | collect、prepare、accept | packet 发出后到 accept 前不动主树（含未跟踪文件）；先 accept 落盘再改 | [merge-review.md](references/merge-review.md) |

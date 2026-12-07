@@ -18,5 +18,5 @@
 
 - review 用全新会话，不复用写者上下文；写者与 reviewer 不同族优先。
 - 升级链：codex 两轮不过 → Opus → Fable。
-- codex / grok 简报写明不过度设计、不做防御性编程；简报清单见项目 `.claude/brief-checklist.md`（若有）。
+- 简报必写项见 [writers.md](writers.md)「派工」（唯一来源）。
 - `.ai_state` 记账（design / log / ADR）由主 agent 写。

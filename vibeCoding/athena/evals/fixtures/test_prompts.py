@@ -260,6 +260,11 @@ class Prompts(unittest.TestCase):
         self.assertIn('packet 发出后到 accept 前，主树不提交任何东西', refs_text['merge-review'])
         self.assertIn('证据命令必须是单条 `athena run --covers ACn -- <cmd>`', refs_text['verify'])
         self.assertIn('同时 ≤3 个写者', refs_text['writers'])
+        # 10.4 dedup: each of these lives in one place only.
+        session = {n: f.read_text(encoding='utf-8') for n, f in ((f.name, f) for f in (self.out('claude') / '.claude/skills/athena-session').rglob('*.md'))}
+        for needle, home in (('≤3 个写者', 'writers.md'), ('不过度设计', 'writers.md'), ('| 难度 | 写者（开工） | review |', 'models.md')):
+            with self.subTest(needle=needle):
+                self.assertEqual([n for n, t in session.items() if needle in t], [home])
         self.assertIn('先用表格和用户核对 5 类', refs_text['open'])
 
     def test_playbooks_match_state_v2(self):
