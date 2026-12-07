@@ -75,7 +75,7 @@
 
 | 文件 | 去向 |
 |---|---|
-| `rules/git.md` | 提交格式提示待 AC3 接入 H5 advisory，`.ai_state` 记账并入 rules/docs，分支与 PR 格式随文件退役 |
+| `rules/git.md` | 提交格式由 H5 提示。`.ai_state` 记账并入 rules/docs，改写已推送历史的确认要求并入宪法，分支与 PR 格式随文件退役 |
 | `rules/shell.md` | `gtimeout` 和 `!` 无 TTY 并入 docs/INSTALL.md。空 heredoc 已由 H5 提示，后台命令由证据守卫处理，版本检查见 deps-check |
 
 ## 加载方式

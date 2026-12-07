@@ -19,7 +19,6 @@
 // GENERATED.md, manifest.json. Generated as a core file: skills/pace/references/stages.md.
 // core/pace/method.md (the method card shared with the product skill, which pins its sha256) ships
 // beside it as skills/pace/references/method.md, byte for byte: it is not rendered.
-// core/package/agents/reviewer.md is a build input rendered into adapter reviewer templates.
 //
 // Templates: {{athena:NAME}} is replaced by the platform's vars.NAME; {{athena:!NAME}} writes
 // the literal {{athena:NAME}}. An undefined or malformed marker, or a marker inside a binary /
@@ -41,7 +40,6 @@ const VERSION_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$/;
 const PLATFORM_RE = /^[a-z][a-z0-9-]*$/;
 const GENERATED_TITLE = "# Generated — do not edit\n";
 const GENERATED_FILES = ["contracts.json", "GENERATED.md", "manifest.json"];
-const REVIEWER_CONTRACT = "agents/reviewer.md";
 const METHOD_CARD = "core/pace/method.md";  // shipped unrendered; see the header
 
 class BuildError extends Error {}
@@ -171,7 +169,7 @@ function render(buffer, vars, label) {
   return Buffer.from(rendered, "utf8");
 }
 
-function assemble(src, platform, version, reviewerContract) {
+function assemble(src, platform, version) {
   const config = readJson(path.join(src, "adapters", platform, "platform.json"), `adapters/${platform}/platform.json`);
   const dir = config.dist_dir || platform;
   if (!PLATFORM_RE.test(dir)) throw new BuildError(`adapters/${platform}/platform.json: invalid dist_dir ${dir}`);
@@ -179,7 +177,9 @@ function assemble(src, platform, version, reviewerContract) {
   if (config.vars && Object.prototype.hasOwnProperty.call(config.vars, "ATHENA_VERSION")) throw new BuildError(`adapters/${platform}/platform.json: vars.ATHENA_VERSION is reserved (set VERSION instead)`);
   const rulesDir = config.vars?.RULES_DIR;
   const rulesPointer = rulesDir ? `规范：${rulesDir}/（CC 按 paths 自动加载；其他平台按 \`_index.md\` 需要时读）；` : "";
-  const vars = { ...(config.vars || {}), ATHENA_VERSION: version, REVIEWER_CONTRACT: reviewerContract, RULES_POINTER: rulesPointer };
+  const vars = { ...(config.vars || {}), ATHENA_VERSION: version, RULES_POINTER: rulesPointer };
+  // The Pi prompt still uses the old marker. It links to the packet instead of embedding another contract.
+  if (platform === "pi") vars.REVIEWER_CONTRACT = "合同与输出格式见 packet。";
   const root = config.package_root || "";
   if (root && (path.isAbsolute(root) || root.split(/[\\/]/).includes(".."))) {
     throw new BuildError(`adapters/${platform}/platform.json: invalid package_root ${root}`);
@@ -257,7 +257,6 @@ function assemble(src, platform, version, reviewerContract) {
       }
     }
     for (const entry of entries) {
-      if (layer.core && entry.rel === REVIEWER_CONTRACT) continue;
       if (layer.exclude && layer.exclude.has(entry.rel)) continue;
       let inner = entry.rel;
       if (layer.table) {
@@ -339,8 +338,7 @@ function main() {
     throw new BuildError(`unknown platform ${args.platform}; available: ${available.join(", ")}`);
   }
   const platforms = args.platform === "all" ? available : [args.platform];
-  const reviewerContract = fs.readFileSync(path.join(args.src, "core/package", REVIEWER_CONTRACT), "utf8").trim();
-  const built = platforms.map(platform => ({ platform, ...assemble(args.src, platform, version, reviewerContract) }));
+  const built = platforms.map(platform => ({ platform, ...assemble(args.src, platform, version) }));
   for (const { dir, outputs } of built) {
     const notes = outputs.get("RELEASE.md");
     if (!notes) continue;

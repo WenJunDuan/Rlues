@@ -1,7 +1,7 @@
 """S5: bounded session view, status-aware hot ledgers and retention."""
 import json
 import unittest
-from gate_harness import athena, tmpdir
+from gate_harness import ATHENA, PLATFORMS, athena, call, tmpdir
 from test_state_cli import v2project, ok, snapshot
 
 
@@ -43,6 +43,31 @@ class Brief(unittest.TestCase):
         self.assertIn('paused-s — user ready', out)
         self.assertIn('HANDOFF: # 交接 · latest', out)
         self.assertNotIn('shipped', out)
+
+
+class QuietSession(unittest.TestCase):
+    def test_session_start_only_routes_and_leaves_queued_advice(self):
+        root = v2project(tmpdir(self))
+        ok(self, athena('sprint', 'start', 'r/x', '--slug', 's-x', cwd=root))
+        state = root / '.ai_state'
+        (state / 'queue.md').write_text('x' * 16_385)
+        (state / 'issues.md').write_text('| Q-001 | question | — | 选哪个方案 | x | 用户 | open |\n')
+        for platform in PLATFORMS:
+            with self.subTest(platform=platform):
+                call('cc', 'bash', root, command='git commit -m "Bad subject."')
+                quiet = call(platform, 'session', root, env={'ATHENA_QUIET': '1'})
+                self.assertFalse(quiet.blocked)
+                self.assertEqual(quiet.context, '[athena] path=Feature stage=design sprint=s-x')
+                normal = call(platform, 'session', root, env={'ATHENA_QUIET': ''})
+                for notice in ('next_action:', 'advisory A7: tidy due:', '待裁定 Q-001', 'commit message format'):
+                    self.assertIn(notice, normal.context)
+
+    def test_external_writer_launches_set_quiet(self):
+        skills = ATHENA / 'core/package/skills'
+        for skill, launcher in (('codex-exec', 'ATHENA_QUIET=1 codex exec'),
+                                ('grok-exec', 'ATHENA_QUIET=1 nohup grok')):
+            with self.subTest(skill=skill):
+                self.assertIn(launcher, (skills / skill / 'SKILL.md').read_text(encoding='utf-8'))
 
 
 class HotLedgers(unittest.TestCase):

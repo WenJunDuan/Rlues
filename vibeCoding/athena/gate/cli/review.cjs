@@ -91,7 +91,7 @@ function prepare(argv, io) {
     '## Reviewer contract (v2)', '', CONTRACT_V2, '',
     '## Output contract', '', 'Findings lines `- [Pn][tag] <file>:<line> — <text>` or `- [Pn] <file>:<line> — <text>` (P0–P3). Evidence, packet and design locations may use `<evidence|packet|design>:<id|—>`. A P1 line names its AC (`AC2`, or location `design:AC2`).',
     `Optional tags: ${[...FINDING_TAGS].join(', ')}.`,
-    'Then exactly one line `VERDICT: PASS|CONCERNS|REWORK|FAIL`. No run id, no timestamps, no frontmatter.', '',
+    'Then exactly one line `VERDICT: PASS|CONCERNS|REWORK|FAIL`, with up to 5 summary lines. If the review is incomplete, use `VERDICT: FAIL` and explain what is missing. No run id, no timestamps, no frontmatter.', '',
   ].join('\n');
   fs.writeFileSync(path.join(dir, 'packet.md'), packet);
   io.stdout.write(`run ${run}\npacket ${path.relative(io.cwd, path.join(dir, 'packet.md'))}\nnext: give the packet to an independent reviewer, then \`athena review accept --run ${run} --file <its output>\`\n`);

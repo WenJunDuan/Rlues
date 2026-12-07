@@ -14,7 +14,7 @@ grok 是外部执行器：没有本端子 agent 的门禁挂载，它的自测�
 3. 简报放仓库外临时目录，内容：AC 原文；允许写集；纪律（不读凭据、不 push、不改 `.ai_state`、不在仓库任何位置写证据文件）；提交粒度；最终回复行数上限；「不输出推理过程」。Bugfix 附三段式（当前 / 期望 / 不变行为）。
 4. 启动（长任务必须后台，前台工具有时限）：
    ```
-   nohup grok --cwd <worktree> --prompt-file <brief> -m <核过的模型> --reasoning-effort xhigh --no-plan --always-approve \
+   ATHENA_QUIET=1 nohup grok --cwd <worktree> --prompt-file <brief> -m <核过的模型> --reasoning-effort xhigh --no-plan --always-approve \
      --deny "Read(**/config.json)" --deny "Read(**/*.env)" --deny "Read(**/credentials/**)" --deny "Bash(git push:*)" \
      --disable-web-search --output-format json --max-turns 400 < /dev/null > <log> 2>&1 &
    ```

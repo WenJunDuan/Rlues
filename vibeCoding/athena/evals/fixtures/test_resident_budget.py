@@ -55,6 +55,12 @@ class ResidentBudget(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             self.assert_fits_budget(build(ATHENA, Path(tmp) / 'dist'))
 
+    def test_cc_resident_constitution_requires_confirmation_for_rewriting_pushed_history(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            claude = build(ATHENA, Path(tmp) / 'dist')
+            self.assertIn('改写已推送历史先确认', (claude / 'CLAUDE.md').read_text(encoding='utf-8'))
+            self.assert_fits_budget(claude)
+
     def test_cc_has_no_unscoped_rules(self):
         with tempfile.TemporaryDirectory() as tmp:
             claude = build(ATHENA, Path(tmp) / 'dist')

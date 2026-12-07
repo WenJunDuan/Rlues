@@ -10,7 +10,6 @@ from gate_harness import ATHENA, ENV, GATE, RELEASE, athena, call, check_file, g
 from test_state_cli import ok, v2project
 
 PASS_OUT = '- [P3] app.js:1 — naming nit\nVERDICT: PASS\n'
-CONTRACT = re.compile(r'<!-- athena:reviewer-contract v2 -->.*?<!-- /athena:reviewer-contract -->', re.S)
 
 
 def ready(testcase, root, slug='s-x'):
@@ -322,20 +321,6 @@ class Binding(unittest.TestCase):
 
 
 class Contract(unittest.TestCase):
-    def test_one_contract_three_platforms(self):
-        source = (ATHENA / 'core/package/agents/reviewer.md').read_text(encoding='utf-8').strip()
-        self.assertIsNotNone(CONTRACT.fullmatch(source))
-        files = [ATHENA / 'adapters/cc/package/agents/reviewer.md', ATHENA / 'adapters/cx/package/agents/reviewer.toml',
-                 ATHENA / 'adapters/pi/top/plugin/prompts/reviewer.md']
-        for file in files:
-            with self.subTest(file=file):
-                template = file.read_text(encoding='utf-8')
-                self.assertEqual(template.count('{{athena:REVIEWER_CONTRACT}}'), 1)
-                self.assertNotRegex(template, CONTRACT)
-        for word in ('review_run_id', 'frontmatter:', 'packet_sha256', 'native_output_ref'):
-            self.assertNotIn(word, source)
-        self.assertIn('VERDICT: PASS|CONCERNS|REWORK|FAIL', source)
-
     def test_workflow_ships_to_cc_and_only_drives_the_cli(self):
         with tempfile.TemporaryDirectory() as tmp:
             run = subprocess.run(['node', str(ATHENA / 'build.mjs'), '--out', tmp], capture_output=True, text=True, env=ENV)

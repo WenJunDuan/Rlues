@@ -50,11 +50,10 @@ function sprintCtx(io) {
 function rules(rec) {
   return [
     '--- paste into the writer brief ---',
-    `- Work only inside the worktree ${rec.worktree} (branch ${rec.branch}, base ${rec.base_commit.slice(0, 12)}).`,
-    '- Commit your work on that branch. Do not push, do not switch branches, do not touch other worktrees.',
-    '- Do not create or edit anything under .ai_state/ (state, evidence and review receipts belong to the main repo).',
-    '- Your own test runs are not evidence: the main repo re-runs every check with `athena run` after collection.',
-    '- Report: commits made, files changed, checks you ran and their real exit codes, anything left undone.',
+    `worktree：${rec.worktree}（分支 ${rec.branch}，基线 ${rec.base_commit.slice(0, 12)}）。`,
+    '完成 = 每条 AC 绿 + 红态记录（行为改动先写失败用例）；每个 AC 一个 commit。主仓接回后用 `athena run` 复验。',
+    '不做：不执行 athena、不改 .ai_state/、不 push、不切分支、不碰其他 worktree；AC 之外的改进只回报。',
+    '回报（≤30 行）：AC → 结果表、新增用例名、红态证据、改动文件、实跑命令与退出码、commit id、剩余风险。',
     '--- end ---',
   ].join('\n');
 }

@@ -75,8 +75,7 @@ function writesLedger(item) {
   return false;
 }
 
-function hasRecursiveForce(args) {
-  const values = args.map(token => token.value);
+function hasRecursiveForce(values) {
   const flags = values.filter(v => /^-[A-Za-z]+$/.test(v)).join('');
   const recursive = /[rR]/.test(flags) || values.includes('--recursive');
   return recursive && (flags.includes('f') || values.includes('--force'));
@@ -118,8 +117,7 @@ function pushShape(values) {
 }
 
 /** Explicit rewrite/removal of main/master (branch-independent part of the rule). */
-function forcePushToDefault(values) {
-  const { force, refs, deleting } = pushShape(values);
+function forcePushToDefault({ force, refs, deleting }) {
   if (refs.some(v => /^:(?:refs\/heads\/)?(?:main|master)$/.test(v))) return true;
   if (deleting && refs.some(v => /^(?:refs\/heads\/)?(?:main|master)$/.test(v))) return true;
   return force && refs.some(v => DEFAULT_REF.test(v.replace(/^\+/, '')));
@@ -172,32 +170,23 @@ function analyze(command, depth = 0) {
   }
   const parsed = words.parse(active);
   let pushIndex = 0;
-  for (let itemIndex = 0; itemIndex < parsed.length; itemIndex += 1) {
-    const item = parsed[itemIndex];
+  for (const [itemIndex, item] of parsed.entries()) {
     const name = item.name;
     const values = item.args.map(token => token.value);
-    if (item.forwarded !== null && item.forwarded !== undefined) {
-      const nested = analyze(item.forwarded, depth + 1);
+    const script = item.forwarded ?? (SHELLS.has(name) ? values[scriptIndex(values)] : undefined);
+    if (script !== undefined) {
+      const nested = analyze(script, depth + 1);
       if (nested.danger) return nested;
       pushes.push(...(nested.pushes || []).map(p => ({ ...p, contexts: [commandPrefix(parsed, itemIndex + 1), ...(p.contexts || [])] })));
-      continue;
     }
+    if (item.forwarded != null) continue;
     if (writesLedger(item)) return { danger: 'shell write to the evidence ledger or review.json (only athena writes them)' };
-    if (name === 'rm' && hasRecursiveForce(item.args) && values.some(dangerousTarget)) return { danger: 'recursive force removal of root/home' };
+    if (name === 'rm' && hasRecursiveForce(values) && values.some(dangerousTarget)) return { danger: 'recursive force removal of root/home' };
     if (name === 'dd' && values.some(value => /^of=\/dev\/(?:sd|nvme|xvd|disk)/.test(value))) return { danger: 'raw block-device write' };
     if (DB_CLIENTS.has(name) && /\bdrop\s+(?:table|database)\b/i.test(values.join(' '))) return { danger: 'DROP TABLE through database client' };
-    if (SHELLS.has(name)) {
-      const c = scriptIndex(values);
-      if (c >= 0) {
-        const nested = analyze(values[c], depth + 1);
-        if (nested.danger) return nested;
-        pushes.push(...(nested.pushes || []).map(p => ({ ...p, contexts: [commandPrefix(parsed, itemIndex + 1), ...(p.contexts || [])] })));
-      }
-    }
     if (name === 'git' && words.gitSubcommand(item.args) === 'push') {
-      const pushArgs = values.slice(values.indexOf('push') + 1);
-      if (forcePushToDefault(pushArgs)) return { danger: 'force push to default branch' };
-      const shape = pushShape(pushArgs);
+      const shape = pushShape(values.slice(values.indexOf('push') + 1));
+      if (forcePushToDefault(shape)) return { danger: 'force push to default branch' };
       pushes.push({ command: active, index: pushIndex++, allowPush: item.env.ATHENA_ALLOW_PUSH === '1', force: shape.force && shape.refs.every(v => /^\+?HEAD$/.test(v)) });
     }
   }
@@ -251,14 +240,24 @@ function check(ev, ctx) {
   return null;
 }
 
+// Only argument-free short flags can precede an option with an argument in the same cluster.
+const COMMIT_MESSAGE = /^(?:--message(?:=([\s\S]*))?|-[aeinopqsvz]*m([\s\S]+)?)$/;
+const COMMIT_OPTION_WITH_VALUE = /^(?:-[aeinopqsvz]*[cCFtU]|--(?:git-dir|work-tree|namespace|config-env|file|author|date|reuse-message|reedit-message|fixup|squash|trailer|template|cleanup|unified|inter-hunk-context|pathspec-from-file))$/;
+
 /** Advisory for inline commit subjects visible to the shell lexer. */
 function commitWarnings(command) {
   for (const { name, args } of words.parse(activeText(command || '').active)) {
     if (name !== 'git' || words.gitSubcommand(args) !== 'commit') continue;
-    const i = args.findIndex(({ value }) => /^(?:--$|-m$|--message(?:=|$))/.test(value));
+    let nextOption = 0;
+    const i = args.findIndex(({ value }, index) => {
+      if (index < nextOption) return false;
+      if (COMMIT_OPTION_WITH_VALUE.test(value)) nextOption = index + 2;
+      return value === '--' || COMMIT_MESSAGE.test(value);
+    });
     if (i < 0 || args[i].value === '--') continue;
-    const message = args[i].value.startsWith('--message=') ? args[i].value.slice('--message='.length) : args[i + 1]?.value;
-    const header = (message || '').split('\n', 1)[0].trimEnd();
+    const [, long, short] = COMMIT_MESSAGE.exec(args[i].value);
+    const message = long ?? short ?? args[i + 1]?.value ?? '';
+    const header = message.split('\n', 1)[0].trimEnd();
     if (/^(?:feat|fix|refactor|perf|docs|test|chore|ci|style|revert)\([^\s()]+\): \S.{0,49}$/u.test(header) && !/[.。]$/.test(header)) continue;
     return [{ rule: 'H5', message: 'commit message format: use <type>(<scope>): <subject> (up to 50 subject characters, no final period)' }];
   }
