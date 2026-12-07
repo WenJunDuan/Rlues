@@ -5,8 +5,8 @@ path: ""
 stage: ""
 sprint: ""
 roadmap: "2026-11-29-rules-evolution"
-next_action: "paused k6-resident-rules-out"
-route: ["2026-12-07 Feature k6-resident-rules-out","2026-11-29 shipped 2026-11-29-severity-findings","2026-11-29 Feature 2026-11-29-rules-evolution/severity-findings"]
+next_action: ""
+route: ["2026-12-07 shipped k6-resident-rules-out","2026-12-07 Feature k6-resident-rules-out","2026-11-29 shipped 2026-11-29-severity-findings"]
 parallel_writers: 1
 exemptions: []
 flags: {}

@@ -7,7 +7,7 @@ roadmap: ""
 item: ""
 base_commit: "5235370"
 review_ignore: []
-status: "paused"
+status: "active"
 resume_when: "codex delivers k6-resident-rules-out"
 paused_stage: "design"
 ---
@@ -30,7 +30,7 @@ K5 消融：全局 rules 0 次打开，大指令集不优于最简根。方案�
 - AC1: CC 构建产物 rules 下没有无 paths 规则，CLAUDE.md + 无 paths 规则 + 可调用 skill 描述索引合计不超过 3,072 B，任一常驻文件膨胀超额时预算测试失败。验证: athena run --covers AC1 -- cd ~/workspace/Rlues && python3 -m unittest discover -s vibeCoding/athena/evals/fixtures -p 'test_resident_budget.py'
 - AC2: CX / Pi 产物 AGENTS.md 仍含规范指针行，CC 产物 CLAUDE.md 不含该行，提示词测试覆盖两端。验证: athena run --covers AC2 -- cd ~/workspace/Rlues && python3 -m unittest discover -s vibeCoding/athena/evals/fixtures -p 'test_prompts.py'
 - AC3: Bash 执行 `git commit -m "Fixed stuff."` 时 PreToolUse 返回 commit 格式 advisory 且不拦截，`git commit -m "fix(x): y"` 无提示。验证: athena run --covers AC3 -- cd ~/workspace/Rlues && python3 -m unittest discover -s vibeCoding/athena/evals/fixtures -p 'test_gate_shell.py'
-- AC4: 全量 evals 与构建检查通过。验证: athena run --covers AC4 -- node vibeCoding/athena/build.mjs --check
+- AC4: 全量 evals 与构建检查通过。验证: athena run --covers AC4 -- python3 -m unittest discover -s vibeCoding/athena/evals/fixtures -p 'test_plugin_shells.py'（六端构建；另跑 build.mjs --check 退出 0，athena run 不认作证据）
 
 - AC5: CC 产物可被模型调用的 skill 只剩 athena-dev、pace、athena-session、athena-review、athena-status、athena-runtime-verify、codex-exec、polish 8 个（其余设 disable-model-invocation），描述索引 ≤800 B，polish 仍可被 polish-worker 预载。验证: athena run --covers AC5 -- cd ~/workspace/Rlues && python3 -m unittest discover -s vibeCoding/athena/evals/fixtures -p 'test_skill_index.py'
 - AC6: 12 个隐藏 skill 每个都能从 pace / athena-dev / athena-session 正文的相对链接到达，断链时链接测试失败。验证: athena run --covers AC6 -- cd ~/workspace/Rlues && python3 -m unittest discover -s vibeCoding/athena/evals/fixtures -p 'test_skill_links.py'

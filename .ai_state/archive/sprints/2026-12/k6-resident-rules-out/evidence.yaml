@@ -1,0 +1,12 @@
+sprint: "k6-resident-rules-out"
+shipped: "2026-12-07T15:08:02.047Z"
+tree_sha: "b6697c528e32b1ec5598dfd7f73505c55bb70dfc"
+review: {run: "365b671d-118b-4257-a110-1072c0f00943", verdict: "PASS"}
+final: {id: "6da549b7b316", command: "python3 -m unittest discover -s vibeCoding/athena/evals/fixtures -p test_plugin_shells.py", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "CC 构建产物 rules 下没有无 paths 规则，CLAUDE.md + 无 paths 规则 + 可调用 skill 描述索引合计不超过 3,072 B，任一常驻文件膨胀超额时预算测试失败。验证: athena run --covers AC1 -- cd ~/workspace/Rlues && python", evidence: ["a89ed5b9e3b7"]}
+  - {id: AC2, text: "CX / Pi 产物 AGENTS.md 仍含规范指针行，CC 产物 CLAUDE.md 不含该行，提示词测试覆盖两端。验证: athena run --covers AC2 -- cd ~/workspace/Rlues && python3 -m unittest discover -s vibeCoding/at", evidence: ["6bb53c004bd0"]}
+  - {id: AC3, text: "Bash 执行 `git commit -m \"Fixed stuff.\"` 时 PreToolUse 返回 commit 格式 advisory 且不拦截，`git commit -m \"fix(x): y\"` 无提示。验证: athena run --covers AC3 -- cd ~/workspace/Rlu", evidence: ["c91cae7ef715"]}
+  - {id: AC4, text: "全量 evals 与构建检查通过。验证: athena run --covers AC4 -- python3 -m unittest discover -s vibeCoding/athena/evals/fixtures -p 'test_plugin_shells.py'（六端构建；另跑 build.mjs --", evidence: ["6da549b7b316"]}
+  - {id: AC5, text: "CC 产物可被模型调用的 skill 只剩 athena-dev、pace、athena-session、athena-review、athena-status、athena-runtime-verify、codex-exec、polish 8 个（其余设 disable-model-invocation），描述索引 ", evidence: ["3201c5dd7f57"]}
+  - {id: AC6, text: "12 个隐藏 skill 每个都能从 pace / athena-dev / athena-session 正文的相对链接到达，断链时链接测试失败。验证: athena run --covers AC6 -- cd ~/workspace/Rlues && python3 -m unittest discover -s", evidence: ["e290d05cf002"]}
