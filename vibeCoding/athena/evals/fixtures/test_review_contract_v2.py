@@ -80,6 +80,29 @@ class ReworkNeedsBlocker(unittest.TestCase):
         self.assertEqual(accept(root, '- [P0] app.js:1 — deletes user data\nVERDICT: REWORK\n').returncode, 3)
 
 
+class DeferredFindingLimit(unittest.TestCase):
+    def test_accept_requires_merging_four_p2_p3_and_stores_three(self):
+        root = v2project(tmpdir(self))
+        ready(self, root)
+        prepared(self, root)
+        blocker = '- [P1] app.js:1 — AC1 returns the wrong value\n'
+        debt = ('- [P2] app.js:2 — AC1 edge case\n'
+                '- [P3] app.js:3 — naming\n'
+                '- [P3] app.js:4 — test gap\n')
+        output = blocker + debt + '- [P2] app.js:5 — another AC1 edge case\nVERDICT: REWORK\n'
+        refused = accept(root, output)
+        self.assertEqual(refused.returncode, 2, refused.stderr)
+        self.assertIn('merge', refused.stderr.lower())
+        self.assertIn('P2/P3', refused.stderr)
+        self.assertFalse((root / SPRINT / 'review.json').exists())
+        self.assertFalse((root / '.ai_state/findings.jsonl').exists())
+
+        accepted = accept(root, blocker + debt + 'VERDICT: REWORK\n')
+        self.assertEqual(accepted.returncode, 3, accepted.stderr)
+        review = json.loads((root / SPRINT / 'review.json').read_text())
+        self.assertEqual([f['sev'] for f in review['findings']], ['P1', 'P2', 'P3', 'P3'])
+
+
 class Recheck(unittest.TestCase):
     """AC3: `prepare --recheck <run>` carries the previous P0/P1 lines and the diff since its tree."""
 

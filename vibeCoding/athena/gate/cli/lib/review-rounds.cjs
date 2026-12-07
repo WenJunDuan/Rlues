@@ -7,12 +7,14 @@ const { today, UsageError } = require('./common.cjs');
 const { pathspec } = require('../../lib/tree-sha.cjs');
 const { git } = require('../../lib/context.cjs');
 
-// Reviewer contract v2 (core/package/agents/reviewer.md carries the same text; test_review_contract_v2 pins both).
+const MAX_DEFERRED_FINDINGS = 3;
+
+// Reviewer contract v2, supplied to agents in the review packet.
 const CONTRACT_V2 = `只读。输入是 packet（AC、本刀 diff、证据）。只回答：每条 AC 是否被 diff 与证据满足。
 - P0：安全红线、不可逆数据损失、核心路径失效。可在 AC 之外，须给可复现输入。
 - P1：某条 AC 未满足或被违反。写明 AC 编号与失败输入；没有 AC 编号的发现不能是 P1。
 - P2：与某条 AC 相关、有复现、可延期的缺陷。记债，不阻塞。
-- P3：其余一切（AC 之外的缺陷、测试缺口、风格）。P2 + P3 合计最多 3 条。
+- P3：其余一切（AC 之外的缺陷、测试缺口、风格）。P2 + P3 合计最多 ${MAX_DEFERRED_FINDINGS} 条。
 - 不报：base 上已存在的问题、库的默认行为、design 里记为接受的风险。
 结论：有 P0/P1 → REWORK；最高 P2 → CONCERNS（直接收，记债）；否则 PASS。
 复核轮（packet 带「上轮发现」）：只判上轮每条 P0/P1 是 fixed 还是 not-fixed；修复 diff 新破坏某条 AC 可报 P1，其余新发现记 P3。复核只有一轮，仍 not-fixed 交还用户。
@@ -23,6 +25,8 @@ function verdictMismatch(verdict, findings) {
   // a P1 is "an AC is not met", so it names the AC
   const orphan = findings.find(f => f.sev === 'P1' && !/\bAC\d+\b/.test(`${f.loc} ${f.text}`));
   if (orphan) return `P1 finding without an AC reference: "${orphan.loc} — ${orphan.text.slice(0, 60)}" (a P1 names the unmet AC, e.g. \`AC2\` or \`design:AC2\`; otherwise downgrade to P2/P3)`;
+  const deferred = findings.filter(f => f.sev === 'P2' || f.sev === 'P3').length;
+  if (deferred > MAX_DEFERRED_FINDINGS) return `found ${deferred} P2/P3 findings; merge related findings to at most ${MAX_DEFERRED_FINDINGS} total`;
   const blocker = findings.some(f => f.sev === 'P0' || f.sev === 'P1');
   if (verdict === 'REWORK' && !blocker) return 'VERDICT: REWORK requires a P0/P1 finding (with only P2 use CONCERNS; with only P3 or none use PASS)';
   if (verdict === 'PASS' && blocker) return 'VERDICT: PASS with P0/P1 findings is contradictory (P0/P1 need REWORK or FAIL; a PASS carries P2/P3 only)';
