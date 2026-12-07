@@ -93,7 +93,7 @@ function preTool(ev, ctx) {
   if (context.idle(ctx)) return allow();
   if (ev.tool === 'write') {
     const verdict = hard('H2', () => ledgerWrite(ev, ctx)) || hard('H1', () => h1.check(ev, ctx));
-    return verdict ? block(verdict) : allow();
+    return verdict ? block(verdict) : allow({ warnings: h1.shapeWarnings(ctx) });
   }
   if (ev.tool === 'agent') {
     let result;

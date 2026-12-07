@@ -2,7 +2,7 @@
 
 读：`athena status --brief`（默认队列前 5 项，`--limit 1..10`）与 `.ai_state/HANDOFF.md` 顶段（最新标题至下一同级标题前，多仓项目每个账本都查）；不整读 queue / SPRINTS / issues，摘要不足时按条目定位原文；各工作仓库的 `git status` / worktree / 分支；冒烟要用的端口；接了 issue tracker 的仓 `athena issue pull` 一次（不常驻）。
 漏项对账（排刀前必做，不能只读交接顶段；11-23 BQ 开场漏排 9 刀，用户追问才补）：
-1. 往前至少 3 段交接的「下个会话」与「待用户」清单。
+1. 往前至少 3 段交接的「下个会话」与「待用户」清单（HANDOFF 只留顶段；更早的段由 `athena tidy` 归档在 `.ai_state/archive/handoff-<YYYY-MM>.md`，从文件末尾往前读）。
 2. 近两周 `docs/research/*` 的切片表与「建议 / 先做」表。
 3. SPRINTS / queue 里的刀名，含未完成 sprint（暂停 / 未合入分支）。
 4. roadmap 中 pending / deferred 的条目。

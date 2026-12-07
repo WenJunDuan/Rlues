@@ -103,7 +103,7 @@ async function main(argv, io) {
   });
   if (opts['dry-run']) { io.stdout.write(`dry-run: would archive ${slug}${months.length ? ` and pack ${months.join(', ')}` : ''}\n${text}`); return 0; }
   fs.writeFileSync(path.join(ctx.sprintDir, 'evidence.yaml'), text, 'utf8');
-  fs.appendFileSync(path.join(ctx.sprintDir, 'log.md'), `- ${today()} shipped (evidence ${valid[valid.length - 1].id}${review ? `, review ${review.run || 'PASS'}` : ''})\n`);
+  fs.appendFileSync(path.join(ctx.sprintDir, 'log.md'), `- ${today()} shipped (evidence ${valid[valid.length - 1].id}${review ? `, review ${review.run || 'PASS'}` : ''}) at=${now.toISOString()}\n`);
   if (itemsPath) {
     // `after`: the commit this ship lands on top of (the agent commits the state with the change).
     state.setItem(itemsPath, item, { status: 'done', done: { after: git(ctx.mainRoot, ['rev-parse', '--short', 'HEAD']) || '', review: (review && review.run) || '' } });

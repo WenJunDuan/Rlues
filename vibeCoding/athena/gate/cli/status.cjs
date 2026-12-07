@@ -16,6 +16,7 @@ const { tree, reviewIgnore } = require('../core.cjs');
 const h1 = require('../rules/h1-design.cjs');
 const h2 = require('../rules/h2-evidence.cjs');
 const h3 = require('../rules/h3-review.cjs');
+const { metrics } = require('./lib/review-rounds.cjs');
 
 const RUN = (id) => `athena run --covers ${id} -- <test/typecheck/build command>`;
 
@@ -164,8 +165,9 @@ function brief(ctx, limit = 5) {
 }
 
 function main(argv, io) {
-  const { flags: f } = flags(argv, { json: 'bool', brief: 'bool', limit: 'value' });
+  const { flags: f } = flags(argv, { json: 'bool', brief: 'bool', limit: 'value', metrics: 'bool' });
   const ctx = requireCtx(io);
+  if (f.metrics) { io.stdout.write(`${['sprint  review rounds  reviewer tokens  wall clock (log start → shipped)', ...metrics(ctx)].join('\n')}\n`); return 0; }
   if (f.brief && f.json) throw new UsageError('--brief and --json are mutually exclusive');
   const limit = f.limit === undefined ? 5 : Number(f.limit);
   if (!Number.isInteger(limit) || limit < 1 || limit > 10) throw new UsageError('--limit must be 1..10');

@@ -76,7 +76,7 @@ async function start(argv, io) {
   const archived = (() => { try { return fs.readdirSync(path.join(ctx.aiState, 'archive', 'sprints')).filter(m => fs.existsSync(path.join(ctx.aiState, 'archive', 'sprints', m, slug))); } catch (_) { return []; } })();
   if (archived.length) throw new UsageError(`archive/sprints/${archived[0]}/${slug} already exists; pick another --slug`);
   const req = f.req || String(itemData.req || '');
-  const fields = { sprint: slug, path: route, date: today(), req, roadmap, item, base_commit: git(ctx.mainRoot, ['rev-parse', '--short', 'HEAD']) || '', title: itemData.title || slug };
+  const fields = { sprint: slug, path: route, date: today(), at: new Date().toISOString(), req, roadmap, item, base_commit: git(ctx.mainRoot, ['rev-parse', '--short', 'HEAD']) || '', title: itemData.title || slug };
   let issue;
   let t;
   if (f.issue) {

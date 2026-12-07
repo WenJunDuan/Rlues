@@ -13,7 +13,7 @@ description: 独立审查并把结论绑定到源码树：实现与证据就绪�
 4. `athena review show` 核对结论和时效。严重度及阻断项以 reviewer 合同为准，合同随各平台的 `reviewer` 定义分发。
    - `PASS` 且 `current`：继续 ship。
    - `CONCERNS` 且 `current`，所有发现均为非阻断项：用 `athena issue add --type debt --sev <级别> --text "<位置与问题>"` 记债后继续 ship。`accept` 返回 3 表示非 PASS 已落盘，按实际结论和发现处理。
-   - 有阻断项或 `REWORK`：修复 → `athena run` 重跑检查 → 回到第 1 步发起新 run。
+   - 有阻断项或 `REWORK`：修复 → `athena run` 重跑检查 → `athena review prepare --recheck <上轮 run id>` 发起复核（只判 fixed / not-fixed）。每个 sprint 最多 2 轮 review；第 3 轮须用户明确放行后加 `--user-approved`。
    - `FAIL`：解决审查未完成的原因后重新发起 review。
 5. `accept` 返回 4 或 `show` 显示 `STALE` 时，从第 1 步重新审查。同一份 reviewer 输出只能被一个 run 接受。
 

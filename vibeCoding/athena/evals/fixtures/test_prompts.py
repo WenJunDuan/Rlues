@@ -37,20 +37,21 @@ class Prompts(unittest.TestCase):
 
     def test_ac1_one_constitution_three_platforms(self):
         texts = {p: f.read_text(encoding='utf-8') for p, f in self.constitutions().items()}
-        normal = {p: re.sub(r'\S*/(?:rules|standards)/', '<RULES>/', re.sub(r'\S*/pace/references/', '<SKILLS>/pace/references/', t))
+        normal = {p: re.sub(r'\S*/(?:rules|standards)/', '<RULES>/', re.sub(r'\S*/skills/', '<SKILLS>/', t))
                   for p, t in texts.items()}
         self.assertEqual(len(set(normal.values())), 1, 'three constitutions differ beyond SKILLS_DIR')
         for p, t in texts.items():
             with self.subTest(platform=p):
-                self.assertLessEqual(len(t.encode()), 2500)
+                self.assertLessEqual(len(t.encode()), 1200)    # 10.4 K3 root slim (2325 B before)
                 self.assertNotIn('INTJ', t)
                 self.assertNotIn('/goal', t)
                 self.assertIsNone(re.search(r'\*\*[^*]*[A-Z]{4,}', t), 'no all-caps emphasis')
-                self.assertIn('review 窗口内还有并行写者', t)   # NV-C2
-                self.assertIn('转述别人的结论写出处', t)       # NV-C16
-                self.assertIn('收尾前看最后一段', t)           # K3 (10.1.5): named early-stop shapes
+                self.assertIn('AC 写行为，不写命令', t)          # K15 (10.4): AC shape
+                self.assertIn('范围内的后续现在做完', t)         # K3: named early-stop shape
                 self.assertIn('不悄悄缩小、扩大或替换', t)     # K12 (10.1.5)
-                self.assertIn('直接执行不用问', t)             # K13 (10.1.5)
+                self.assertIn('一刀一轮，只对 AC', t)            # K16 (10.4): review contract v2
+                self.assertIn('事实带出处', t)                   # NV-C16
+                self.assertIn('.ai_state/_index.md', t)          # K1: state entry pointer
                 self.assertRegex(t, r'规范：.*(?:rules|standards)/.*_index\.md')  # pd-1 AC4: index pointer on every platform
 
     def test_ac2_rules_budget_and_provenance(self):
@@ -259,6 +260,11 @@ class Prompts(unittest.TestCase):
         self.assertIn('packet 发出后到 accept 前，主树不提交任何东西', refs_text['merge-review'])
         self.assertIn('证据命令必须是单条 `athena run --covers ACn -- <cmd>`', refs_text['verify'])
         self.assertIn('同时 ≤3 个写者', refs_text['writers'])
+        # 10.4 dedup: each of these lives in one place only.
+        session = {n: f.read_text(encoding='utf-8') for n, f in ((f.name, f) for f in (self.out('claude') / '.claude/skills/athena-session').rglob('*.md'))}
+        for needle, home in (('≤3 个写者', 'writers.md'), ('不过度设计', 'writers.md'), ('| 难度 | 写者（开工） | review |', 'models.md')):
+            with self.subTest(needle=needle):
+                self.assertEqual([n for n, t in session.items() if needle in t], [home])
         self.assertIn('先用表格和用户核对 5 类', refs_text['open'])
 
     def test_playbooks_match_state_v2(self):
@@ -323,12 +329,24 @@ class Rules103(unittest.TestCase):
             self.assertIn(needle, coding)
 
     def test_ac2_session_references_absorb_local_rules(self):
+        models = (self.REFS / 'models.md').read_text(encoding='utf-8')
+        for needle in ('| 难度 | 写者（开工） | review |', 'Opus 5.5', 'Fable', 'Haiku 5.5', 'Sonnet 5.5',
+                       '只查资料（摘事实带出处）、对账、简单写入；对照分析、设计、完善与 review 不用 grok，交 Claude（用户 12-07 CP）',
+                       '记账（design / log / ADR）由主 agent 写'):
+            self.assertIn(needle, models)
         writers = (self.REFS / 'writers.md').read_text(encoding='utf-8')
-        for needle in ('| 写者 / 模型 | 承担 |', 'Opus 5.5', 'Fable', 'Haiku 5.5', 'Sonnet 5.5', 'review 不用 grok', '记账（design / log / ADR）由主 agent 写'):
-            self.assertIn(needle, writers)
+        self.assertIn('(models.md)', writers)
+        self.assertNotIn('| 写者 / 模型 |', writers, 'one model table: models.md')
         verify = (self.REFS / 'verify.md').read_text(encoding='utf-8')
-        for needle in ('改共享接口形状', '升合同版本', '删导出', '全量只在会话最后跑一次'):
+        for needle in ('改共享接口形状', '升合同版本', '删导出', '全量只在会话最后跑一次', '## 实证', '同一用例转绿'):
             self.assertIn(needle, verify)
+        self.assertNotIn('reviewer 简报只给本刀', verify, 'packet scope is mechanised by review contract v2')
+        audit = (self.REFS / 'instruction-audit.md').read_text(encoding='utf-8')
+        for needle in ('## 3. 盲法消融', '预登记', '先机制化，再删文字'):
+            self.assertIn(needle, audit)
+        skill = (self.REFS.parent / 'SKILL.md').read_text(encoding='utf-8')
+        for name in ('models', 'instruction-audit'):
+            self.assertIn(f'(references/{name}.md)', skill)
         for harness_only in ('dep-guard', 'contract-parity'):
             self.assertNotIn(harness_only, verify, 'harness-only lines belong to project rules')
         opened = (self.REFS / 'open.md').read_text(encoding='utf-8')
@@ -342,7 +360,7 @@ class Rules103(unittest.TestCase):
             dists = [Path(tmp) / 'dist/claude' / RELEASE / '.claude/rules', Path(tmp) / 'dist/codex' / RELEASE / '.codex/standards',
                      Path(tmp) / 'dist/pi' / RELEASE / 'config/rules']
             for rules in [ATHENA / 'core/package/rules', *dists]:
-                for name in ('models.md', 'verify.md', 'session-open.md'):
+                for name in ('models.md', 'verify.md', 'session-open.md', 'instruction-audit.md'):   # 10.4: sole source is athena-session references
                     with self.subTest(dir=str(rules), name=name):
                         self.assertTrue(rules.is_dir())
                         self.assertFalse((rules / name).exists())
@@ -354,8 +372,14 @@ class Rules103(unittest.TestCase):
         self.assertIn('能用类型 / lint 表达就不写注释', docs)
         security = (ATHENA / 'core/package/rules/security.md').read_text(encoding='utf-8')
         self.assertIn('## P0 · agent 通道', security)
-        closing = (ATHENA / 'core/package/rules/closing-review.md').read_text(encoding='utf-8')
+        self.assertFalse((ATHENA / 'core/package/rules/closing-review.md').exists(), '10.4: closing review is on demand, not a path-loaded rule')
+        closing = (self.REFS / 'closing-review.md').read_text(encoding='utf-8')
+        self.assertFalse(closing.startswith('---'), 'no paths frontmatter in a skill reference')
+        self.assertIn('(references/closing-review.md)', (self.REFS.parent / 'SKILL.md').read_text(encoding='utf-8'))
         self.assertIn('bug→属性测试', closing)
         self.assertIn('删一半', closing)
-        agents = (ATHENA / 'core/package/AGENTS.md').read_text(encoding='utf-8')
-        self.assertIn('只记续做状态、AC 与证据摘要、产物路径', agents)
+        git = (ATHENA / 'core/package/rules/git.md').read_text(encoding='utf-8')
+        self.assertIn('只记续做状态、AC 与证据摘要、产物路径', git)   # K9 moved out of the root in 10.4
+        session = (ATHENA / 'core/package/skills/athena-session/SKILL.md').read_text(encoding='utf-8')
+        for needle in ('直接执行不用问', 'review 窗口内还有并行写者'):   # K13 / NV-C2 moved out of the root in 10.4
+            self.assertIn(needle, session)

@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { requireCtx, flags, today, UsageError } = require('./lib/common.cjs');
+const { requireCtx, flags, UsageError } = require('./lib/common.cjs');
 const archive = require('./lib/archive.cjs');
 const evidence = require('../lib/evidence.cjs');
 const frontmatter = require('../lib/frontmatter.cjs');
@@ -11,20 +11,20 @@ const { treeSha, treeFiles } = require('../lib/tree-sha.cjs');
 const { reviewIgnore, sourceRoot } = require('../core.cjs');
 const h1 = require('../rules/h1-design.cjs');
 const { excludedCommits, sprintChanges } = require('./lib/review-changes.cjs');
+const { CONTRACT_V2, verdictMismatch, findingLine, recheckSections, roundGate, book } = require('./lib/review-rounds.cjs');
 
 const USAGE = `usage:
-  athena review prepare [--scope implementation|design]
-  athena review accept --run <id|latest> [--file <reviewer output> | stdin] [--reviewer-agent <id>] [--family anthropic|openai|xai|…] [--platform cc|cx|pi]
+  athena review prepare [--scope implementation|design] [--recheck <accepted run id>] [--user-approved]
+  athena review accept --run <id|latest> [--file <reviewer output> | stdin] [--tokens <reviewer tokens>] [--reviewer-agent <id>] [--family anthropic|openai|xai|…] [--platform cc|cx|pi]
   athena review show [--run <id|latest>]`;
 const FINDING_TAGS = new Set(['default-behavior', 'denylist', 'guard-scope', 'cross-repo-order', 'contract', 'migration', 'ui', 'test-gap', 'security', 'other']);
 const SPECIAL_LOCATION = /^(?:evidence|packet|design):/;
 const SEVERITY_MARKER = /(?<![a-z0-9])p[0-3](?![a-z0-9])|[[(]\s*p\d+\s*[\])]/i;
 const FINDING_LINE = /^- \[(P[0-3])\](?:\[([^\]\s]+)\])? (\S.*?) (?:—|–|--) (\S.*)$/;
-const DIMENSIONS = ['spec coverage (MISSING/EXTRA/DEVIATED per AC)', 'correctness', 'security', 'test risk', 'over-engineering'];
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 // Every refusal of `accept` carries the corrected line format and the next command (10.1.5 S1):
 // guidance in the tool output is read at the moment it is needed.
-const SAMPLE = '- [P2][contract] src/app.js:42 — <what is wrong>\n- [P3] evidence:<id> — <text>   (also packet:— / design:AC1)\nVERDICT: CONCERNS   (exactly one line, one of PASS|CONCERNS|REWORK|FAIL, no markup)';
+const SAMPLE = '- [P1] src/app.js:42 — AC2: <failing input and result>\n- [P2][contract] src/app.js:42 — <what is wrong>\n- [P3] evidence:<id> — <text>   (also packet:— / design:AC1)\nVERDICT: CONCERNS   (exactly one line, one of PASS|CONCERNS|REWORK|FAIL, no markup)';
 const PREPARE = 'athena review prepare';
 const acceptCmd = (run) => `athena review accept --run ${run || 'latest'} --file <reviewer output>`;
 
@@ -52,17 +52,19 @@ function resolveRun(ctx, id) {
 }
 
 function prepare(argv, io) {
-  const { flags: f } = flags(argv, { scope: 'str' });
+  const { flags: f } = flags(argv, { scope: 'str', recheck: 'str', 'user-approved': 'bool' });
   const scope = f.scope || 'implementation';
   if (!['implementation', 'design'].includes(scope)) throw new UsageError('--scope implementation|design');
   const ctx = requireCtx(io);
   if (!ctx.sprintDir || !fs.existsSync(path.join(ctx.sprintDir, 'design.md'))) throw new UsageError('no sprint with a design.md in flight');
+  roundGate(ctx, f['user-approved']);
   const design = fs.readFileSync(path.join(ctx.sprintDir, 'design.md'), 'utf8');
   const base = String(frontmatter.parse(design).base_commit || '');
   const ignore = reviewIgnore(ctx);
   const root = sourceRoot(ctx);
   const tree = treeSha(root, ignore);
   if (!tree) throw new UsageError(`cannot compute the source tree of ${root} (not a git work tree; check design \`repo:\`)`);
+  const recheck = f.recheck ? recheckSections(runsDir(ctx), f.recheck, root, tree, ignore) : [];
   const run = crypto.randomUUID();
   const dir = path.join(runsDir(ctx), run);
   fs.mkdirSync(dir, { recursive: true });
@@ -83,10 +85,11 @@ function prepare(argv, io) {
     ...(excluded.length ? ['## Excluded commits (paused intervals)', '', ...excluded.map(c => `- ${c} (committed while ${ctx.sprint} was paused)`), ''] : []),
     '## Acceptance', '', ...(ac.length ? ac.map(a => `- ${a.id}: ${a.text}`) : ['- (none found — that alone is a finding)']), '',
     '## Changes (base → current tree)', '', '```', diff.stat, '```', '', ...diff.names.slice(0, 200).map(n => `- ${n}`), '',
+    ...recheck,
     '## Evidence on this tree', '', ...(valid.length ? valid.map(r => `- ${r.id} ${r.kind} exit ${r.exit} covers ${(r.covers || []).join(',') || '—'}: ${r.command}`) : ['- none yet (H2 will refuse ship)']), '',
     ...(claims.length ? ['## Transcribed claims (verify, do not trust)', '', ...claims, ''] : []),
-    '## Dimensions', '', ...DIMENSIONS.map(d => `- ${d}`), '',
-    '## Output contract', '', 'Follow the reviewer contract: findings lines `- [Pn][tag] <file>:<line> — <text>` or `- [Pn] <file>:<line> — <text>` (P0–P3). Evidence, packet and design locations may use `<evidence|packet|design>:<id|—>`.',
+    '## Reviewer contract (v2)', '', CONTRACT_V2, '',
+    '## Output contract', '', 'Findings lines `- [Pn][tag] <file>:<line> — <text>` or `- [Pn] <file>:<line> — <text>` (P0–P3). Evidence, packet and design locations may use `<evidence|packet|design>:<id|—>`. A P1 line names its AC (`AC2`, or location `design:AC2`).',
     `Optional tags: ${[...FINDING_TAGS].join(', ')}.`,
     'Then exactly one line `VERDICT: PASS|CONCERNS|REWORK|FAIL`. No run id, no timestamps, no frontmatter.', '',
   ].join('\n');
@@ -124,11 +127,8 @@ function parseOutput(text) {
   if (fence) throw refuse('unterminated code fence in reviewer output', null, SAMPLE);
   if (verdicts.length !== 1) throw refuse(`reviewer output must hold exactly one \`VERDICT: PASS|CONCERNS|REWORK|FAIL\` line (found ${verdicts.length})`, null, SAMPLE);
   const [verdict] = verdicts;
-  const blocker = findings.some(f => f.sev === 'P0' || f.sev === 'P1');
-  if (verdict === 'PASS' && blocker) throw refuse('VERDICT: PASS with P0/P1 findings is contradictory (P0/P1 need REWORK or FAIL; a PASS carries P2/P3 only)', null, SAMPLE);
-  if (verdict === 'CONCERNS' && (blocker || !findings.some(f => f.sev === 'P2'))) {
-    throw refuse('VERDICT: CONCERNS requires findings with highest severity P2', null, SAMPLE);
-  }
+  const mismatch = verdictMismatch(verdict, findings);
+  if (mismatch) throw refuse(mismatch, null, SAMPLE);
   return { verdict, findings };
 }
 
@@ -172,8 +172,8 @@ function appendFindings(ctx, { run, verdict, findings, accepted_at: at }) {
   return at;
 }
 
-function publishReview(ctx, record, ledger) {
-  const { run, output_sha: outputSha, verdict, findings } = record;
+function publishReview(ctx, record, ledger, tokens) {
+  const { run, output_sha: outputSha } = record;
   const lock = path.join(runsDir(ctx), `${run}.accept.lock`);
   try { fs.mkdirSync(lock); }
   catch (error) {
@@ -185,14 +185,15 @@ function publishReview(ctx, record, ledger) {
     record.accepted_at = appendFindings(ctx, record);
     fs.writeFileSync(path.join(ctx.sprintDir, 'review.json'), `${JSON.stringify(record, null, 2)}\n`);
     fs.appendFileSync(ledger, `${JSON.stringify({ run, output_sha: outputSha, at: record.accepted_at })}\n`);
-    fs.appendFileSync(path.join(ctx.sprintDir, 'log.md'), `- ${today()} review ${run.slice(0, 8)}: ${verdict} (${findings.length} findings)\n`);
+    book(ctx, path.join(runsDir(ctx), run), record, tokens);
   } finally {
     fs.rmdirSync(lock);
   }
 }
 
 function accept(argv, io) {
-  const { flags: f } = flags(argv, { run: 'str', file: 'str', 'reviewer-agent': 'str', family: 'str', platform: 'str' });
+  const { flags: f } = flags(argv, { run: 'str', file: 'str', 'reviewer-agent': 'str', family: 'str', platform: 'str', tokens: 'str' });
+  if (f.tokens !== undefined && !/^\d+$/.test(f.tokens)) throw refuse(`--tokens ${f.tokens}: give the reviewer's token count as a whole number`, acceptCmd(f.run));
   let ctx;
   try { ctx = requireCtx(io); } catch (error) { throw Object.assign(error, { next: 'athena init' }); }
   if (!ctx.sprintDir) throw refuse('no sprint in flight', 'athena status');
@@ -249,7 +250,7 @@ function accept(argv, io) {
     reviewer: { platform: f.platform || null, agent_id: f['reviewer-agent'] || null, family: f.family || process.env.ATHENA_REVIEWER_FAMILY || 'unknown' },
     accepted_at: new Date().toISOString(),
   };
-  publishReview(ctx, record, ledger);
+  publishReview(ctx, record, ledger, f.tokens === undefined ? undefined : Number(f.tokens));
   io.stdout.write(`review ${run}: ${parsed.verdict}, ${parsed.findings.length} finding(s) → sprints/${ctx.sprint}/review.json\n`);
   if (parsed.verdict === 'PASS') return 0;
   const next = parsed.verdict === 'CONCERNS'
@@ -274,7 +275,7 @@ function show(argv, io) {
   const acNow = acSha(fs.readFileSync(path.join(ctx.sprintDir, 'design.md'), 'utf8'));
   const state = r.tree_sha !== current ? 'STALE: source changed' : (r.ac_sha && r.ac_sha !== acNow ? 'STALE: acceptance lines changed' : 'current');
   io.stdout.write(`${r.verdict} run ${r.run} tree ${String(r.tree_sha).slice(0, 12)} (${state}) reviewer ${r.reviewer && r.reviewer.family}\n`);
-  for (const x of r.findings || []) io.stdout.write(`- [${x.sev}]${x.tag ? `[${x.tag}]` : ''} ${x.loc} — ${x.text}\n`);
+  for (const x of r.findings || []) io.stdout.write(`${findingLine(x)}\n`);
   return 0;
 }
 

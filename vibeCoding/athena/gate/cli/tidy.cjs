@@ -1,7 +1,8 @@
 'use strict';
 // athena tidy [--dry-run]: the self-healing ledger (ai-state-v2 X7) — issues month-close,
 // monthly packing, hot-layer limit, .runtime retention (14 days / 50 MB; archived evidence 30 days),
-// accepted review packets, empty .runtime dirs, findings.jsonl hot window (90 days / 128 KB), dead links.
+// accepted review packets, empty .runtime dirs, findings.jsonl hot window (90 days / 128 KB), dead links,
+// HANDOFF.md old sections → archive/handoff-<month>.md (advisory over 6 KB).
 const fs = require('fs');
 const path = require('path');
 const { requireCtx, flags, today } = require('./lib/common.cjs');
@@ -193,6 +194,54 @@ function rotateFindingsLocked(ctx, dry, report, touched) {
   touched.push(archive.stateRel(ctx, 'findings.jsonl'));
 }
 
+const HANDOFF_MAX = 6 * 1024;
+
+/**
+ * HANDOFF.md keeps its preamble and the newest `# 交接` section; every later `# 交接` section is appended
+ * to archive/handoff-<month>.md (K4 state diet). Headings inside fenced code blocks do not count, and
+ * level-1 headings that are not handoffs stay put. Over 6 KB after archiving → advisory only.
+ */
+function archiveHandoff(ctx, dry, report, touched) {
+  const file = path.join(ctx.aiState, 'HANDOFF.md');
+  let text;
+  try { text = fs.readFileSync(file, 'utf8'); } catch (_) { return; }
+  const lines = text.split(/(?<=\n)/);
+  const starts = [];
+  let fence = null;
+  lines.forEach((line, i) => {
+    const marker = line.match(/^\s*(`{3,}|~{3,})/);
+    if (fence) { if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length) fence = null; return; }
+    if (marker) { fence = marker[1]; return; }
+    if (/^#\s/.test(line)) starts.push({ i, handoff: /^#\s+交接/.test(line) });
+  });
+  const first = starts.findIndex(h => h.handoff);
+  const old = new Set();
+  if (first >= 0) {
+    starts.forEach((h, k) => {
+      if (k <= first || !h.handoff) return;
+      const end = k + 1 < starts.length ? starts[k + 1].i : lines.length;
+      for (let i = h.i; i < end; i++) old.add(i);
+    });
+  }
+  const hot = lines.filter((_, i) => !old.has(i)).join('');
+  const size = Buffer.byteLength(hot);
+  if (old.size) {
+    const month = today().slice(0, 7);
+    const target = path.join(ctx.aiState, 'archive', `handoff-${month}.md`);
+    report.push(`HANDOFF.md: archive ${starts.filter((h, k) => k > first && h.handoff).length} old section(s) → archive/handoff-${month}.md`);
+    if (!dry) {
+      let prior = '';
+      try { prior = fs.readFileSync(target, 'utf8'); } catch (_) { /* first archive this month */ }
+      const sep = !prior || prior.endsWith('\n\n') ? '' : prior.endsWith('\n') ? '\n' : '\n\n';
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.appendFileSync(target, sep + lines.filter((_, i) => old.has(i)).join(''), 'utf8');
+      fs.writeFileSync(file, hot, 'utf8');
+      touched.push(archive.stateRel(ctx, 'HANDOFF.md'), archive.stateRel(ctx, `archive/handoff-${month}.md`));
+    }
+  }
+  if (size > HANDOFF_MAX) report.push(`advisory handoff: HANDOFF.md ${size} B > ${HANDOFF_MAX} B after archiving; trim the top section`);
+}
+
 function main(argv, io) {
   const { flags: f } = flags(argv, { 'dry-run': 'bool' });
   const ctx = requireCtx(io);
@@ -218,6 +267,7 @@ function main(argv, io) {
     report.push(`ledger counts (total/unfinished) unchanged: ${JSON.stringify(after)}`);
   }
   closeMonth(ctx, dry, report, touched);
+  archiveHandoff(ctx, dry, report, touched);
   rotateFindings(ctx, dry, report, touched);
   for (const name of archive.packable(ctx)) {
     const why = archive.packProblems(ctx, name);
