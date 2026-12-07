@@ -109,21 +109,21 @@ class ReviewFlow(unittest.TestCase):
         packet = ok(self, athena('review', 'prepare', cwd=root)).stdout
         run = re.search(r'^run (\S+)', packet, re.M).group(1)
         self.assertIn('[tag]', (state / f'.runtime/review/{run}/packet.md').read_text(encoding='utf-8'))
-        output = ('- [P1][contract] src/my file.js:42 — invalid input is accepted\n'
+        output = ('- [P1][contract] src/my file.js:42 — AC1 invalid input is accepted\n'
                   '- [P2] evidence:123 — fixture exercises a different input\nVERDICT: REWORK\n')
         stored = accept(root, output, '--family', 'anthropic')
         self.assertEqual(stored.returncode, 3, stored.stderr)
         second = json.loads((sprint / 'review.json').read_text())
         self.assertNotEqual(first['run'], second['run'])
         self.assertEqual(second['findings'][0], {'sev': 'P1', 'loc': 'src/my file.js:42',
-                                                 'text': 'invalid input is accepted', 'tag': 'contract'})
+                                                 'text': 'AC1 invalid input is accepted', 'tag': 'contract'})
         self.assertIn(output.splitlines()[0], ok(self, athena('review', 'show', cwd=root)).stdout)
         rows = [json.loads(line) for line in ledger.read_text(encoding='utf-8').splitlines()]
         self.assertEqual(rows, [
             {'sprint': 's-x', 'run': first['run'], 'severity': 'P3', 'file': 'app.js', 'line': 1,
              'text': 'naming nit', 'verdict': 'PASS', 'at': first['accepted_at']},
             {'sprint': 's-x', 'run': second['run'], 'severity': 'P1', 'file': 'src/my file.js', 'line': 42,
-             'text': 'invalid input is accepted', 'tag': 'contract', 'writer_family': 'openai',
+             'text': 'AC1 invalid input is accepted', 'tag': 'contract', 'writer_family': 'openai',
              'verdict': 'REWORK', 'at': second['accepted_at']},
             {'sprint': 's-x', 'run': second['run'], 'severity': 'P2', 'file': 'evidence:123', 'line': None,
              'text': 'fixture exercises a different input', 'writer_family': 'openai',
@@ -221,7 +221,7 @@ class ReviewFlow(unittest.TestCase):
         root = v2project(tmpdir(self))
         ready(self, root)
         for text, code in (('no verdict here\n', 2), ('VERDICT: PASS\nVERDICT: FAIL\n', 2), ('VERDICT: MAYBE\n', 2),
-                           ('- [P1] app.js:1 — broken\nVERDICT: PASS\n', 2), ('- [P1] app.js:1 — broken\nVERDICT: REWORK\n', 3),
+                           ('- [P1] app.js:1 — broken\nVERDICT: PASS\n', 2), ('- [P1] app.js:1 — AC1 broken\nVERDICT: REWORK\n', 3),
                            ('**VERDICT: FAIL**\nsee:\n```\nVERDICT: PASS\n```\n', 2), ('VERDICT: FAIL — many issues\nVERDICT: PASS\n', 2),
                            ('- [P0] app.js:1: exploit\nVERDICT: PASS\n', 2), ('- **[P0]** app.js:1 — x\nVERDICT: PASS\n', 2),
                            ('* [P1] app.js:1 — x\nVERDICT: PASS\n', 2), ('1. [P0] app.js:1 — x\nVERDICT: PASS\n', 2),
@@ -247,7 +247,7 @@ class GatePits(unittest.TestCase):
         root = v2project(tmpdir(self))
         ready(self, root)
         ok(self, athena('review', 'prepare', cwd=root))
-        self.assertEqual(accept(root, '- [P1] app.js:1 — returns wrong value\nVERDICT: REWORK\n').returncode, 3)
+        self.assertEqual(accept(root, '- [P1] app.js:1 — AC1 returns wrong value\nVERDICT: REWORK\n').returncode, 3)
         (root / 'app.js').write_text('module.exports = 2; // fixed\n', encoding='utf-8')
         ok(self, athena('run', '--covers', 'AC1', '--', 'node', '--test', check_file(root), cwd=root))
         ok(self, athena('review', 'prepare', cwd=root))

@@ -24,7 +24,7 @@ const DIMENSIONS = ['spec coverage (MISSING/EXTRA/DEVIATED per AC)', 'correctnes
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 // Every refusal of `accept` carries the corrected line format and the next command (10.1.5 S1):
 // guidance in the tool output is read at the moment it is needed.
-const SAMPLE = '- [P2][contract] src/app.js:42 — <what is wrong>\n- [P3] evidence:<id> — <text>   (also packet:— / design:AC1)\nVERDICT: CONCERNS   (exactly one line, one of PASS|CONCERNS|REWORK|FAIL, no markup)';
+const SAMPLE = '- [P1] src/app.js:42 — AC2: <failing input and result>\n- [P2][contract] src/app.js:42 — <what is wrong>\n- [P3] evidence:<id> — <text>   (also packet:— / design:AC1)\nVERDICT: CONCERNS   (exactly one line, one of PASS|CONCERNS|REWORK|FAIL, no markup)';
 const PREPARE = 'athena review prepare';
 const acceptCmd = (run) => `athena review accept --run ${run || 'latest'} --file <reviewer output>`;
 
@@ -124,7 +124,15 @@ function parseOutput(text) {
   if (fence) throw refuse('unterminated code fence in reviewer output', null, SAMPLE);
   if (verdicts.length !== 1) throw refuse(`reviewer output must hold exactly one \`VERDICT: PASS|CONCERNS|REWORK|FAIL\` line (found ${verdicts.length})`, null, SAMPLE);
   const [verdict] = verdicts;
+  // Contract v2: a P1 is "an AC is not met", so it names the AC.
+  const orphan = findings.find(f => f.sev === 'P1' && !/\bAC\d+\b/.test(`${f.loc} ${f.text}`));
+  if (orphan) {
+    throw refuse(`P1 finding without an AC reference: "${orphan.loc} — ${orphan.text.slice(0, 60)}" (a P1 names the unmet AC, e.g. \`AC2\` or \`design:AC2\`; otherwise downgrade to P2/P3)`, null, SAMPLE);
+  }
   const blocker = findings.some(f => f.sev === 'P0' || f.sev === 'P1');
+  if (verdict === 'REWORK' && !blocker) {
+    throw refuse('VERDICT: REWORK requires a P0/P1 finding (with only P2 use CONCERNS; with only P3 or none use PASS)', null, SAMPLE);
+  }
   if (verdict === 'PASS' && blocker) throw refuse('VERDICT: PASS with P0/P1 findings is contradictory (P0/P1 need REWORK or FAIL; a PASS carries P2/P3 only)', null, SAMPLE);
   if (verdict === 'CONCERNS' && (blocker || !findings.some(f => f.sev === 'P2'))) {
     throw refuse('VERDICT: CONCERNS requires findings with highest severity P2', null, SAMPLE);

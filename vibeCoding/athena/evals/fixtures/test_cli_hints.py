@@ -129,7 +129,7 @@ class ReviewAcceptRefusals(unittest.TestCase):
 
     def test_non_pass_verdict_names_the_follow_up(self):
         self.prepared()
-        run = accept(self.root, '- [P1] app.js:1 — returns wrong value\nVERDICT: REWORK\n')
+        run = accept(self.root, '- [P1] app.js:1 — AC1 returns wrong value\nVERDICT: REWORK\n')
         self.assertEqual(run.returncode, 3)
         self.assertTrue(self.last(run).startswith('next: athena review show'))
         self.assertIn('athena review prepare', self.last(run))
