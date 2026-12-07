@@ -82,7 +82,7 @@ function preTool(ev, ctx) {
   if (ev.tool === 'bash') {
     const verdict = hard('H5', () => h5.check(ev, ctx));
     if (verdict) return block(verdict);
-    return allow({ warnings: emptyCatHeredoc(ev.command) });
+    return allow({ warnings: [...emptyCatHeredoc(ev.command), ...h5.commitWarnings(ev.command)] });
   }
   if (!ctx) return allow();
   if (ev.tool === 'write' && context.idle(ctx)) {
