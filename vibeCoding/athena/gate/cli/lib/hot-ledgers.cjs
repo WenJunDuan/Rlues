@@ -11,7 +11,6 @@ const separator = line => /^\|/.test(line || '') && cells(line).every(v => /^:?-
 const clean = text => text.replace(/[`*_]/g, '').trim().toLowerCase();
 const TASK = /^([ \t]*(?:[-*]|\d+[.)])[ \t]+)\[([ xX])\]/;
 const STATUS = /([;—][ \t]*status[ \t]*[:=][ \t]*)([\w-]+)(?=[ \t]*$)/i;
-const STRUCK = /^~~.+~~$/;
 
 function records(text) {
   const lines = text.split(/(?<=\n)/);
@@ -58,15 +57,15 @@ function records(text) {
   return { lines, entries: out, headers };
 }
 
-function doneLine(line, statusCol, matches) {
+function doneLine(line, statusCol) {
+  if (statusCol === -1) return line;
   const eol = line.match(/\r?\n$/)?.[0] || '';
   const body = line.slice(0, line.length - eol.length);
   if (statusCol !== undefined) {
     const parts = body.split(/(?<!\\)\|/);
-    const col = statusCol >= 0 ? statusCol + 1 : parts.findIndex((part, i) => i > 0 && matches.test(part));
-    if (col < 1 || parts[col] === undefined || (statusCol < 0 && STRUCK.test(parts[col].trim()))) return line;
-    parts[col] = parts[col].replace(/^([ \t]*)(.*?)([ \t]*)$/, (_, before, value, after) =>
-      `${before}${statusCol >= 0 ? 'done' : `~~${value}~~`}${after}`);
+    const col = statusCol + 1;
+    if (parts[col] === undefined) return line;
+    parts[col] = parts[col].replace(/^([ \t]*).*?([ \t]*)$/, '$1done$2');
     return parts.join('|') + eol;
   }
   if (TASK.test(line)) return line.replace(TASK, '$1[x]');
@@ -86,7 +85,7 @@ function sprintCompletion(aiState, slug) {
   for (const row of entries) {
     const line = lines[row.start];
     if (row.done || TASK.exec(line)?.[2].toLowerCase() === 'x' || !matches.test(line)) continue;
-    const done = doneLine(line, row.statusCol, matches);
+    const done = doneLine(line, row.statusCol);
     if (done === line) continue;
     lines[row.start] = done;
     return { file, text: lines.join(''), row: done.trimEnd() };

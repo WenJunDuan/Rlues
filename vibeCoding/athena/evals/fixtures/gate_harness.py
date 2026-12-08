@@ -6,6 +6,7 @@ cc and cx as a subprocess with the payload on stdin, pi in-process through `run(
 `Verdict.blocked` is decoded from the platform's own blocking protocol, so one expectation
 table checks all three adapters.
 """
+import atexit
 import json
 import os
 from pathlib import Path
@@ -25,11 +26,15 @@ CLI = GATE / 'cli.cjs'
 VERSION = (ATHENA / 'VERSION').read_text(encoding='utf-8').strip()
 RELEASE = '.'.join(VERSION.split('-')[0].split('.')[:2])
 PLATFORMS = ('cc', 'cx', 'pi')
+_RUNTIME = tempfile.TemporaryDirectory(prefix='athena-fixtures-runtime-')
+atexit.register(_RUNTIME.cleanup)
 ENV = {**os.environ,
        'GIT_AUTHOR_NAME': 'Fixture', 'GIT_AUTHOR_EMAIL': 'fixture@example.invalid',
        'GIT_COMMITTER_NAME': 'Fixture', 'GIT_COMMITTER_EMAIL': 'fixture@example.invalid',
        'PYTHONDONTWRITEBYTECODE': '1',
+       'XDG_RUNTIME_DIR': _RUNTIME.name,
        'ATHENA_FEEDBACK': ''}  # fixtures never append to a real upstream FEEDBACK.md
+ENV.pop('ATHENA_TEST_LOCK_HELD', None)
 
 PI_DRIVER = ("const {run}=require(process.argv[1]);"
              "const p=JSON.parse(require('fs').readFileSync(0,'utf8'));"

@@ -9,28 +9,33 @@ const words = require('../../lib/shell-words.cjs');
 
 const TEST_SCRIPT = /^(?:test(?::[\w-]+)*|check:(?:full|slice))$/;
 const PACKAGE_TOOLS = new Set(['npm', 'pnpm', 'yarn', 'bun']);
+const LOCK_HELD = 'ATHENA_TEST_LOCK_HELD';
 const quote = value => /^[\w./:@=+-]+$/.test(value) ? value : JSON.stringify(value);
 
-function isRunner(name, args) {
+function runnerMode({ name, args }) {
+  const values = args.map(arg => arg.value);
+  let script = name;
   if (PACKAGE_TOOLS.has(name)) {
-    const [verb, script] = args;
-    return TEST_SCRIPT.test(verb === 'run' ? script : verb);
+    script = values[0] === 'run' ? values[1] : values[0];
+    if (!TEST_SCRIPT.test(script)) return null;
+  } else if (name === 'test') {
+    if (values.length) return null;
+  } else if (!TEST_SCRIPT.test(name) && classifySegment([name, ...values].map(quote).join(' ')) !== 'test') {
+    return null;
   }
-  if (name === 'test') return args.length === 0;
-  return TEST_SCRIPT.test(name) || classifySegment([name, ...args].map(quote).join(' ')) === 'test';
+  return script === 'test:watch' || values.includes('--watch') ? 'watch' : 'test';
 }
 
-/** Lock for any actual test segment, even when a build precedes it in a shell line. */
+/** A shell line has one lock lifetime, so any watch runner makes the whole line lock-free. */
 function isTest(argv, shellLine) {
   if (!shellLine) {
     const [file, ...args] = argv;
-    const runner = words.unwrap({ name: file, args: args.map(value => ({ value })) });
-    return isRunner(runner.name, runner.args.map(arg => arg.value));
+    return runnerMode(words.unwrap({ name: file, args: args.map(value => ({ value })) })) === 'test';
   }
   let segments;
   try { segments = lex.scan(shellLine); } catch (_) { return false; }
-  return segments.some(({ text }) => words.parse(text).some(({ name, args }) =>
-    isRunner(name, args.map(arg => arg.value))));
+  const modes = segments.flatMap(({ text }) => words.parse(text).map(runnerMode));
+  return modes.includes('test') && !modes.includes('watch');
 }
 
 /** A separate owner holds the lock until its runner exits, even if the Athena CLI is killed. */
@@ -45,6 +50,7 @@ function run(file, args, options, env, stderr) {
     }
     worker.on('message', message => {
       if (message.waiting) stderr.write('[athena run] 等待测试锁\n');
+      else if (message.unavailable) stderr.write('[athena run] 测试锁不可用，未加锁\n');
       else result = message;
     });
     worker.on('error', reject);
@@ -56,18 +62,38 @@ function run(file, args, options, env, stderr) {
   });
 }
 
-async function work({ file, args, options }) {
-  const token = prepare(path.join(runtimeDir(process.env), 'test.lock'));
+async function acquire(env) {
+  const lock = path.join(runtimeDir(env), 'test.lock');
+  if (env[LOCK_HELD] === lock) return null;
+  const token = prepare(lock);
+  let acquired = false;
   let waiting = false;
-  let result;
   try {
-    while (process.connected && !token.tryAcquire()) {
+    while (process.connected) {
+      acquired = token.tryAcquire();
+      if (acquired) return { lock, token };
       if (!waiting) { process.send({ waiting: true }); waiting = true; }
       await delay(POLL_MS);
     }
+    return null;
+  } finally {
+    if (!acquired) token.release();
+  }
+}
+
+async function work({ file, args, options }) {
+  let held;
+  try { held = await acquire(options.env); }
+  catch (error) {
+    if (!error.syscall && error.code !== 'ERR_ATHENA_UNSAFE_RUNTIME') throw error;
+    if (process.connected) process.send({ unavailable: true });
+  }
+  let result;
+  try {
     if (!process.connected) return;
+    if (held) options.env[LOCK_HELD] = held.lock;
     result = spawnSync(file, args, options);
-  } finally { token.release(); }
+  } finally { held?.token.release(); }
   if (!process.connected) return;
   process.send({ status: result.status, signal: result.signal,
     ...(result.error && { error: { message: result.error.message } }) }, () => {

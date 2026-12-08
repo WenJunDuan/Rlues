@@ -80,6 +80,64 @@ class RunLock(unittest.TestCase):
         self.assertGreaterEqual(events['b-start'], events['a-end'])
         self.assertIn('等待测试锁', stderr)
 
+    def test_nested_test_run_reuses_outer_lock(self):
+        inner = self.runner('nested')
+        outer = self.first / 'outer.cjs'
+        cmd = [str(CLI), 'run', '--', 'node', '--test', inner]
+        outer.write_text(
+            "const { spawnSync } = require('node:child_process');\n"
+            f"const nested = spawnSync(process.execPath, {json.dumps(cmd)}, "
+            "{ stdio: 'inherit', timeout: 3000 });\n"
+            "if (nested.error) throw nested.error;\n"
+            "require('node:assert/strict').equal(nested.status, 0);\n", encoding='utf-8')
+        (self.first / 'package.json').write_text(json.dumps({'scripts': {'test': 'node outer.cjs'}}))
+        proc = self.start(self.first, 'npm', 'test')
+        stdout, stderr = proc.communicate(timeout=5)
+        self.assertEqual(proc.returncode, 0, stdout + stderr)
+        self.assertIn('nested-end', self.events_so_far(), stdout + stderr)
+        self.assertNotIn('等待测试锁', stdout + stderr)
+
+    def test_unavailable_lock_warns_and_preserves_runner_exit(self):
+        script = self.tmp / 'exit.test.cjs'
+        script.write_text("console.log('ran without lock'); process.exit(23);\n", encoding='utf-8')
+        # A recognized test invocation without the test supervisor's exit-code translation.
+        cmd = ('npm', 'test')
+        (self.first / 'package.json').write_text(json.dumps({'scripts': {'test': f'node "{script}"'}}))
+        unwritable = self.tmp / 'unwritable-runtime'
+        unwritable.mkdir(mode=0o500)
+        self.addCleanup(unwritable.chmod, 0o700)
+        unsafe = self.tmp / 'unsafe-runtime'
+        (unsafe / f'athena-{os.getuid()}').mkdir(parents=True, mode=0o755)
+        for runtime in (unsafe, unwritable):
+            with self.subTest(runtime=runtime.name):
+                if runtime == unwritable and os.access(runtime, os.W_OK):
+                    self.skipTest('filesystem privileges override directory mode')
+                self.env['XDG_RUNTIME_DIR'] = str(runtime)
+                proc = self.start(self.first, *cmd)
+                stdout, stderr = proc.communicate(timeout=5)
+                self.assertEqual(proc.returncode, 23, stdout + stderr)
+                self.assertIn('ran without lock', stdout)
+                self.assertEqual(stderr.count('测试锁不可用，未加锁'), 1, stderr)
+
+    def test_watch_modes_run_while_test_lock_is_held(self):
+        (self.second / 'package.json').write_text(json.dumps({'scripts': {
+            'test': 'node -p 42 --', 'test:watch': 'node -p 42',
+        }}))
+        holder = self.start(self.first, 'node', '--test', self.runner('holder', wait=True))
+        self.until_started('holder-start')
+        try:
+            for cmd in (('npm', 'test', '--', '--watch'), ('npm run test:watch',)):
+                with self.subTest(cmd=cmd):
+                    proc = self.start(self.second, *cmd)
+                    stdout, stderr = proc.communicate(timeout=2)
+                    self.assertEqual(proc.returncode, 0, stdout + stderr)
+                    self.assertIn('42', stdout.splitlines())
+                    self.assertNotIn('等待测试锁', stderr)
+        finally:
+            self.release.touch()
+        stdout, stderr = holder.communicate(timeout=5)
+        self.assertEqual(holder.returncode, 0, stdout + stderr)
+
     def test_check_scripts_lock_but_non_tests_pass_through(self):
         for name, script in (('check:full', 'a'), ('check:slice', 'b'), ('test', 'c')):
             folder = self.first if script == 'a' else self.second
@@ -219,6 +277,14 @@ class ShipCoverageAndSprints(unittest.TestCase):
         ledger.write_text(text)
         ok(self, self.cli('ship'))
         self.assertEqual(ledger.read_text(), text.replace('| pending |', '| done |'))
+
+    def test_ship_skips_matching_rows_in_tables_without_status(self):
+        ledger = self.state / 'SPRINTS.md'
+        statusless = '| Sprint | Notes |\n|---|---|\n| `s-x` | keep this |\n\n'
+        tracked = '| Sprint | Status |\n|---|---|\n| `s-x` | pending |\n'
+        ledger.write_text(statusless + tracked)
+        ok(self, self.cli('ship'))
+        self.assertEqual(ledger.read_text(), statusless + tracked.replace('pending', 'done'))
 
     def test_ship_marks_plain_sprint_row(self):
         ledger = self.state / 'SPRINTS.md'

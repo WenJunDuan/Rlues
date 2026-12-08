@@ -80,9 +80,9 @@ function runtimeDir(env) {
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const stat = fs.lstatSync(dir);
   if (!stat.isDirectory() || (uid !== undefined && (stat.uid !== uid || (stat.mode & 0o077)))) {
-    throw new Error(`unsafe Athena runtime directory: ${dir}`);
+    throw Object.assign(new Error(`unsafe Athena runtime directory: ${dir}`), { code: 'ERR_ATHENA_UNSAFE_RUNTIME' });
   }
-  return dir;
+  return fs.realpathSync(dir);
 }
 
 module.exports = { prepare, withLock, runtimeDir, POLL_MS };
