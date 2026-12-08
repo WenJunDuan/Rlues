@@ -1,7 +1,7 @@
 'use strict';
 // Exemptions (design §5.5): {key, until, reason[, by]} in _index frontmatter. Expired,
 // unknown-key, reasonless or over-long (> 14 days ahead) entries are ignored. H2/H3 have no key.
-const KEYS = new Set(['h4_worktree', 'skip_runtime_verify', 'skip_polish', 'skip_architecture_check', 'harness_target_outside_repo']);
+const KEYS = new Set(['h4_worktree', 'skip_runtime_verify', 'skip_polish', 'skip_architecture_check', 'harness_target_outside_repo', 'skip_ac_coverage']);
 const MAX_DAYS = 14;
 const DAY = 24 * 60 * 60 * 1000;
 

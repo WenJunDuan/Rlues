@@ -9,6 +9,9 @@ const read = file => { try { return fs.readFileSync(file, 'utf8'); } catch (_) {
 const cells = line => line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(s => s.trim());
 const separator = line => /^\|/.test(line || '') && cells(line).every(v => /^:?-+:?$/.test(v));
 const clean = text => text.replace(/[`*_]/g, '').trim().toLowerCase();
+const TASK = /^([ \t]*(?:[-*]|\d+[.)])[ \t]+)\[([ xX])\]/;
+const STATUS = /([;—][ \t]*status[ \t]*[:=][ \t]*)([\w-]+)(?=[ \t]*$)/i;
+
 function records(text) {
   const lines = text.split(/(?<=\n)/);
   const out = [];
@@ -32,8 +35,9 @@ function records(text) {
       const header = c.findIndex(v => /^(status|状态)$/i.test(clean(v)));
       if (separator(lines[i + 1])) { statusCol = header; headers.add(i); headers.add(i + 1); continue; }
       if (separator(line)) continue;
-      out.push({ start: i, end: i + 1, text: line, done: statusCol >= 0 && DONE.has(clean(c[statusCol] || '')) });
-    } else if (/^(?:[-*]|\d+[.)])\s+/.test(line)) {
+      const done = statusCol >= 0 && DONE.has(clean(c[statusCol] || ''));
+      out.push({ start: i, end: i + 1, text: line, done, statusCol });
+    } else if (/^(?:[-*]|\d+[.)])\s+/.test(line) || TASK.test(line)) {
       statusCol = -1;
       let end = i + 1;
       for (let next = end; next < lines.length; next++) {
@@ -44,13 +48,49 @@ function records(text) {
       const block = lines.slice(i, end).join('');
       // Only a simple item's first-line suffix is authoritative. Nested metadata,
       // code examples and continuation blocks are ambiguous and stay hot.
-      const status = line.trimEnd().match(/[;—]\s*status\s*[:=]\s*([\w-]+)[ \t]*$/i);
+      const status = line.trimEnd().match(STATUS);
       const simple = end === i + 1;
-      out.push({ start: i, end, text: block, done: simple && (/^\s*[-*]\s+\[x\]/i.test(line) || Boolean(status && DONE.has(clean(status[1])))) });
+      out.push({ start: i, end, text: block, done: simple && (TASK.exec(line)?.[2].toLowerCase() === 'x' || Boolean(status && DONE.has(clean(status[2])))) });
       i = end - 1;
     } else statusCol = -1;
   }
   return { lines, entries: out, headers };
+}
+
+function doneLine(line, statusCol) {
+  if (statusCol === -1) return line;
+  const eol = line.match(/\r?\n$/)?.[0] || '';
+  const body = line.slice(0, line.length - eol.length);
+  if (statusCol !== undefined) {
+    const parts = body.split(/(?<!\\)\|/);
+    const col = statusCol + 1;
+    if (parts[col] === undefined) return line;
+    parts[col] = parts[col].replace(/^([ \t]*).*?([ \t]*)$/, '$1done$2');
+    return parts.join('|') + eol;
+  }
+  if (TASK.test(line)) return line.replace(TASK, '$1[x]');
+  if (STATUS.test(body)) return body.replace(STATUS, '$1done') + eol;
+  return body.replace(/[ \t]*$/, space => ` — status: done${space}`) + eol;
+}
+
+/** Mark the first pending row naming the sprint, preserving the rest of the handwritten ledger. */
+function sprintCompletion(aiState, slug) {
+  const file = path.join(aiState, 'SPRINTS.md');
+  let text;
+  try { text = fs.readFileSync(file, 'utf8'); }
+  catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+  const { lines, entries } = records(text);
+  const name = slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const matches = new RegExp(`(^|[^\\w/.-])${name}(?![\\w-]|\\.[\\w.-])`);
+  for (const row of entries) {
+    const line = lines[row.start];
+    if (row.done || TASK.exec(line)?.[2].toLowerCase() === 'x' || !matches.test(line)) continue;
+    const done = doneLine(line, row.statusCol);
+    if (done === line) continue;
+    lines[row.start] = done;
+    return { file, text: lines.join(''), row: done.trimEnd() };
+  }
+  return null;
 }
 function counts(text) {
   const entries = records(text).entries;
@@ -81,4 +121,4 @@ function plan(aiState, name) {
 function queue(aiState) {
   return records(read(path.join(aiState, 'queue.md'))).entries.filter(r => !r.done).map(r => r.text.trim());
 }
-module.exports = { MAX_BYTES, NAMES, records, summary, plan, queue };
+module.exports = { MAX_BYTES, NAMES, records, summary, plan, queue, sprintCompletion };

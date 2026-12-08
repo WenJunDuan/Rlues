@@ -8,8 +8,8 @@ import subprocess
 import time
 import unittest
 
-from gate_harness import CLI, ENV, GATE, athena, git, tmpdir
-from test_state_cli import MONTH, ok, ship_ready, v2project
+from gate_harness import CLI, ENV, GATE, athena, check_file, git, tmpdir
+from test_state_cli import MONTH, TODAY, ok, ship_ready, v2project
 
 TASK_KEYS = {'schema', 'kind', 'id', 'title', 'scene', 'goal', 'opened', 'closed', 'result', 'acs', 'artifacts', 'counts', 'stretch'}
 DAY = 24 * 3600
@@ -52,6 +52,8 @@ class ShipDigest(unittest.TestCase):
         design = root / '.ai_state/sprints/s-x/design.md'
         design.write_text(design.read_text(encoding='utf-8') + ''.join(f'\n- AC{i}: ' + '验收' * 120 for i in range(2, 6)), encoding='utf-8')
         ship_ready(self, root, 's-x')
+        ok(self, athena('exemption', 'add', '--key', 'skip_ac_coverage', '--until', TODAY,
+                        '--reason', 'exercise partial digest output', cwd=root))
         ok(self, athena('ship', cwd=root))
         line = (root / f'.ai_state/archive/digest-{MONTH}.jsonl').read_text(encoding='utf-8').splitlines()[0]
         self.assertLessEqual(len(line.encode('utf-8')), 2048)
@@ -70,6 +72,7 @@ class ShipDigest(unittest.TestCase):
         text += ''.join(f'\n- AC{i}: ' + '验' * 160 for i in range(2, 6))
         design.write_text(text, encoding='utf-8')
         ship_ready(self, root, 's-x')
+        ok(self, athena('run', '--covers', 'AC2,AC3,AC4,AC5', '--', 'node', '--test', check_file(root), cwd=root))
         ok(self, athena('ship', cwd=root))
         line = (root / f'.ai_state/archive/digest-{MONTH}.jsonl').read_text(encoding='utf-8').splitlines()[0]
         self.assertLessEqual(len(line.encode('utf-8')), 2048)
@@ -85,6 +88,8 @@ class ShipDigest(unittest.TestCase):
         design = root / f'.ai_state/sprints/{slug}/design.md'
         design.write_text(design.read_text(encoding='utf-8') + ''.join(f'\n- AC{i}: ' + '验收条款' * 40 for i in range(2, 10)), encoding='utf-8')
         ship_ready(self, root, slug)
+        ok(self, athena('run', '--covers', ','.join(f'AC{i}' for i in range(2, 10)), '--',
+                        'node', '--test', check_file(root), cwd=root))
         ok(self, athena('ship', cwd=root))
         line = (root / f'.ai_state/archive/digest-{MONTH}.jsonl').read_text(encoding='utf-8').splitlines()[0]
         self.assertLessEqual(len(line.encode('utf-8')), 2048)

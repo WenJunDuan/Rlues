@@ -1,12 +1,13 @@
 'use strict';
 // athena ship: strict H2/H3 → runtime-read check → evidence.yaml → archive + digest line → items done →
-// queue → _index idle → monthly pack. Never stages or commits: the state goes into the agent's
+// queue / SPRINTS → _index idle → monthly pack. Never stages or commits: the state goes into the agent's
 // commit with `git add -A .ai_state` (a pre-staged index made a plain `git merge` refuse). Nothing is touched on refusal.
 const tracker = require('../lib/tracker.cjs');
 const fs = require('fs');
 const path = require('path');
-const { requireCtx, flags, today, UsageError } = require('./lib/common.cjs');
+const { requireCtx, flags, today } = require('./lib/common.cjs');
 const state = require('./lib/state.cjs');
+const { sprintCompletion } = require('./lib/hot-ledgers.cjs');
 const archive = require('./lib/archive.cjs');
 const digest = require('./lib/digest.cjs');
 const evidence = require('../lib/evidence.cjs');
@@ -21,18 +22,19 @@ const advisory = require('../rules/advisory.cjs');
 
 const yq = (v) => JSON.stringify(v === undefined || v === null ? '' : v);
 
-function summary(ctx, criteria, valid, review) {
+function coverage(criteria, valid) {
+  return criteria.map(ac => ({ ...ac, ids: valid.filter(r => (r.covers || []).includes(ac.id)).map(r => r.id) }));
+}
+
+function summary(ctx, covered, valid, review) {
   const last = valid[valid.length - 1];
   const lines = [`sprint: ${yq(ctx.sprint)}`, `shipped: ${yq(new Date().toISOString())}`, `tree_sha: ${yq(ctx.tree)}`,
     `review: {run: ${yq(review && review.run)}, verdict: ${yq(review && review.verdict)}}`,
     `final: {id: ${yq(last.id)}, command: ${yq(last.command)}, kind: ${yq(last.kind)}, exit: ${last.exit}}`, 'acceptance:'];
-  const uncovered = [];
-  for (const ac of criteria) {
-    const ids = valid.filter(r => (r.covers || []).includes(ac.id)).map(r => r.id);
-    if (!ids.length) uncovered.push(ac.id);
-    lines.push(`  - {id: ${ac.id}, text: ${yq(ac.text.slice(0, 160))}, evidence: ${JSON.stringify(ids)}}`);
+  for (const ac of covered) {
+    lines.push(`  - {id: ${ac.id}, text: ${yq(ac.text.slice(0, 160))}, evidence: ${JSON.stringify(ac.ids)}}`);
   }
-  return { text: `${lines.join('\n')}\n`, uncovered };
+  return `${lines.join('\n')}\n`;
 }
 
 /**
@@ -67,19 +69,24 @@ async function main(argv, io) {
   if (idle(ctx) || !ctx.sprintDir) { io.stderr.write('athena ship: no sprint in flight\n'); return 1; }
   const ignore = reviewIgnore(ctx);
   const verdict = h2.check({ platform: 'cli' }, ctx, tree(ctx), ignore) || h3.check({ platform: 'cli' }, ctx, tree(ctx), ignore);
-  if (verdict) { io.stderr.write(`athena ship: refused — ${withRef(verdict).reason}\n`); return 1; }
+  const designFile = path.join(ctx.sprintDir, 'design.md');
+  const design = verdict && !fs.existsSync(designFile) ? '' : fs.readFileSync(designFile, 'utf8');
+  const criteria = h1.criteria(design);
+  const valid = evidence.valid(ctx, ctx.tree, { anyProvableKind: ctx.path === 'Hotfix', ignore });
+  const covered = coverage(criteria, valid);
+  const gap = h2.coverageGap(ctx, covered.filter(ac => !ac.ids.length).map(ac => ac.id));
+  const refusals = [verdict && withRef(verdict).reason, gap && !gap.exemption && gap.reason].filter(Boolean);
+  if (refusals.length) { io.stderr.write(`athena ship: refused — ${refusals.join('; ')}\n`); return 1; }
+  if (gap?.exemption) io.stderr.write(`advisory evidence: ${gap.reason} (skip_ac_coverage until ${gap.exemption.entry.until})\n`);
   const reads = archive.runtimeReads(ctx, `sprints/${ctx.sprint}`);
   if (reads.length) {
     io.stderr.write(`athena ship: refused — code outside .ai_state reads this sprint's path; repoint it first:\n${reads.slice(0, 20).map(r => `  ${r}`).join('\n')}\n`);
     return 1;
   }
   for (const w of advisory.run(ctx, { platform: 'cli' }, advisory.AT.ship)) io.stderr.write(`advisory ${w.rule}: ${w.message}\n`);
-  const design = fs.readFileSync(path.join(ctx.sprintDir, 'design.md'), 'utf8');
   const fm = frontmatter.parse(design);
-  const valid = evidence.valid(ctx, ctx.tree, { anyProvableKind: ctx.path === 'Hotfix', ignore });
   const review = h3.readReview(ctx).data || null;
-  const { text, uncovered } = summary(ctx, h1.criteria(design), valid, review);
-  if (uncovered.length) io.stderr.write(`advisory evidence: no \`athena run --covers\` record for ${uncovered.join(', ')}\n`);
+  const text = summary(ctx, covered, valid, review);
   const slug = ctx.sprint;
   const roadmap = String(fm.roadmap || '');
   const item = String(fm.item || '');
@@ -92,7 +99,7 @@ async function main(argv, io) {
   }
   let line = null;
   if (!problems.length) {
-    try { line = exportRow(ctx, design, fm, h1.criteria(design), valid, evidence.read(ctx), uncovered, archive.archiveRel(slug, now), now); } catch (error) { problems.push(error.message); }
+    try { line = exportRow(ctx, design, fm, criteria, valid, evidence.read(ctx), gap?.ids || [], archive.archiveRel(slug, now), now); } catch (error) { problems.push(error.message); }
   }
   if (problems.length) { io.stderr.write(`athena ship: refused — ${problems.join('; ')}\n`); return 1; }
   if (line.omitted.length) io.stderr.write(`advisory digest: ${line.omitted.join(', ')} left out of the 2 KB digest line (see evidence.yaml in the archive)\n`);
@@ -101,6 +108,7 @@ async function main(argv, io) {
     for (const w of why) io.stderr.write(`advisory pack: ${w}\n`);
     return !why.length;
   });
+  const sprintRow = sprintCompletion(ctx.aiState, slug);
   if (opts['dry-run']) { io.stdout.write(`dry-run: would archive ${slug}${months.length ? ` and pack ${months.join(', ')}` : ''}\n${text}`); return 0; }
   fs.writeFileSync(path.join(ctx.sprintDir, 'evidence.yaml'), text, 'utf8');
   fs.appendFileSync(path.join(ctx.sprintDir, 'log.md'), `- ${today()} shipped (evidence ${valid[valid.length - 1].id}${review ? `, review ${review.run || 'PASS'}` : ''}) at=${now.toISOString()}\n`);
@@ -113,11 +121,15 @@ async function main(argv, io) {
   state.queueRemove(ctx.aiState, slug, itemsPath ? `${roadmap}/${item}` : '');
   state.setFields(path.join(ctx.aiState, '_index.md'), { path: '', stage: '', sprint: '', next_action: '', route_push: `${today()} shipped ${slug}` });
   const packed = months.map(name => archive.pack(ctx, name));
+  if (sprintRow) {
+    fs.writeFileSync(sprintRow.file, sprintRow.text, 'utf8');
+    io.stdout.write(`SPRINTS.md: ${sprintRow.row}\n`);
+  }
   io.stdout.write(`shipped ${slug} → ${moved.rel}${packed.length ? `; packed ${packed.map(p => p.rel).join(', ')}` : ''}\nstate changed (not staged); commit it with the change: git add -A .ai_state\n`);
   if (fm.issue) {
     const [provider, number] = String(fm.issue).split('#');
     let t;
-    const body = `sprint ${slug}; AC ${h1.criteria(design).length}; evidence ${valid.map(r => r.id).join(',')}; commit ${git(ctx.root, ['rev-parse', '--short', 'HEAD'])}`;
+    const body = `sprint ${slug}; AC ${criteria.length}; evidence ${valid.map(r => r.id).join(',')}; commit ${git(ctx.root, ['rev-parse', '--short', 'HEAD'])}`;
     try {
       t = tracker.detect(ctx.root, io.env);
       if (t.provider !== provider) throw new Error('tracker differs from sprint issue');

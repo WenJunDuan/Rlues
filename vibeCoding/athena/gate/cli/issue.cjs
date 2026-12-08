@@ -1,5 +1,5 @@
 'use strict';
-// athena issue add|close|list — the one problem ledger (ai-state-v2 §4).
+// athena issue add|claim|close|list — the one problem ledger (ai-state-v2 §4).
 // `add --type gate` also appends one row to the upstream Athena feedback ledger (in Rlues:
 // .ai_state/docs/research/athena-downstream-feedback.md) when one is
 // configured (env ATHENA_FEEDBACK, else `feedback` in ~/.athena/config.json): gate problems
@@ -14,12 +14,13 @@ const archive = require('./lib/archive.cjs');
 
 const USAGE = `usage:
   athena issue add --type bug|gate|upstream|env|debt|question --text "<一句话>" [--sev P0..P3] [--found <where>] [--next <去向>] [--push]
+  athena issue claim <D-id> --by "<name>"
   athena issue close <id> [--note "<how>"] [--status closed|dropped]
   athena issue list [--type T] [--all] [--export]
   athena issue pull                       (read-only tracker dispatch list)
 tracker: origin github.com / gitlab.* / gitee.com; self-hosted GitLab: ATHENA_GITLAB_HOSTS=host[,host]
 DRI: authenticated tracker account must match git user.email; Gitee token: GITEE_TOKEN`;
-const OPEN = (row) => !['closed', 'dropped'].includes(row.status);
+const OPEN = (row) => !issues.closed(row.status);
 
 const cell = (value) => String(value || '—').replace(/\r?\n/g, ' ').replace(/\|/g, '/').trim() || '—';
 
@@ -83,23 +84,27 @@ async function add(argv, io) {
   return 0;
 }
 
+function claim(argv, io) {
+  const { flags: f, rest: [id, ...extra] } = flags(argv, { by: 'str' });
+  const by = String(f.by || '').trim();
+  if (extra.length || !/^D-\d+$/.test(id || '') || !by || by === '—' || /[|\p{Cc}]/u.test(by)) {
+    throw new UsageError('claim <D-id> --by "<name>" (a nonempty name on one line, without pipes)');
+  }
+  const error = issues.claim(requireCtx(io).aiState, id, by);
+  if (error) throw new UsageError(error);
+  io.stdout.write(`${id} claimed by ${by}\n`);
+  return 0;
+}
+
 function close(argv, io) {
   const { flags: f, rest } = flags(argv, { note: 'str', status: 'str' });
   const id = rest[0];
   if (!/^[BGUEDQ]-\d+$/.test(id || '')) throw new UsageError('close <id> (e.g. G-003)');
   const status = f.status || 'closed';
   if (!['closed', 'dropped'].includes(status)) throw new UsageError('--status closed|dropped');
-  const ctx = requireCtx(io);
-  const file = issues.file(ctx.aiState);
-  const lines = fs.readFileSync(file, 'utf8').split('\n');
-  const at = lines.findIndex(l => new RegExp(`^\\|\\s*${id}\\s*\\|`).test(l));
-  if (at < 0) throw new UsageError(`${id} not found`);
-  const cells = lines[at].split('|');
-  const next = cells[cells.length - 3].trim();
-  cells[cells.length - 3] = ` ${next && next !== '—' ? `${next}; ` : ''}${today()}${f.note ? ` ${f.note.replace(/\|/g, '/').slice(0, 80)}` : ''} `;
-  cells[cells.length - 2] = ` ${status} `;
-  lines[at] = cells.join('|');
-  fs.writeFileSync(file, lines.join('\n'), 'utf8');
+  const note = f.note ? ` ${cell(f.note).slice(0, 80)}` : '';
+  const error = issues.close(requireCtx(io).aiState, id, status, `${today()}${note}`);
+  if (error) throw new UsageError(error);
   io.stdout.write(`${id} ${status}\n`);
   return 0;
 }
@@ -110,11 +115,11 @@ function list(argv, io) {
   const rows = issues.list(ctx.aiState).filter(r => (f.all || OPEN(r)) && (!f.type || r.type === f.type));
   if (f.export) {
     const project = path.basename(ctx.mainRoot);
-    io.stdout.write(`<!-- athena issue export: ${project} ${today()} -->\n| project | id | 类型 | 级别 | 一句话 | 发现于 | 状态 |\n|---|---|---|---|---|---|---|\n`);
-    for (const r of rows) io.stdout.write(`| ${project} | ${r.id} | ${r.type} | ${r.sev} | ${r.text} | ${r.found} | ${r.status} |\n`);
+    io.stdout.write(`<!-- athena issue export: ${project} ${today()} -->\n| project | id | 类型 | 级别 | 一句话 | 发现于 | 状态 | 认领人 |\n|---|---|---|---|---|---|---|---|\n`);
+    for (const r of rows) io.stdout.write(`| ${project} | ${r.id} | ${r.type} | ${r.sev} | ${r.text} | ${r.found} | ${r.status} | ${r.assignee || '—'} |\n`);
     return 0;
   }
-  for (const r of rows) io.stdout.write(`${r.id}  ${r.type.padEnd(8)} ${r.sev.padEnd(3)} ${r.status.padEnd(8)} ${r.text}\n`);
+  for (const r of rows) io.stdout.write(`${r.id}  ${r.type.padEnd(8)} ${r.sev.padEnd(3)} ${r.status.padEnd(8)} ${r.text}${r.assignee ? `  [认领: ${r.assignee}]` : ''}\n`);
   if (!rows.length) io.stdout.write('(no matching issues)\n');
   return 0;
 }
@@ -130,7 +135,7 @@ async function pull(argv, io) {
 
 async function main(argv, io) {
   const [sub, ...rest] = argv;
-  const table = { add, close, list, pull };
+  const table = { add, claim, close, list, pull };
   if (['--help', '-h'].includes(sub)) { io.stdout.write(`${USAGE}\n`); return 0; }
   if (!table[sub]) { io.stderr.write(`${USAGE}\n`); return 2; }
   try { return await table[sub](rest, io); } catch (error) {
