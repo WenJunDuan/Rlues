@@ -15,6 +15,7 @@ const evidence = require('../lib/evidence.cjs');
 const { treeSha } = require('../lib/tree-sha.cjs');
 const { reviewIgnore, sourceRoot } = require('../core.cjs');
 const { docsAssertion } = require('./lib/docs-assertion.cjs');
+const testLock = require('./lib/test-run-lock.cjs');
 
 const { EXECUTION_ENV } = evidence; // explicit overrides can replace runners or inject code
 const WRAPPERS = /^(?:(?:ba|z|da|k)?sh|eval|env|sudo|xargs|timeout|nice|nohup|time|exec|stdbuf|command|fish|pwsh|powershell|cmd)$/;
@@ -162,8 +163,15 @@ function zeroTests(output) {
   return false;
 }
 
+function runCommand(opts, io, shell, rawCommand, ssh, options) {
+  const [file, ...args] = shell ? ['bash', '-o', 'pipefail', '-c', rawCommand] : opts.cmd;
+  return testLock.isTest(opts.cmd, ssh?.remote || (shell ? rawCommand : null))
+    ? testLock.run(file, args, options, io.env || process.env, io.stderr)
+    : spawnSync(file, args, options);
+}
+
 /** Run opts.cmd in io.cwd and record it. Returns { exit, record } (record null without a sprint). */
-function execute(opts, io) {
+async function execute(opts, io) {
   const shell = opts.cmd.length === 1;
   const rawCommand = shell ? opts.cmd[0] : opts.cmd.map(quote).join(' ');
   const assignments = Object.entries(opts.env).map(([k, v]) => `${k}=${quote(v)}`).join(' ');
@@ -178,7 +186,8 @@ function execute(opts, io) {
   const before = recording ? treeSha(root, ignore) : null;
   const targetBefore = recording && owned.bind ? attribution.gitState(target) : null;
   const options = { cwd: io.cwd, env: { ...(io.env || process.env), ...opts.env }, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 };
-  const child = shell ? spawnSync('bash', ['-o', 'pipefail', '-c', rawCommand], options) : spawnSync(opts.cmd[0], opts.cmd.slice(1), options);
+  const ssh = shell ? null : sshVm(opts.cmd, options.env);
+  const child = await runCommand(opts, io, shell, rawCommand, ssh, options);
   if (child.stdout) io.stdout.write(child.stdout);
   if (child.stderr) io.stderr.write(child.stderr);
   if (child.error) io.stderr.write(`[athena run] ${child.error.message}\n`);
@@ -190,7 +199,6 @@ function execute(opts, io) {
   }
   const after = treeSha(root, ignore);
   const targetAfter = targetBefore && attribution.gitState(target);
-  const ssh = shell ? null : sshVm(opts.cmd, options.env);
   const docs = !ssh && docsAssertion(rawCommand, io.cwd, ctx, root, before);
   const kind = docs ? 'docs' : (evidence.classify(ssh ? ssh.remote : rawCommand) || 'other');
   const output = `${child.stdout || ''}${child.stderr || ''}`;
@@ -211,7 +219,7 @@ function execute(opts, io) {
 }
 // Re-run commands with a historical PASS, carrying covers. Skip only if the latest attempt
 // is already a provable PASS on this tree; any failed/unprovable replay makes rebind exit 1.
-function rebind(io, sprint) {
+async function rebind(io, sprint) {
   const ctx = (sprint === null ? attribution.owner(context.load(io.cwd), io.cwd) : attribution.runOwner(io.cwd, io.cwd, sprint)).ctx;
   if (!ctx || !ctx.sprint) { io.stderr.write('[athena run] --rebind: no active sprint, nothing to rebind\n'); return 2; }
   const ignore = reviewIgnore(ctx);
@@ -245,7 +253,7 @@ function rebind(io, sprint) {
       continue;
     }
     io.stderr.write(`[athena run] rebind ${row.id} (${row.kind}${covers.length ? `, covers ${covers.join(',')}` : ''}): ${row.command}\n`);
-    const { exit, record } = execute({ cmd: row.argv, env: { ...(row.env || {}) }, covers, sprint }, { ...io, cwd });
+    const { exit, record } = await execute({ cmd: row.argv, env: { ...(row.env || {}) }, covers, sprint }, { ...io, cwd });
     rerun += 1;
     if (exit !== 0 || !record || record.provable !== true) {
       io.stderr.write(`[athena run] rebind FAILED (exit=${exit}${record ? ` provable=${record.provable}` : ''}; no PASS recorded): ${row.command}\n`);
@@ -256,9 +264,9 @@ function rebind(io, sprint) {
   if (failed.length) io.stderr.write('next: fix the failure, then `athena run --rebind`\n');
   return failed.length ? 1 : 0;
 }
-function main(argv, io) {
+async function main(argv, io) {
   const opts = parse(argv);
-  return opts.rebind ? rebind(io, opts.sprint) : execute(opts, io).exit;
+  return opts.rebind ? rebind(io, opts.sprint) : (await execute(opts, io)).exit;
 }
 
 module.exports = { main, parse, sshVm, zeroTests, form };

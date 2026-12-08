@@ -76,8 +76,9 @@ class StatusMatrix(unittest.TestCase):
         self.assertIn('athena run', rules['H2']['fix'])
         self.assertIn('H3 review:', rules['H3']['reason'])
         self.assertEqual(rules['H3']['fix'], 'athena review prepare')
+        self.assertIn('AC1, AC2', rules['ac-coverage']['reason'])
         text = ok(self, athena('status', cwd=root)).stdout
-        self.assertIn('ship pre-check: athena ship would refuse (2)', text)
+        self.assertIn('ship pre-check: athena ship would refuse (3)', text)
         self.assertIn('H2 evidence: no evidence recorded', text)
         self.assertIn('→ athena review prepare', text)
         # the same first reason `athena ship` refuses on

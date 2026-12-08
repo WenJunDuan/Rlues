@@ -16,7 +16,7 @@ const USAGE = `usage: athena <command> [args]
   review prepare|accept|show           bind an independent review to the source tree
   ship [--dry-run]                     H2/H3, archive, items done, _index idle (stages, never commits)
   writer dispatch|collect|status       external writer window: worktree, record, conflict probe, ff
-  issue add|close|list                 the issues.md ledger (--type gate also appends to the upstream feedback ledger)
+  issue add|claim|close|list           the issues.md ledger (--type gate also appends to the upstream feedback ledger)
   issue pull                          open tracker issues assigned to me or unassigned agent-ok
   issue add --type T --text "<text>" --push  create a tracker issue and link the local row
   exemption add|list|remove            audited, time-limited gate exemptions

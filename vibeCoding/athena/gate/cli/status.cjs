@@ -47,7 +47,7 @@ function matrix(ctx, sha, ignore) {
 
 /**
  * What `athena ship` would refuse on right now — the same checks in the same order, but all of
- * them reported (ship stops at the first). Read-only: h2/h3.check are called directly, so the
+ * them reported. Read-only: h2/h3.check are called directly, so the
  * Stop breaker and the ledger are never touched.
  */
 function precheck(ctx, sha, ignore, acs) {
@@ -57,6 +57,8 @@ function precheck(ctx, sha, ignore, acs) {
   const guard = (rule, fn) => { try { fn(); } catch (error) { add(rule, `${rule} check failed: ${error.message}`, 'athena doctor'); } };
   guard('H2', () => { const v = h2.check(ev, ctx, sha, ignore); if (v) add('H2', v.reason, 'athena run -- <test/typecheck/build command>'); });
   guard('H3', () => { const v = h3.check(ev, ctx, sha, ignore); if (v) add('H3', v.reason, 'athena review prepare'); });
+  const gap = h2.coverageGap(ctx, acs.filter(a => a.state !== 'covered').map(a => a.id));
+  if (gap && !gap.exemption) add('ac-coverage', gap.reason, RUN(gap.ids.join(',')));
   guard('runtime-read', () => {
     const reads = archive.runtimeReads(ctx, `sprints/${ctx.sprint}`);
     if (reads.length) add('runtime-read', `code outside .ai_state reads this sprint's path: ${reads.slice(0, 5).join('; ')}`, 'repoint those reads, then athena ship --dry-run');
@@ -73,9 +75,7 @@ function precheck(ctx, sha, ignore, acs) {
       add('roadmap', `design names ${roadmap}/${item} but roadmap/${roadmap}/items.yaml has no such item`, 'restore the design/item link, then athena ship --dry-run');
     }
   });
-  // ship only warns about these (it never refuses on them), so they are not blockers
-  const uncovered = acs.filter(a => a.state !== 'covered').map(a => a.id);
-  return { ok: !blockers.length, tree_sha: sha || null, stage: ctx.stage, blockers, uncovered };
+  return { ok: !blockers.length, tree_sha: sha || null, stage: ctx.stage, blockers, uncovered: gap?.ids || [] };
 }
 
 /** AC matrix + ship pre-check for the sprint in flight; null when there is none. */
@@ -193,7 +193,9 @@ function main(argv, io) {
     const p = s.ship_precheck;
     out.push(`ship pre-check: ${p.ok ? 'athena ship would not refuse' : `athena ship would refuse (${p.blockers.length})`}${p.stage === 'ship' ? '' : ` — stage is ${p.stage || '""'}; the Stop gate enforces H2/H3 at stage=ship`}`);
     for (const b of p.blockers) out.push(`  ${b.reason}\n      → ${b.fix}`);
-    if (p.uncovered.length) out.push(`  advisory (ship warns, does not refuse): no current \`--covers\` record for ${p.uncovered.join(', ')}\n      → ${RUN(p.uncovered.join(','))}`);
+    if (p.uncovered.length && !p.blockers.some(b => b.rule === 'ac-coverage')) {
+      out.push(`  skip_ac_coverage: no current \`--covers\` record for ${p.uncovered.join(', ')}\n      → ${RUN(p.uncovered.join(','))}`);
+    }
   }
   for (const [name, c] of Object.entries(s.ledgers)) out.push(`ledger ${name}: ${c.total} total, ${c.unfinished} unfinished (including archive)`);
   out.push(`issues open: ${s.issues_open}`);

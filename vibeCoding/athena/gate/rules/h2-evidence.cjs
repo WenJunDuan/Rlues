@@ -2,6 +2,18 @@
 // H2 evidence (design §5.3, §8): at ship, a provable PASS recorded against the current
 // source tree. Stale (other tree), failing, unprovable or missing records do not count.
 const evidence = require('../lib/evidence.cjs');
+const exemptions = require('../lib/exemptions.cjs');
+
+/** Ship's per-AC coverage gate, separate from the non-exemptible H2 minimum. */
+function coverageGap(ctx, acs) {
+  const ids = [...new Set(acs)];
+  if (!ids.length) return null;
+  return {
+    ids,
+    reason: `no valid \`athena run --covers\` record for ${ids.join(', ')}`,
+    exemption: exemptions.active(ctx, 'skip_ac_coverage'),
+  };
+}
 
 function check(ev, ctx, tree, ignore = []) {
   if (!ctx.sprint) return { rule: 'H2', reason: 'H2 evidence: stage=ship without a valid sprint slug in _index' };
@@ -32,4 +44,4 @@ function check(ev, ctx, tree, ignore = []) {
   return { rule: 'H2', reason: `H2 evidence: ${why}. Run the checks with \`athena run -- <test/typecheck/build command>\` on the final tree.` };
 }
 
-module.exports = { check };
+module.exports = { check, coverageGap };

@@ -1,5 +1,9 @@
 # Athena CHANGELOG
 
+## 10.5.0 — CT 提速
+
+- `athena run` 的测试命令跨项目共享用户级测试锁，排队时显示「等待测试锁」。`ship` 拒绝缺少当前有效证据的 AC 并列出编号，可用有期限的 `skip_ac_coverage` 走审计豁免。新增 `issue claim <D-id> --by <name>`，列表显示认领人，关闭时清除。成功 ship 后标记 `SPRINTS.md` 中首条匹配的未完成记录。
+
 ## 10.4.1 — A7 不再误报 athena 自产归档
 
 - A7「跟踪文件 >200 KB」豁免 athena 自己产出的归档：按月包、`<账>-YYYY-MM` / `-YYYY-qN` 包与月度 jsonl / md、`archive/README.md` 重定向表；截图、dump 等仍提示（quantum-links G-052）。

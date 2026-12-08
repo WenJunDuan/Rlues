@@ -31,6 +31,11 @@ const PROTECTED = /(^|\/)(probe\.json|_index\.v1\.md)$|^snapshots\/|^(?!(?:archi
 const ARCHIVED = /^archive\//;
 
 function closeMonth(ctx, dry, report, touched) {
+  if (dry) return closeMonthLocked(ctx, dry, report, touched);
+  return issues.edit(ctx.aiState, () => closeMonthLocked(ctx, dry, report, touched));
+}
+
+function closeMonthLocked(ctx, dry, report, touched) {
   const file = issues.file(ctx.aiState);
   if (!fs.existsSync(file)) return;
   const lines = fs.readFileSync(file, 'utf8').split('\n');
@@ -42,7 +47,7 @@ function closeMonth(ctx, dry, report, touched) {
   const target = path.join(ctx.aiState, 'archive', `issues-${today().slice(0, 7)}.md`);
   fs.mkdirSync(path.dirname(target), { recursive: true });
   if (!fs.existsSync(target)) fs.writeFileSync(target, `# Closed issues ${today().slice(0, 7)}\n\n| id | 类型 | 级别 | 一句话 | 发现于 | 去向 | 状态 |\n|---|---|---|---|---|---|---|\n`);
-  fs.appendFileSync(target, `${moving.join('\n')}\n`);
+  fs.appendFileSync(target, `${moving.map(issues.archiveRow).join('\n')}\n`);
   fs.writeFileSync(file, lines.filter(l => !moving.includes(l)).join('\n'), 'utf8');
   touched.push(archive.stateRel(ctx, 'issues.md'), archive.stateRel(ctx, path.relative(ctx.aiState, target)));
 }
