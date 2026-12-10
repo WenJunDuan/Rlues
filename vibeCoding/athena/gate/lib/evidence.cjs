@@ -15,7 +15,10 @@ const { targetTree } = require('./attribution.cjs');
 // Runner prefixes (npx, uv/poetry/pipenv run) and path-prefixed tools (.venv/bin/pytest,
 // node_modules/.bin/jest) classify like the bare tool (review r4 P2).
 // Only relative, in-repo prefixes: no leading / or ~, no .. (a tool outside the tree is not evidence).
-const PREFIX = String.raw`^\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S+\s+)*(?:npx\s+|(?:uv|poetry|pipenv|hatch)\s+run\s+)?(?:\.\/)?(?:(?!\.\.\/)\.?[\w-][\w.-]*\/)*`;
+// G-034/G-035 (quantum-agent): a test run inside a container (`docker exec [-e/-u/-w …] <c> [setpriv … --] node --test`)
+// classifies like the bare tool; `-e` names in the execution-env family stay shadowable (executionAssignments).
+const CONTAINER_LEAD = String.raw`(?:(?:docker|podman)\s+exec\s+(?:(?:-[ewu]|--env|--user|--workdir)\s+\S+\s+|-[it]+\s+)*[\w][\w.-]*\s+(?:\/usr\/bin\/setpriv\s+(?:--[\w-]+(?:=\S+)?\s+)*--\s+)?)?`;
+const PREFIX = String.raw`^\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S+\s+)*${CONTAINER_LEAD}(?:npx\s+|(?:uv|poetry|pipenv|hatch)\s+run\s+)?(?:\.\/)?(?:(?!\.\.\/)\.?[\w-][\w.-]*\/)*`;
 // Maven/Gradle (quantum-backend G-005): options (`-q`, `-pl x`, `-Dk=v`) and a leading `clean`
 // may precede the phase, so `mvn -q clean test` proves a from-scratch run. Phases that run the
 // test phase (test/verify/package/install) are tests; compile phases are builds.
@@ -41,6 +44,10 @@ function executionAssignments(text) {
     const item = words.executable(segment);
     const names = Object.keys(item.env);
     if (item.name === 'export') names.push(...item.args.map(t => t.value.split('=')[0]));
+    if (item.name === 'docker' || item.name === 'podman') item.args.forEach((t, i, a) => {
+      const v = /^(?:-e|--env)$/.test(a[i - 1]?.value) ? t.value : (/^--env=/.test(t.value) ? t.value.slice(6) : null);
+      if (v) names.push(v.split('=')[0]);
+    });
     return names.some(name => EXECUTION_ENV.test(name));
   });
 }

@@ -54,6 +54,16 @@ class EvidenceByFiat(unittest.TestCase):
                              capture_output=True, env=ENV)
         self.assertEqual([p for _, p in json.loads(out.stdout)], [False, False])
 
+    def test_container_exec_forms(self):
+        driver = ("const e=require(process.argv[1]);const cs=JSON.parse(require('fs').readFileSync(0,'utf8'));"
+                  "process.stdout.write(JSON.stringify(cs.map(c=>[e.classify(c),e.policy(c).provable])));")
+        lines = ['docker exec -u 10001 -w /tmp/ps -e QA=1 c /usr/bin/setpriv --reuid=10001 --ambient-caps=+setuid -- node --test t.ts',
+                 'podman exec -it c npm test', 'docker exec -e PATH=/tmp/fake c npm test',
+                 'docker exec --env NODE_OPTIONS=-r c node --test t.ts', 'docker exec c sh -c "npm test"']
+        out = subprocess.run(['node', '-e', driver, str(GATE / 'lib/evidence.cjs')], input=json.dumps(lines), text=True,
+                             capture_output=True, env=ENV)
+        self.assertEqual(json.loads(out.stdout), [['test', True], ['test', True], ['test', False], ['test', False], [None, True]])
+
     def test_tree_change_during_run_and_signal_exit(self):
         root = project(tmpdir(self), design=GOOD_DESIGN)
         (root.parent / 'athena-x.test.cjs').write_text("require('node:test')('ok',()=>{});\n")
