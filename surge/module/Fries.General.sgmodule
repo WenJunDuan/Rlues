@@ -18,4 +18,4 @@ always-real-ip = %APPEND% *.lan, *.direct, cable.auth.com, network-test.debian.o
 
 [MITM]
 hostname = %APPEND% -*.facebook.com, -*.instagram.com, -*.twitter.com, -*.snssdk.com, -*.pstatp.com
-hostname-disabled = %APPEND% gateway.icloud.com, gateway.icloud.com.cn, weather-data.apple.com, buy.itunes.apple.com, ios.chat.openai.com
+hostname-disabled = %APPEND% gateway.icloud.com, gateway.icloud.com.cn, weather-data.apple.com, buy.itunes.apple.com, ios.chat.openai.com, apple-relay.cloudflare.com, *.apple-relay.cloudflare.com, apple-relay.fastly-edge.com, *.apple-relay.fastly-edge.com, apple-relay.apple.com, *.apple-relay.apple.com, cp4.cloudflare.com

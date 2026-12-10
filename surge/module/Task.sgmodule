@@ -12,4 +12,4 @@ B站获取Cookie(APP) = type=http-request,pattern=^https:\/\/app\.bilibili\.com\
 #B站获取Cookie(网页) = type=http-request,pattern=^https:\/\/m.bilibili.com/$,script-path=https://raw.githubusercontent.com/ClydeTime/Quantumult/main/Script/Task/BiliBili.js
 
 [MITM]
-hostname = %APPEND% app.bilibili.com, grpc.biliapi.net,app.bilibili.com,m.bilibili.com
+hostname = %APPEND% app.bilibili.com, grpc.biliapi.net, m.bilibili.com

@@ -4,7 +4,7 @@
 # 更新记录
 # v5.6: 适配 mihomo v1.19.34 新特性 + 深度对齐最新 Surge 配置
 #       - TUN 升级自研 stack: mips（v1.19.32+ 默认栈）+ congestion-controller: bbr3（BBRv3 拥塞控制，免系统防火墙放行烦恼）
-#       - 新增 🇺🇳 AI 节点 专属组（匹配 US-Frontier 与自建 USGQ），并从常规地区组排除，防日常下载挤占干净 AI 节点
+#       - 新增 🇺🇳 AI 节点 专属组（匹配 US-Frontier），并从常规地区组排除，防日常下载挤占干净 AI 节点
 #       - 过滤正则新增排除「弃用/连接/时间」，拦截订阅中的「🇸🇸 SS协议已弃用」等提示节点混入冷门/全部节点
 #       - 启用 PROCESS-NAME-WILDCARD 补齐 Claude Helper / Antigravity / codex 进程及子进程分流（置于直连白名单后，保护本地/中转直连）
 #       - 健康检查统一升级为 HTTPS（https://cp.cloudflare.com/generate_204），真实检测 TLS/Reality/AnyTLS 握手质量
@@ -104,16 +104,16 @@ BaseUT:
     expected-status: 204,
   }
 
-# 节点筛选正则（regexp2；英文缩写加词边界，且常规组排除 US-Frontier/USGQ AI 专属节点与弃用/流量提示节点）
-FilterAI: &FilterAI "(?i)^(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*(US-Frontier|USGQ).*$"
-FilterHK: &FilterHK "(?i)^(?!.*(US-Frontier|USGQ))(?=.*(港|🇭🇰|Hong ?Kong|(?<![A-Za-z])(HK|HKG)(?![A-Za-z])))(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
-FilterSG: &FilterSG "(?i)^(?!.*(US-Frontier|USGQ))(?=.*(新加坡|坡|狮城|🇸🇬|Singapore|(?<![A-Za-z])(SG|SGP|SIN|XSP)(?![A-Za-z])))(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
-FilterJP: &FilterJP "(?i)^(?!.*(US-Frontier|USGQ))(?=.*(日本|东京|大阪|🇯🇵|Japan|Tokyo|Osaka|(?<![A-Za-z])(JP|JPN|NRT|HND|KIX|CTS|FUK)(?![A-Za-z])))(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
-FilterUS: &FilterUS "(?i)^(?!.*(US-Frontier|USGQ))(?=.*(美|🇺🇸|United States|America|洛杉矶|圣何塞|西雅图|硅谷|纽约|芝加哥|达拉斯|(?<![A-Za-z])(US|USA|SJC|JFK|LAX|ORD|ATL|DFW|SFO|MIA|SEA|IAD)(?![A-Za-z])))(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
-FilterTW: &FilterTW "(?i)^(?!.*(US-Frontier|USGQ))(?=.*(台|臺|🇹🇼|Taiwan|Taipei|Taichung|Tainan|Kaohsiung|Hsinchu|Taoyuan|台北|台中|台南|新竹|桃园|桃園|彰化|高雄|(?<![A-Za-z])(TW|TWN|TPE|TSA|KHH|RMQ|TNN)(?![A-Za-z])))(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
-FilterKR: &FilterKR "(?i)^(?!.*(US-Frontier|USGQ))(?=.*(韩国|韓國|韓国|南韩|南韓|首尔|首爾|春川|🇰🇷|South[ -]?Korea|Korea|Seoul|(?<![A-Za-z])(KR|KOR|ICN|SEL)(?![A-Za-z])))(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
-FilterEU: &FilterEU "(?i)^(?!.*(US-Frontier|USGQ))(?=.*(英国|英國|法国|德国|荷兰|意大利|西班牙|瑞士|瑞典|芬兰|丹麦|挪威|波兰|爱尔兰|奥地利|比利时|葡萄牙|伦敦|巴黎|法兰克福|阿姆斯特丹|🇬🇧|🇫🇷|🇩🇪|🇳🇱|🇮🇹|🇪🇸|🇨🇭|🇸🇪|🇫🇮|🇩🇰|🇳🇴|🇵🇱|🇮🇪|🇦🇹|🇧🇪|🇪🇺|United Kingdom|France|Germany|Netherlands|London|Paris|Frankfurt|Amsterdam|(?<![A-Za-z])(UK|GB|FR|DE|NL|CDG|FRA|AMS|LHR|MUC)(?![A-Za-z])))(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
-FilterOT: &FilterOT "(?i)^(?!.*(US-Frontier|USGQ))(?!.*(DIRECT|直连|韩国|韓國|韓国|南韩|南韓|首尔|首爾|春川|🇰🇷|South[ -]?Korea|Korea|Seoul|(?<![A-Za-z])(KR|KOR|ICN|SEL)(?![A-Za-z])|港|🇭🇰|Hong ?Kong|(?<![A-Za-z])(HK|HKG)(?![A-Za-z])|新加坡|坡|狮城|🇸🇬|Singapore|(?<![A-Za-z])(SG|SGP|SIN|XSP)(?![A-Za-z])|日本|东京|大阪|🇯🇵|Japan|Tokyo|Osaka|(?<![A-Za-z])(JP|JPN|NRT|HND|KIX|CTS|FUK)(?![A-Za-z])|美|🇺🇸|United States|America|洛杉矶|圣何塞|西雅图|硅谷|纽约|芝加哥|达拉斯|(?<![A-Za-z])(US|USA|SJC|JFK|LAX|ORD|ATL|DFW|SFO|MIA|SEA|IAD)(?![A-Za-z])|台|臺|🇹🇼|Taiwan|Taipei|Taichung|Tainan|Kaohsiung|Hsinchu|Taoyuan|台北|台中|台南|新竹|桃园|桃園|彰化|高雄|(?<![A-Za-z])(TW|TWN|TPE|TSA|KHH|RMQ|TNN)(?![A-Za-z])|英国|英國|法国|德国|荷兰|意大利|西班牙|瑞士|瑞典|芬兰|丹麦|挪威|波兰|爱尔兰|奥地利|比利时|葡萄牙|伦敦|巴黎|法兰克福|阿姆斯特丹|🇬🇧|🇫🇷|🇩🇪|🇳🇱|🇮🇹|🇪🇸|🇨🇭|🇸🇪|🇫🇮|🇩🇰|🇳🇴|🇵🇱|🇮🇪|🇦🇹|🇧🇪|🇪🇺|United Kingdom|France|Germany|Netherlands|London|Paris|Frankfurt|Amsterdam|(?<![A-Za-z])(UK|GB|FR|DE|NL|CDG|FRA|AMS|LHR|MUC)(?![A-Za-z])))(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
+# 节点筛选正则（regexp2；英文缩写加词边界，且常规组排除 US-Frontier AI 专属节点与弃用/流量提示节点）
+FilterAI: &FilterAI "(?i)^(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*US-Frontier.*$"
+FilterHK: &FilterHK "(?i)^(?!.*US-Frontier)(?=.*(港|🇭🇰|Hong ?Kong|(?<![A-Za-z])(HK|HKG)(?![A-Za-z])))(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
+FilterSG: &FilterSG "(?i)^(?!.*US-Frontier)(?=.*(新加坡|坡|狮城|🇸🇬|Singapore|(?<![A-Za-z])(SG|SGP|SIN|XSP)(?![A-Za-z])))(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
+FilterJP: &FilterJP "(?i)^(?!.*US-Frontier)(?=.*(日本|东京|大阪|🇯🇵|Japan|Tokyo|Osaka|(?<![A-Za-z])(JP|JPN|NRT|HND|KIX|CTS|FUK)(?![A-Za-z])))(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
+FilterUS: &FilterUS "(?i)^(?!.*US-Frontier)(?=.*(美|🇺🇸|United States|America|洛杉矶|圣何塞|西雅图|硅谷|纽约|芝加哥|达拉斯|(?<![A-Za-z])(US|USA|SJC|JFK|LAX|ORD|ATL|DFW|SFO|MIA|SEA|IAD)(?![A-Za-z])))(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
+FilterTW: &FilterTW "(?i)^(?!.*US-Frontier)(?=.*(台|臺|🇹🇼|Taiwan|Taipei|Taichung|Tainan|Kaohsiung|Hsinchu|Taoyuan|台北|台中|台南|新竹|桃园|桃園|彰化|高雄|(?<![A-Za-z])(TW|TWN|TPE|TSA|KHH|RMQ|TNN)(?![A-Za-z])))(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
+FilterKR: &FilterKR "(?i)^(?!.*US-Frontier)(?=.*(韩国|韓國|韓国|南韩|南韓|首尔|首爾|春川|🇰🇷|South[ -]?Korea|Korea|Seoul|(?<![A-Za-z])(KR|KOR|ICN|SEL)(?![A-Za-z])))(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
+FilterEU: &FilterEU "(?i)^(?!.*US-Frontier)(?=.*(英国|英國|法国|德国|荷兰|意大利|西班牙|瑞士|瑞典|芬兰|丹麦|挪威|波兰|爱尔兰|奥地利|比利时|葡萄牙|伦敦|巴黎|法兰克福|阿姆斯特丹|🇬🇧|🇫🇷|🇩🇪|🇳🇱|🇮🇹|🇪🇸|🇨🇭|🇸🇪|🇫🇮|🇩🇰|🇳🇴|🇵🇱|🇮🇪|🇦🇹|🇧🇪|🇪🇺|United Kingdom|France|Germany|Netherlands|London|Paris|Frankfurt|Amsterdam|(?<![A-Za-z])(UK|GB|FR|DE|NL|CDG|FRA|AMS|LHR|MUC)(?![A-Za-z])))(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
+FilterOT: &FilterOT "(?i)^(?!.*US-Frontier)(?!.*(DIRECT|直连|韩国|韓國|韓国|南韩|南韓|首尔|首爾|春川|🇰🇷|South[ -]?Korea|Korea|Seoul|(?<![A-Za-z])(KR|KOR|ICN|SEL)(?![A-Za-z])|港|🇭🇰|Hong ?Kong|(?<![A-Za-z])(HK|HKG)(?![A-Za-z])|新加坡|坡|狮城|🇸🇬|Singapore|(?<![A-Za-z])(SG|SGP|SIN|XSP)(?![A-Za-z])|日本|东京|大阪|🇯🇵|Japan|Tokyo|Osaka|(?<![A-Za-z])(JP|JPN|NRT|HND|KIX|CTS|FUK)(?![A-Za-z])|美|🇺🇸|United States|America|洛杉矶|圣何塞|西雅图|硅谷|纽约|芝加哥|达拉斯|(?<![A-Za-z])(US|USA|SJC|JFK|LAX|ORD|ATL|DFW|SFO|MIA|SEA|IAD)(?![A-Za-z])|台|臺|🇹🇼|Taiwan|Taipei|Taichung|Tainan|Kaohsiung|Hsinchu|Taoyuan|台北|台中|台南|新竹|桃园|桃園|彰化|高雄|(?<![A-Za-z])(TW|TWN|TPE|TSA|KHH|RMQ|TNN)(?![A-Za-z])|英国|英國|法国|德国|荷兰|意大利|西班牙|瑞士|瑞典|芬兰|丹麦|挪威|波兰|爱尔兰|奥地利|比利时|葡萄牙|伦敦|巴黎|法兰克福|阿姆斯特丹|🇬🇧|🇫🇷|🇩🇪|🇳🇱|🇮🇹|🇪🇸|🇨🇭|🇸🇪|🇫🇮|🇩🇰|🇳🇴|🇵🇱|🇮🇪|🇦🇹|🇧🇪|🇪🇺|United Kingdom|France|Germany|Netherlands|London|Paris|Frankfurt|Amsterdam|(?<![A-Za-z])(UK|GB|FR|DE|NL|CDG|FRA|AMS|LHR|MUC)(?![A-Za-z])))(?!.*(游戏|GAME|5x|弃用|连接|时间|剩余|到期|流量|官网|套餐|Expire|Traffic)).*$"
 FilterAL: &FilterAL "(?i)^(?!.*(DIRECT|直连|群|邀请|返利|循环|官网|客服|网站|过期|到期|剩余|流量|套餐|弃用|连接|时间|(?<![A-Za-z])(USE|USED|TOTAL|EXPIRE)(?![A-Za-z]))).*$"
 
 # 策略组代理列表模板
@@ -601,7 +601,7 @@ proxy-groups:
       icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Speedtest.png",
     }
 
-  # AI 专属节点组（对齐 Surge 🇺🇳 AI 节点：自动捕获 US-Frontier / USGQ 干净节点）
+  # AI 专属节点组（对齐 Surge 🇺🇳 AI 节点：仅筛选 US-Frontier 节点）
   - {
       name: 🇺🇳 AI 节点,
       type: select,
