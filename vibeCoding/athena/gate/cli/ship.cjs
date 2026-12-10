@@ -72,7 +72,7 @@ async function main(argv, io) {
   const designFile = path.join(ctx.sprintDir, 'design.md');
   const design = verdict && !fs.existsSync(designFile) ? '' : fs.readFileSync(designFile, 'utf8');
   const criteria = h1.criteria(design);
-  const valid = evidence.valid(ctx, ctx.tree, { anyProvableKind: ctx.path === 'Hotfix', ignore });
+  const valid = evidence.valid(ctx, ctx.tree, { ignore });
   const covered = coverage(criteria, valid);
   const gap = h2.coverageGap(ctx, covered.filter(ac => !ac.ids.length).map(ac => ac.id));
   const refusals = [verdict && withRef(verdict).reason, gap && !gap.exemption && gap.reason].filter(Boolean);

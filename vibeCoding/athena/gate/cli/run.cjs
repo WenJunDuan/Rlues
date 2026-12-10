@@ -118,7 +118,7 @@ const FORMS = {
   tree_changed_during_run: 'the source tree changed while the command ran (build output, snapshot, cache, or another writer): add generated paths to .gitignore, then run again on a quiet tree',
 };
 const SSH_FORM = 'ssh proves only in argv form, with a remote command, to a VM registered in ~/.athena/vm.json (host + user + port): `athena run -- ssh user@host \'npm run build && npm test\'`';
-const KIND_FORM = 'only test / typecheck / build / docs commands are evidence, recognized by their first words: `athena run -- npm test`, `athena run -- python3 -m pytest -q`, `athena run -- npx tsc --noEmit`, `athena run -- npm run build`; docs: `athena run -- grep -F -q \'<text>\' docs/<file>.md` (or .ai_state/docs/**/<file>.md)';
+const KIND_FORM = 'only test / typecheck / build / lint / docs commands are evidence, recognized by their first words (or, for a bare `npm run <name>`, by its package.json body): `athena run -- npm test`, `athena run -- python3 -m pytest -q`, `athena run -- npx tsc --noEmit`, `athena run -- npm run build`, `athena run -- npm run lint`; docs: `athena run -- grep -F -q \'<text>\' docs/<file>.md` (or .ai_state/docs/**/<file>.md)';
 
 /** The provable-form line for an unprovable record, or null. */
 function form(record, cmd) {
@@ -200,11 +200,13 @@ async function execute(opts, io) {
   const after = treeSha(root, ignore);
   const targetAfter = targetBefore && attribution.gitState(target);
   const docs = !ssh && docsAssertion(rawCommand, io.cwd, ctx, root, before);
-  const kind = docs ? 'docs' : (evidence.classify(ssh ? ssh.remote : rawCommand) || 'other');
+  const body = docs || ssh ? null : evidence.scriptBody(rawCommand, io.cwd);
+  const kind = docs ? 'docs' : (evidence.classify(ssh ? ssh.remote : body || rawCommand) || 'other');
   const output = `${child.stdout || ''}${child.stderr || ''}`;
   let policy = shell ? evidence.policy(`set -o pipefail; ${rawCommand}`) : { provable: true, reason: null };
   if (!shell && WRAPPERS.test(path.basename(opts.cmd[0]))) policy = { provable: false, reason: 'wrapped_command' };
   if (ssh) policy = evidence.policy(ssh.remote);
+  if (body && policy.provable) policy = evidence.policy(body); // npm runs the body under sh: no pipefail
   if (Object.keys(opts.env).some(name => EXECUTION_ENV.test(name))) policy = { provable: false, reason: 'validation_shadowable' };
   if (exit === 0 && kind === 'test' && zeroTests(output)) policy = { provable: false, reason: 'zero_tests: 零用例执行' };
   if (before !== after || JSON.stringify(targetBefore) !== JSON.stringify(targetAfter)) policy = { provable: false, reason: 'tree_changed_during_run' };

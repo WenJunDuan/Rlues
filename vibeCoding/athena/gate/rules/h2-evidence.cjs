@@ -20,7 +20,8 @@ function check(ev, ctx, tree, ignore = []) {
   if (!tree) return { rule: 'H2', reason: 'H2 evidence: cannot compute the source tree sha (not a git work tree?)' };
   const hotfix = ctx.path === 'Hotfix';
   const rows = evidence.read(ctx);
-  if (evidence.valid(ctx, tree, { anyProvableKind: hotfix, ignore }).length) {
+  const valid = evidence.valid(ctx, tree, { ignore });
+  if (valid.some(row => hotfix || evidence.MINIMUM_KINDS.has(row.kind))) {
     // G-021: a passing run elsewhere does not outweigh an AC whose latest check on this tree failed.
     const key = JSON.stringify(ignore);
     const latest = new Map();
@@ -34,7 +35,8 @@ function check(ev, ctx, tree, ignore = []) {
     return { rule: 'H2', reason: `H2 evidence: latest --covers check failed on this tree for ${list}. Fix it and re-run \`athena run --covers <AC> -- <cmd>\`.` };
   }
   let why = 'no evidence recorded for this sprint';
-  if (rows.length) {
+  if (valid.length) why = `only lint evidence on this tree (${valid.map(r => r.id).join(', ')}); outside Hotfix a test/typecheck/build/docs PASS is also required`;
+  else if (rows.length) {
     const last = rows[rows.length - 1];
     if (JSON.stringify(last.ignore || []) !== JSON.stringify(ignore)) why = `latest record ${last.id} was computed with a different review_ignore list`;
     else if (last.tree_sha !== tree) why = `latest record ${last.id} is for tree ${String(last.tree_sha).slice(0, 12)}, current tree is ${tree.slice(0, 12)} (source changed since)`;

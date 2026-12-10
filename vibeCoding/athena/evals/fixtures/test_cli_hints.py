@@ -50,7 +50,7 @@ class RunProvableForms(unittest.TestCase):
     def test_unrecognized_kind_lists_recognized_commands(self):
         run = self.run_('--', 'echo', 'hi')
         self.assertIn('kind=other provable=false', run.stderr)
-        for needle in ('test / typecheck / build / docs', 'athena run -- npm test', 'npx tsc --noEmit', 'grep -F -q'):
+        for needle in ('test / typecheck / build / lint / docs', 'athena run -- npm test', 'npm run lint', 'npx tsc --noEmit', 'grep -F -q'):
             self.assertIn(needle, form(run))
 
     def test_ssh_forms(self):

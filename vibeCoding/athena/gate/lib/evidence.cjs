@@ -27,14 +27,16 @@ const MVN_LEAD = String.raw`mvnw?\s+${MVN_OPTS}(?:clean\s+${MVN_OPTS})?`;
 const GRADLE_LEAD = String.raw`\./gradlew\s+(?:-\S+\s+)*(?:clean\s+(?:-\S+\s+)*)?`;
 const PATTERNS = [
   ['test', String.raw`(?:python[0-9.]*\s+-m\s+(?:pytest|unittest)|pytest|jest|vitest|unittest|(?:npm|pnpm|yarn|bun)\s+(?:test|run\s+test)|cargo\s+test|go\s+test|${MVN_LEAD}(?:test|verify|package|install)(?![\w-])|${GRADLE_LEAD}test(?![\w-])|node\s+--test)`],
-  ['lint', String.raw`(?:eslint|prettier\s+--check|ruff|(?:npm|pnpm|yarn|bun)\s+run\s+lint|cargo\s+clippy|go\s+vet|node\s+--check|git\s+diff\s+--check)`],
+  ['lint', String.raw`(?:eslint|stylelint|prettier\s+--check|biome\s+(?:check|lint|ci)|ruff|(?:npm|pnpm|yarn|bun)\s+run\s+(?:lint|format:check|fmt:check)|cargo\s+clippy|go\s+vet|node\s+--check|git\s+diff\s+--check)`],
   ['typecheck', String.raw`(?:tsc|(?:npm|pnpm|yarn|bun)\s+run\s+(?:typecheck|check)|cargo\s+check)`],
   ['build', String.raw`(?:(?:npm|pnpm|yarn|bun)\s+run\s+build|cargo\s+build|go\s+build|${MVN_LEAD}(?:compile|test-compile)|${GRADLE_LEAD}build|cmake\s+--build)`],
 ].map(([kind, pattern]) => [kind, new RegExp(`${PREFIX}${pattern}\\b`, 'im')]);
 // A Maven/Gradle test run that skips its tests proves only that the build compiled.
 const BUILD_TOOL = new RegExp(`${PREFIX}(?:mvnw?|\\./gradlew)\\s`, 'i');
 const SKIPPED_TESTS = /(?:^|\s)(?:-DskipTests(?:=(?!false\b)\S*)?|-Dmaven\.test\.skip(?:=(?!false\b)\S*)?|-x\s+test)(?=\s|$)/i;
-const PROVABLE_KINDS = new Set(['test', 'typecheck', 'build', 'docs']);
+const PROVABLE_KINDS = new Set(['test', 'typecheck', 'build', 'docs', 'lint']);
+// G-001 (gsms): lint proves an AC, but outside Hotfix the H2 minimum still needs one of these.
+const MINIMUM_KINDS = new Set(['test', 'typecheck', 'build', 'docs']);
 // Preserve every baseline rejection (including NODE_ENV and *RC) while extending
 // the runner-selection families. G-011 requires monotonically stricter provability.
 const EXECUTION_ENV = /^(?:(?:npm_config|XDG|NODE|PYTEST|LD|DYLD|UV|POETRY|PIPENV|CARGO)_.*|PYTHON.*|HOME|USERPROFILE|BASH_ENV|ENV|SHELL|PATH|COMSPEC|.*_(?:OPTIONS|OPTS|ADDOPTS)|.*_CONFIG.*|.*RC|HATCH_ENV|VIRTUAL_ENV|GOFLAGS|RUSTC_WRAPPER|GRADLE_USER_HOME|MAVEN_ARGS)$/i;
@@ -154,6 +156,28 @@ function redact(value, { bounded = true } = {}) {
   return `${chars.slice(0, 300).join('')}\n…[truncated ${chars.length - 1500} chars]…\n${chars.slice(-1200).join('')}`;
 }
 
+const SCRIPT_RUN = /^\s*(?:npm|pnpm|yarn|bun)\s+run\s+([\w:.-]+)\s*$/;
+
+/**
+ * G-001 (gsms): the package.json body of a bare `npm run <name>` whose name is not recognised
+ * (`verify` → `npm run lint && … && npm test`), followed through up to 3 such hops; null otherwise.
+ * The body is in the source tree, so the record's tree_sha binds it.
+ */
+function scriptBody(command, cwd) {
+  let scripts;
+  try { scripts = JSON.parse(fs.readFileSync(path.join(cwd, 'package.json'), 'utf8')).scripts || {}; } catch (_) { return null; }
+  let current = String(command || '');
+  for (let hop = 0; hop < 3 && !classify(current); hop += 1) {
+    const name = (current.match(SCRIPT_RUN) || [])[1];
+    if (!name || typeof scripts[name] !== 'string') return null;
+    current = scripts[name];
+  }
+  return current === command || !classify(current) ? null : current;
+}
+
+/** A PASS that proves: provable, or a pre-G-001 lint record that passed the same policy. */
+const passes = (row) => row.exit === 0 && (row.provable === true || (row.kind === 'lint' && row.reason === null));
+
 function file(ctx, sprint = ctx.sprint) {
   return path.join(ctx.runtime, 'evidence', `${sprint}.jsonl`);
 }
@@ -209,11 +233,10 @@ function read(ctx, sprint = ctx.sprint) {
 }
 
 /** PASS records valid for tree: provable, exit 0, same tree_sha computed with the same ignore list. */
-function valid(ctx, tree, { anyProvableKind = false, ignore = [] } = {}) {
+function valid(ctx, tree, { ignore = [] } = {}) {
   const key = JSON.stringify(ignore);
-  return read(ctx).filter(row => row.exit === 0 && row.tree_sha === tree && JSON.stringify(row.ignore || []) === key
-    && (row.target_tree === undefined || (row.target_tree && row.target_tree === targetTree(row.target)))
-    && (row.provable === true || (anyProvableKind && row.kind === 'lint' && row.reason === null)));
+  return read(ctx).filter(row => passes(row) && row.tree_sha === tree && JSON.stringify(row.ignore || []) === key
+    && (row.target_tree === undefined || (row.target_tree && row.target_tree === targetTree(row.target))));
 }
 
-module.exports = { classify, classifySegment, policy, credentialName, redact, append, read, valid, file, PROVABLE_KINDS, EXECUTION_ENV };
+module.exports = { classify, classifySegment, policy, scriptBody, passes, credentialName, redact, append, read, valid, file, PROVABLE_KINDS, MINIMUM_KINDS, EXECUTION_ENV };

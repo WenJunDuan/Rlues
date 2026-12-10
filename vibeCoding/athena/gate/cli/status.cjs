@@ -18,7 +18,7 @@ const h2 = require('../rules/h2-evidence.cjs');
 const h3 = require('../rules/h3-review.cjs');
 const { metrics } = require('./lib/review-rounds.cjs');
 
-const RUN = (id) => `athena run --covers ${id} -- <test/typecheck/build command>`;
+const RUN = (id) => `athena run --covers ${id} -- <test/typecheck/build/lint command>`;
 
 /**
  * Per-AC evidence state against the CURRENT source tree, with the same validity rule H2 uses
@@ -28,9 +28,8 @@ const RUN = (id) => `athena run --covers ${id} -- <test/typecheck/build command>
 function matrix(ctx, sha, ignore) {
   let design = '';
   try { design = fs.readFileSync(path.join(ctx.sprintDir, 'design.md'), 'utf8'); } catch (_) { /* H1 territory */ }
-  const hotfix = ctx.path === 'Hotfix';
-  const current = new Set(sha ? evidence.valid(ctx, sha, { anyProvableKind: hotfix, ignore }).map(r => r.id) : []);
-  const pass = (r) => r.exit === 0 && (r.provable === true || (hotfix && r.kind === 'lint' && r.reason === null));
+  const current = new Set(sha ? evidence.valid(ctx, sha, { ignore }).map(r => r.id) : []);
+  const pass = evidence.passes;
   const rows = evidence.read(ctx);
   return h1.criteria(design).map(ac => {
     const mine = rows.filter(r => (r.covers || []).includes(ac.id));

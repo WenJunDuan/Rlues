@@ -1,5 +1,11 @@
 # Athena CHANGELOG
 
+## 10.5.1 — lint 与聚合脚本可作证据
+
+- G-001（政务服务管理系统）：lint 类检查成为可证明证据，可 `--covers` AC。新增识别 stylelint、`biome check|lint|ci`、`npm run format:check|fmt:check`；`npm run lint*` 原已识别。
+- 裸 `npm run <name>` 名字认不出时（如 `verify`），按 package.json 里的脚本体判定种类与可证明性，最多跟 3 跳；脚本体有 `;` 或 `||` 时不可证明，带额外参数时不解析。脚本体在源码树内，tree_sha 绑定它。
+- H2 最低要求不变：非 Hotfix 的 sprint 只有 lint 证据时仍拒绝，并提示补 test、typecheck、build 或 docs 证据；Hotfix 照旧认 lint。旧账本里 reason 为空的 lint PASS 对所有路径都有效。
+
 ## 10.5.0 — CT 提速
 
 - `athena run` 的测试命令跨项目共享用户级测试锁，排队时显示「等待测试锁」。`ship` 拒绝缺少当前有效证据的 AC 并列出编号，可用有期限的 `skip_ac_coverage` 走审计豁免。新增 `issue claim <D-id> --by <name>`，列表显示认领人，关闭时清除。成功 ship 后标记 `SPRINTS.md` 中首条匹配的未完成记录。

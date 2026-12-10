@@ -36,7 +36,7 @@ class StatusMatrix(unittest.TestCase):
         sprint(self, root)
         data = view(self, root)
         self.assertEqual(states(data), {'AC1': 'missing', 'AC2': 'missing'})
-        self.assertEqual(data['acs'][0]['fix'], 'athena run --covers AC1 -- <test/typecheck/build command>')
+        self.assertEqual(data['acs'][0]['fix'], 'athena run --covers AC1 -- <test/typecheck/build/lint command>')
         text = ok(self, athena('status', cwd=root)).stdout
         self.assertIn('AC1 [missing] add returns 2', text)
         self.assertIn('athena run --covers AC1 -- ', text)
