@@ -267,10 +267,10 @@ class Prompts(unittest.TestCase):
         # Hard constraints the gate reasons point at must survive the move verbatim.
         self.assertIn('packet 发出后到 accept 前，主树不提交任何东西', refs_text['merge-review'])
         self.assertIn('证据命令必须是单条 `athena run --covers ACn -- <cmd>`', refs_text['verify'])
-        self.assertIn('同时 ≤3 个写者', refs_text['writers'])
+        self.assertIn('合计同时 ≤4', refs_text['writers'])   # user 12-08 CT
         # 10.4 dedup: each of these lives in one place only.
         session = {n: f.read_text(encoding='utf-8') for n, f in ((f.name, f) for f in (self.out('claude') / '.claude/skills/athena-session').rglob('*.md'))}
-        for needle, home in (('≤3 个写者', 'writers.md'), ('不过度设计', 'writers.md'), ('| 难度 | 写者（开工） | review |', 'models.md')):
+        for needle, home in (('合计同时 ≤4', 'writers.md'), ('不过度设计', 'writers.md'), ('| 难度 | 写者（开工） | review |', 'models.md')):
             with self.subTest(needle=needle):
                 self.assertEqual([n for n, t in session.items() if needle in t], [home])
         self.assertIn('先用表格和用户核对 5 类', refs_text['open'])
@@ -333,8 +333,11 @@ class Rules103(unittest.TestCase):
                 self.assertNotIn(cells[3], ('', '—'), 'delete condition required')
         self.assertIn('四件套', re.search(r'(?m)^\| R27 \|.*$', prov).group(0))
         coding = (ATHENA / 'core/package/rules/coding.md').read_text(encoding='utf-8')
-        for needle in ('为何不是两倍', '极差大于效果即停', '在一个真实旧错上变红', '技能、rules'):
+        for needle in ('在一个真实旧错上变红', '技能、rules'):
             self.assertIn(needle, coding)
+        verify = (ATHENA / 'core/package/skills/athena-session/references/verify.md').read_text(encoding='utf-8')
+        for needle in ('为何不是两倍', '极差大于效果即停'):   # v2: numbers moved to verify.md
+            self.assertIn(needle, verify)
 
     def test_ac2_session_references_absorb_local_rules(self):
         models = (self.REFS / 'models.md').read_text(encoding='utf-8')
@@ -377,7 +380,7 @@ class Rules103(unittest.TestCase):
         docs = (ATHENA / 'core/package/rules/docs.md').read_text(encoding='utf-8')
         self.assertIn('".athena/**"', docs.split('---')[1])
         self.assertIn('原始日志、大文件、过程叙述', docs)
-        self.assertIn('能用类型 / lint 表达就不写注释', docs)
+        self.assertIn('能用类型 / lint 表达就不写注释', (ATHENA / 'core/package/rules/coding.md').read_text(encoding='utf-8'))   # v3: comments load with code
         security = (ATHENA / 'core/package/rules/security.md').read_text(encoding='utf-8')
         self.assertIn('## P0 · agent 通道', security)
         self.assertFalse((ATHENA / 'core/package/rules/closing-review.md').exists(), '10.4: closing review is on demand, not a path-loaded rule')

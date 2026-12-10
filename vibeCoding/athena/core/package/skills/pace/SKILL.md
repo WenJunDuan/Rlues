@@ -1,24 +1,22 @@
 ---
 name: pace
-description: 查下一步、阶段、门禁与恢复。
+description: 查下一步、路径打法、门禁拦截与恢复。
 ---
 
 # PACE（Athena {{athena:ATHENA_VERSION}}）
 
-新任务先按 [athena-dev](../athena-dev/SKILL.md) 分诊。阶段义务与硬门只看 [stages.md](references/stages.md)（由 stages.yaml 生成）。
+新任务先按 [athena-dev](../athena-dev/SKILL.md)「判定」选路径（只升不降）。阶段义务与硬门只看 [stages.md](references/stages.md)（由 stages.yaml 生成）。打法是主 agent 在该路径上必须亲自做的事，做法细节留给写者；能靠跑一下定的分叉做原型定，不问人；检查跑不起来算「不确定」，不算过。
 
-## 路径
+## 路径与打法
 
-| 路径 | 何时 | 阶段 |
+| 路径 | 阶段 | 打法 |
 |---|---|---|
-| Hotfix | 用户点名，或紧急有界恢复 | impl → ship |
-| Bugfix | 已知缺陷局部修 | design（三段式）→ impl → review → ship |
-| Quick | 只读诊断，或 ≤3 文件小改 | design → impl → ship |
-| Feature | 单模块新能力 | design → impl → [runtime-verify] → review → ship |
-| Refactor | 改结构，≥5 文件 | design → impl → runtime-verify → polish → review → ship |
-| System | 跨模块 | design → impl → runtime-verify → polish → review → ship |
-
-护栏是地板：何时进 roadmap 见 athena-dev 分诊；跨模块或 ≥5 文件 → Refactor/System。同任务只升不降，降级要用户明示。
+| Hotfix | impl → ship | 只止血，范围限本次；事后补复现用例或记债 |
+| Bugfix | design（三段式）→ impl → review → ship | 在出错的那一面亲手复现，不让用户复现；列候选原因，每步取能排除最多的一刀，用运行证据排除；复现用例先于修复提交（A9）；同一面验证，原复现转绿 |
+| Quick | design → impl → ship | 只读诊断先查后答；定位到故障 ≠ 授权改 |
+| Feature | design → impl → [runtime-verify] → review → ship | 先追受影响子系统、命名数据形状；派工前答吞吐四问：先行阻塞步、可并行的独立线、共享可变状态（先拆开再谈加锁）、最小安全拆分 |
+| Refactor | design → impl → runtime-verify → polish → review → ship | 先录行为基线；同一波迁完调用方并删旧实现；每单元一检查一 commit |
+| System | 同 Refactor | 完成条件写成可证伪的检查；最危险的未知先做，验证脚手架先于功能；每单元当一次实验：假设 → 改 → 在真实产物上量 → 有进展留，没有回滚；收口用同一检查复核整体，反复出现的纠正落成守卫 |
 
 ## 一个 sprint 的最短循环
 

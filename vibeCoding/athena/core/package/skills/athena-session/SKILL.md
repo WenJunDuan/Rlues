@@ -1,6 +1,6 @@
 ---
 name: athena-session
-description: 开工、派写者、合入审查或收尾。
+description: 开工、派写者、合入审查、熬夜或收尾。
 ---
 
 # athena-session（开场 → 执行 → 验证 → 收尾）
@@ -12,10 +12,10 @@ description: 开工、派写者、合入审查或收尾。
 | 阶段 | 何时 | 要点 | Read |
 |---|---|---|---|
 | 开场 | 用户说「开工 / 按会话流程」 | 读交接 / 队列 / 状态，漏项对账；表格核对 5 类，再给 sprint 清单；确认后立即派满写者 | [open.md](references/open.md) |
-| 写者 | 派工、简报、续做、代提交 | 并发上限、简报五要素与十段、回报、续做与代提交 | [writers.md](references/writers.md) |
+| 写者 | 派工、简报、续做、代提交 | 并发上限、原型择优、简报五要素与十段、回报、返工换新写者 | [writers.md](references/writers.md) |
 | 选模型 | 派写者 / reviewer 前 | 按难度分档，写者与 reviewer 异族 | [models.md](references/models.md) |
 | 验证 | 每刀、会话末 | 每刀本刀测试 + 一条功能测试 + 守卫快检 + typecheck；会话末根全量一次；证据单条 `athena run`；数字先测基线 | [verify.md](references/verify.md) |
-| 合入与 review | collect、prepare、accept | packet 发出后到 accept 前不动主树（含未跟踪文件）；先 accept 落盘再改 | [merge-review.md](references/merge-review.md) |
+| 合入、review 与发布 | collect、prepare、accept、推送 / 发版后 | packet 发出后到 accept 前不动主树（含未跟踪文件）；先 accept 落盘再改；推送后盯 CI / 部署并回读 | [merge-review.md](references/merge-review.md) |
 | 无人值守 | 用户声明熬夜 / 不在场 | 过夜契约四件套、决策日志、回来摘要 | [unattended.md](references/unattended.md) |
 | 收尾 | 会话结束 | 全量 + 整体 review（[closing-review.md](references/closing-review.md)）→ 交接 / tidy → 清理 → 推送 | [close.md](references/close.md) |
 | 多人协同 | 多开发者 / 多 AI 会话 | 写集不相交、认领一行、一个人类 DRI、主干为准 | [collab.md](references/collab.md) |

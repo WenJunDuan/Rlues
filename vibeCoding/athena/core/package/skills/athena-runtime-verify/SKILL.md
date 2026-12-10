@@ -1,6 +1,6 @@
 ---
 name: athena-runtime-verify
-description: 实跑接口或流程，验证运行时行为。
+description: 实跑接口或流程验证运行时，补驱动命令。
 ---
 
 # /athena-runtime-verify — 运行时验证环
@@ -43,6 +43,10 @@ PACE 到 impl 为止, review + 单测只验证 **"我们想的问题实现没 / 
 
 - 项目无可运行环境 (纯库 / 纯算法): 降级为"用真实数据跑示例 + 边界"
 - 跳过：豁免 `skip_runtime_verify`（`_index.exemptions`，带 until 与 reason；不推荐 System/Refactor 跳）
+
+## 项目驱动命令（一次建好，随用随修）
+
+项目还没有可复用的运行入口时，第一次 runtime-verify 顺带补齐五条命令，写进项目 rules 或项目的 run / verify 技能：启动、体检（端口在听、健康检查 200）、驱动（经 CLI / API / 浏览器走一个功能）、取证（输出、截图、回读值落 `.runtime/`）、清理。用本仓真实命令与选择器，不留占位；交付前自己从启动到清理跑通一遍，并确认证据在清理后仍在，没跑通的只算草稿。驱动失败若是命令过期，当场修命令；是产品回归就照实报，不改命令掩盖。不设定期维护。
 
 ## 详细 playbook
 

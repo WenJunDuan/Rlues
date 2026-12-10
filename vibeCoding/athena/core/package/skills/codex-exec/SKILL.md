@@ -22,7 +22,7 @@ codex 是外部执行器：它的自测不算证据，主 agent 负责接回、�
    - 跨仓写：每个额外 worktree 与其主仓 `.git` 都要 `--add-dir`。
    - 要装新依赖或查 npm：加 `-c sandbox_workspace_write.network_access=true`。
    - `< /dev/null` 必带，否则等 stdin 挂住。
-6. 写者数受机器负载限制（本机 ≤3 个同时跑检查）。
+6. 并发上限见 athena-session writers.md「分工」（写者 + reviewer 合计 ≤4，机器负载更严按更严）。
 
 ## 接回
 

@@ -1,6 +1,6 @@
 ---
 name: polish
-description: 运行验证后、审查前做有界清理。
+description: 运行验证后、审查前做有界清理（含注释）。
 ---
 
 # polish
@@ -15,7 +15,7 @@ description: 运行验证后、审查前做有界清理。
    | # | 检查 | 例 |
    |---|---|---|
    | 1 | 临时代码、调试痕迹 | `console.log`、`debugger`、无 issue 号的 TODO |
-   | 2 | 注释 | 公开 API 缺 docstring、复杂逻辑缺解释 |
+   | 2 | 注释 | 复述代码、变更史、过期的删；约束类注释换成类型 / 检查 / lint；只补缺的「为什么」（rules/coding.md「注释」） |
    | 3 | 重复 | 复制粘贴、相似函数 |
    | 4 | 低效 | N+1 查询、阻塞 IO、无谓循环 |
    | 5 | 过度设计与过度防御 | 无消费者的抽象或配置项、边界内死防御分支（rules/coding.md） |
