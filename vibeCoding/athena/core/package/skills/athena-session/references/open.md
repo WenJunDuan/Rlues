@@ -1,13 +1,20 @@
 # 开场（用户说「开工 / 按会话流程」即执行）
 
-读：`athena status --brief`（默认队列前 5 项，`--limit 1..10`）与 `.ai_state/HANDOFF.md` 顶段（最新标题至下一同级标题前，多仓项目每个账本都查）；不整读 queue / SPRINTS / issues，摘要不足时按条目定位原文；各工作仓库的 `git status` / worktree / 分支；冒烟要用的端口；接了 issue tracker 的仓 `athena issue pull` 一次（不常驻）。
-漏项对账（排刀前必做，不能只读交接顶段；11-23 BQ 开场漏排 9 刀，用户追问才补）：
+## 读
+
+- `athena status --brief`（默认队列前 5 项，`--limit 1..10`）与 `.ai_state/HANDOFF.md` 顶段（最新标题至下一同级标题前，多仓项目每个账本都查）。不整读 queue / SPRINTS / issues，摘要不足时按条目定位原文。
+- 各工作仓库的 `git status` / worktree / 分支；冒烟要用的端口；接了 issue tracker 的仓 `athena issue pull` 一次（不常驻）。
+
+## 漏项对账（排刀前必做；11-23 BQ 开场只读交接顶段漏排 9 刀，用户追问才补）
+
 1. 往前至少 3 段交接的「下个会话」与「待用户」清单（HANDOFF 只留顶段；更早的段由 `athena tidy` 归档在 `.ai_state/archive/handoff-<YYYY-MM>.md`，从文件末尾往前读）。
 2. 近两周 `docs/research/*` 的切片表与「建议 / 先做」表。
 3. SPRINTS / queue 里的刀名，含未完成 sprint（暂停 / 未合入分支）。
 4. roadmap 中 pending / deferred 的条目。
 
-逐条对照已 ship 的 sprint（`archive/sprints/*/*` 目录名，多仓都查）与 git log，判为已交付、部分、未做、作废；未做与部分列进刀单并标来源。量大时派只读写者对账，主 agent 抽查后落账。刀单前附一行对账结论（核了哪些来源，补了几刀）。
+逐条对照已 ship 的 sprint（`archive/sprints/*/*` 目录名，多仓都查）与 git log，判为已交付、部分、未做、作废；未做与部分列进刀单并标来源；roadmap 条目已在别处做完的补标 done。量大时派只读写者对账，主 agent 抽查后落账。刀单前附一行对账结论（核了哪些来源，补了几刀）。
+
+## 核对与排刀
 
 先用表格和用户核对 5 类，再给计划：
 
@@ -23,7 +30,6 @@
 
 - 预警和债务排最前，避免越积越多导致后续 sprint 偏移；延迟或堵塞的项按进度判断是否加入。
 - 每个工作仓库每会话排一刀依赖升级，latest 以包管理器官方查询（如 `npm view <pkg> dist-tags`）为证。
-- 开刀前核实 roadmap 条目是否已在别处做完，做完的直接补标 done。
 - 用户说「按推荐」即执行；可逆的选择先按最优推荐做，事后列出请用户确认。
 - 计划确认后立即派满写者；主 agent 自己的刀与写者并行，不串行做完一刀再派下一刀（11-17 BG：主 agent 独做预警刀约 1 小时，期间无写者在跑）。
 - 设计从第一性原理推（这件事必须带什么、谁看、怎样算完），不凭印象拍板；不确定先查 Claude Code / Codex / Grok 怎么做，再查开源实现。
