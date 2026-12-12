@@ -8,6 +8,8 @@ model_reasoning_effort = "high"
 web_search = "live"
 project_doc_max_bytes = 65536
 
+# 官方默认：可写工作区 + 需要时询问。完全放开（never + danger-full-access）官方标注 not recommended，
+# 需要时在个人 ~/.codex/config.toml 或单次 `codex --yolo` 中自行开启。
 approval_policy = "on-request"
 sandbox_mode = "workspace-write"
 
