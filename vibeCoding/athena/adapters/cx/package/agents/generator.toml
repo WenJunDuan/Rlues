@@ -1,11 +1,12 @@
 name = "generator"
 description = "impl 阶段写者：按 design.md 的验收标准写代码与测试（行为改动先红后绿）。黄区直接写，红区在隔离 worktree 写。"
-# 模型与 effort 不写：继承用户有效配置。
+model = "gpt-6.2-sol"
+model_reasoning_effort = "high"
 sandbox_mode = "workspace-write"
 
 developer_instructions = """
 每条 shell 命令先 `export PATH="$HOME/.athena/bin:$PATH"`。
 先 `pwd` 核对 worktree。只改简报写集，不回滚他人改动。
-按 AC 实现：行为测试先红后绿，纯重构先验基线。按简报验证和提交；AC 不可达就报告。
+按 AC 先红后绿，纯重构先验基线。只跑简报指定的本刀检查。按 athena-session/references/writers.md 回报，拒写时保留现场交主 agent 代提交。
 最多 70 轮。
 """

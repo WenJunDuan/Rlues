@@ -13,7 +13,7 @@ review 窗口内（prepare 到 accept 之间）还有并行写者（含文档）
 ## 派工模板
 
 任务消息给：角色、sprint、绝对工作目录、基线 commit、允许写集、要满足的 AC、验证命令、交回内容。固定两句：
-- 「不带 `model:`（用户点名除外）」——模型继承用户设置。
+- 内部子 agent「不带 `model:`（用户点名除外）」，外部写者按 athena-session 的模型分档。
 - 「commit 署名按你会话的 attribution 规则」。
 
 architect 简报点名本次需要的 pace reference（如 decisions.md / execution.md），不预载 architect-doc；polish-worker 只预载 polish。
@@ -30,9 +30,8 @@ Git worktree 不带未提交内容：先提交或传递增量并校验。写者�
 
 用 `athena writer dispatch --tool <名> --family <家族>` 开窗口（建同级 worktree、记 `external-writer.json`、置 `parallel_writers`），写者交回后 `athena writer collect`（探冲突、只做 ff、还原 `parallel_writers`）。CLI 不启动外部工具，只做准备与接回。
 
-- 简报：同派工模板 + 「证据只写主仓 `.ai_state/.runtime/evidence/`，不在仓库根写任何证据文件」。
-- 核名：模型名用 `grok models` 查，不凭记忆。
-- 解析：`--output-format json` 的输出取最后一个顶层 JSON 对象。
+- 简报沿用派工模板，证据由主 agent 在主仓记录。
+- Grok 用 `grok models` 核名，`--output-format json` 取最后一个顶层 JSON 对象。
 - 402（余额耗尽）：立即停派，记 `athena issue add --type env`，改本端写者。
 - 顺序：`athena sprint start`（Bugfix 用三段式 design）→ `writer dispatch` → 启动写者 → `writer collect` → 主 agent `athena run` 复跑检查。外部写者的自测不算证据；reviewer 用与写者不同的家族。
 

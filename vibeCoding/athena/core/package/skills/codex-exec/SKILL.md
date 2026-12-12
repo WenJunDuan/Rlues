@@ -3,45 +3,36 @@ name: codex-exec
 description: 派外部 Codex 写代码或只读审查。
 ---
 
-# codex-exec — 外部写者 / 审查者合同
+# Codex 外部写者
 
-codex 是外部执行器：它的自测不算证据，主 agent 负责接回、复跑与 review。通用合同见 pace/references/execution.md「外部写者」；grok 用 grok-exec。
+1. 按 [模型分档](../athena-session/references/models.md) 核对用户指定的模型和推理档位。按 [外部写者](../pace/references/execution.md) 开独立 worktree，装锁定依赖，不软链 node_modules。
+2. 按 [简报与回报](../athena-session/references/writers.md) 写仓外简报，内联 design，列必读规则和预分配迁移号。返工附审查原文与逐条红态要求。
+3. 在 `## 验证` 段或「验证」行列本刀检查。项目有 `tools/check/brief-lint.mjs` 时先用它校验简报，失败不派。
+4. 后台跟踪到退出。skill、wt、brief、out 分别为本技能目录、worktree、简报、全新输出文件的绝对路径。
 
-## 派工（写者）
-
-1. 核名：模型名以用户最新裁定为准（`~/.codex/config.toml` 的缺省不等于本次要用的），在命令里显式 `-m`。
-2. 建 worktree（**绝对路径**，相对路径会建进仓库里）：`git worktree add -b <type>/<slug> /abs/<repo>-wt/<slug> main`，进去跑一次依赖安装（`bun install --frozen-lockfile` / `npm ci`）；不软链 `node_modules`。
-3. 先 `athena sprint start` 写好 design（AC、允许写集、不做），再 `athena sprint pause`；主仓同一时刻只有一个活跃 sprint。
-4. 简报放仓库外（如 `/tmp/<proj>/<slug>.brief.md`），**design 全文内联**，外加：worktree 绝对路径与分支；必读规则文件；只跑哪些测试目录 + 守卫 + typecheck（不跑全量）；纪律（不 athena、不改 `.ai_state`、不 push、不 pkill）；预分配的迁移号；「git 被沙箱拒就 `git commit-tree` 打 bundle，报告 bundle 路径与 commit id」；报告格式（逐 AC / 逐条、用例名、红态证据、测试数、剩余风险）。返工轮附审查原文路径，写明「先写会失败的用例，逐条记录修复前失败」。
-5. 启动（后台，完成时通知；不用 nohup / `&`）：
-   ```
-   cd <worktree> && ATHENA_QUIET=1 codex exec -m <model> -c model_reasoning_effort=high -s workspace-write \
-     --add-dir <主仓>/.git -C . --output-last-message /tmp/<proj>/<slug>.out.md \
-     "$(command cat /tmp/<proj>/<slug>.brief.md)" < /dev/null > /tmp/<proj>/<slug>.log 2>&1
-   ```
-   - 跨仓写：每个额外 worktree 与其主仓 `.git` 都要 `--add-dir`。
-   - 要装新依赖或查 npm：加 `-c sandbox_workspace_write.network_access=true`。
-   - `< /dev/null` 必带，否则等 stdin 挂住。
-6. 并发上限见 athena-session writers.md「分工」（写者 + reviewer 合计 ≤4，机器负载更严按更严）。
+```sh
+(
+  cd "$wt" && base=$(git rev-parse HEAD) && body=$(command cat "$brief") || exit 1
+  printf '%s\n' "$body" | node "$skill/scripts/brief-lint.mjs" || exit 1
+  rc=0
+  printf '%s\n' "$body" "只跑本刀检查，不跑全量或 check:full。按 athena-session 的 writers.md 回报，基线 ${base}。" |
+  ATHENA_QUIET=1 codex exec -m gpt-6.2-sol -c model_reasoning_effort=high -s workspace-write \
+    -C . --output-last-message "$out" - > "$out.log" 2>&1 || rc=$?
+  echo "exit=$rc base=$base"
+  git log --format=%H "$base..HEAD" && git status --short || exit 1
+  exit "$rc"
+)
+```
 
 ## 接回
 
-1. 读 `out.md`。提交通常在 bundle 里（沙箱拒写 `index.lock`）：
-   `git -C <wt> fetch -q <bundle> <commit> && git -C <wt> reset -q --mixed <commit>`，确认 `git status` 干净；bundle 若在 worktree 内，接回后删掉。
-2. 合主线前确认**没有别的 sprint 的 review packet 绑在当前树上**（packet 绑树，合入会让那边 accept 失败）；有就先等它 accept / ship。
-3. 合主线：`git merge --no-ff <branch>`；冲突多为迁移清单 / 迁移列表用例，两边都留并按号排序，改新迁移用例的 `previous`。语义冲突（两刀改同一模块）交 codex 在合并现场解：简报写「只编辑文件，不执行 git 写命令」，主 agent `git add` + commit。
-4. 主仓 `athena run --covers ACn -- <命令>` 复跑（或 `athena run --rebind`）→ `athena review prepare` → `athena sprint pause` → 异族 review → `athena review accept` → `athena ship`；ship 前不再改树（`.ai_state` 记账除外）。
+对照上面的提交与工作区核实回报，按写集代提交。packet 绑树，等其他 review accept 后再 collect。主仓逐项 `athena run` 复验，补跑待验证的浏览器用例，再交异族审查。遇策略拒绝，记录阻塞和未验项，停止受限部分。
 
 ## 只读审查
 
-```
+```sh
 codex exec -m <model> -c model_reasoning_effort=high -s read-only -C <repo> \
   --output-last-message /tmp/<proj>/rv-<slug>.md "<审查简报>" < /dev/null > /tmp/<proj>/rv-<slug>.log 2>&1
 ```
-- 简报列出 packet 路径、**只审的 diff**（`git diff <merge>^1 <merge>`）、固定检查点和上一轮发现原文路径。审查结论和输出格式以 reviewer 合同为准。
-- 规则：reviewer 与写者异族（codex 写 → Claude 审；Claude 写 → codex 审）。codex 拒审安全内容时改用 Claude reviewer。
-- 已接受的设计取舍写进 design 注记，并在简报里写明「design 注记里的取舍不算发现」，否则每轮重复报。
 
-## 经验与教训
-
-H3 放行条件以 reviewer 合同为准。白名单守卫、迁移号预分配和开发库经验见 [lessons.md](references/lessons.md)。
+列 packet、限定 diff、检查点、上轮发现与已接受的 design 取舍。按 reviewer 合同回报。经验见 [lessons.md](references/lessons.md)。

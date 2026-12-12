@@ -63,6 +63,7 @@
 | R30 | 推送 / 发版后：提交一分钟简报、自底向上合、盯 CI 与部署、回读线上版本 | 部署命令成功但未上线、CI 偶发红被当真修（@poteto babysit / shipping playbook，转述待验证；用户 12-10 CV） | 部署由 CLI 自动回读校验 | athena-session merge-review |
 | R31 | 注释只留「为什么」，约束类注释先编码；注释规则随代码文件加载 | docs.md 只在碰 *.md 时加载，写代码时注释规则不在上下文；「公开 API 都要 docstring」与用户「仅保留少量重要注释」相顶（用户 12-09 CV；@poteto /no-comments，转述待验证） | 用户改裁 | rules/coding 注释节 + polish |
 | R32 | 返工轮换全新写者；推理档位按活定、第二意见换族 | 返工续旧上下文被上轮思路锚定（@poteto poteto-mode Subagents，转述待验证） | 对照评测显示续旧不更差 | athena-session writers + models |
+| R33 | Codex 写者默认 Astra 6.3 high，限本刀验证，按基线核实提交与未提交项 | 12-12 DB 误跑全量、后置失败归属不清、索引锁拒写后漏报已有提交 | 用户改裁或派工工具自动核验 | athena-session + codex-exec + cx agents |
 
 ## 10.1 删除的内容
 

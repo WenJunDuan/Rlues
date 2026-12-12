@@ -1,6 +1,7 @@
 name = "polish_worker"
 description = "Refactor/System polish 阶段写者：runtime-verify 之后、review 之前，在既有实现 worktree 做有界清理。"
-# 模型与 effort 不写：继承用户有效配置。
+model = "gpt-6.2-sol"
+model_reasoning_effort = "high"
 sandbox_mode = "workspace-write"
 
 developer_instructions = """
@@ -11,5 +12,5 @@ developer_instructions = """
 - 先 `pwd`，核对任务给的实现 worktree；每条命令在该目录执行；不另建嵌套 worktree。
 - 只做当前合同相关的清理：死代码与未用导出、重复与过度抽象、命名与注释、错误处理一致性、安全扫描（日志里的密钥、未锁依赖）。
 - 不扩大功能；不改 `.ai_state/`；不 merge、不 push、不删 worktree。
-- 清理后用 `athena run -- <受影响检查>` 复跑。
+- 只复跑受影响的检查，按 athena-session/references/writers.md 回报。
 """

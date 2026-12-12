@@ -217,8 +217,13 @@ class Prompts(unittest.TestCase):
         for needle in ('grok models', '402', '最后一个顶层 JSON 对象', 'cherry-pick', 'tdd-evidence' if False else '不在仓库任何位置写证据'):
             self.assertIn(needle, grok)
         codex = read('codex-exec/SKILL.md')
-        for needle in ('commit-tree', '--add-dir', '< /dev/null', 'read-only', '异族', 'packet 绑树'):
+        for needle in ('< /dev/null', 'read-only', '异族', 'packet 绑树', 'git log', 'git status'):
             self.assertIn(needle, codex)
+        for old in ('commit-tree', '--add-dir', 'reset -q', 'danger-full-access'):
+            self.assertNotIn(old, codex)
+        writers = read('athena-session/references/writers.md')
+        for needle in ('check:full', 'check:slice', '后置', '待验证', 'stderr', 'HEAD'):
+            self.assertIn(needle, writers)
         deps = read('deps-check/SKILL.md')
         for needle in ('全组件清单', '标来源', '私有或未文档化契约', '一个主版本'):
             self.assertIn(needle, deps)
@@ -302,10 +307,21 @@ class PromptsV3(unittest.TestCase):
                     with self.subTest(file=str(f.relative_to(ATHENA))):
                         self.assertIsNone(self.BANNED.search(f.read_text(encoding='utf-8')))
 
-    def test_codex_default_model_and_no_effort_pin_in_packages(self):
-        cx = (ATHENA / 'adapters/cx/package/config.toml').read_text(encoding='utf-8')
-        self.assertRegex(cx, r'(?m)^model = "gpt-6\.2-sol"$')
-        self.assertIsNone(re.search(r'^model_reasoning_effort\s*=|^plan_mode_reasoning_effort\s*=', cx, re.M))
+    def test_codex_writer_defaults(self):
+        cx = ATHENA / 'adapters/cx/package'
+        skills = ATHENA / 'core/package/skills'
+        for name in ('config.toml', 'agents/generator.toml', 'agents/polish_worker.toml'):
+            with self.subTest(name=name):
+                config = (cx / name).read_text().split('[', 1)[0]
+                self.assertRegex(config, r'(?m)^model = "gpt-6\.2-sol"$')
+                self.assertRegex(config, r'(?m)^model_reasoning_effort = "high"$')
+                self.assertRegex(config, r'(?m)^sandbox_mode = "workspace-write"$')
+                self.assertNotIn('plan_mode_reasoning_effort', config)
+        models = (skills / 'athena-session/references/models.md').read_text()
+        self.assertIn('gpt-6.2-sol', models)
+        self.assertIn('gpt-6.3-astra', models)
+        self.assertIn('codex exec -m gpt-6.2-sol -c model_reasoning_effort=high -s workspace-write',
+                      (skills / 'codex-exec/SKILL.md').read_text())
         cc = (ATHENA / 'adapters/cc/package/settings.json').read_text(encoding='utf-8')
         self.assertNotIn('effortLevel', cc)
 
