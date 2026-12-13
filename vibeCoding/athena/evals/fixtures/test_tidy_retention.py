@@ -145,8 +145,8 @@ class TidyRetention(unittest.TestCase):
             (self.runtime / rel).mkdir(parents=True)
         lock = self.runtime / 'review/bbbbbbbb-2.accept.lock'
         lock.mkdir()
-        old = self.write('archive/evidence/old.jsonl', days=31)
-        recent = self.write('archive/evidence/recent.jsonl', days=20)
+        old = self.write('archive/evidence/old.jsonl', days=15)
+        recent = self.write('archive/evidence/recent.jsonl', days=10)
         snapshot = self.write('snapshots/config-events.jsonl', days=400)
         ok(self, athena('tidy', cwd=self.root))
         self.assertFalse(accepted.exists(), 'an accepted run needs no files.json')
@@ -156,8 +156,8 @@ class TidyRetention(unittest.TestCase):
                  for d in [Path(d)] if not subdirs and not files and not d.name.endswith('.lock')]
         self.assertEqual(empty, [])
         self.assertTrue(lock.is_dir(), 'an accept lock is never removed')
-        self.assertFalse(old.exists(), 'archived evidence older than 30 days is removed')
-        self.assertTrue(recent.exists(), 'archived evidence keeps 30 days, not 14')
+        self.assertFalse(old.exists(), 'archived evidence older than 14 days is removed (G-051)')
+        self.assertTrue(recent.exists(), 'archived evidence keeps 14 days')
         self.assertTrue(snapshot.exists())
 
     def test_review_show_latest_after_tidy(self):
@@ -170,23 +170,23 @@ class TidyRetention(unittest.TestCase):
         self.assertTrue(old.exists())
         self.assertEqual(ok(self, athena('review', 'show', '--run', 'latest', cwd=self.root)).stdout, 'NEW PACKET\n')
 
-    def test_size_cap_spares_archived_evidence_within_30_days(self):
+    def test_size_cap_spares_archived_evidence_within_14_days(self):
         recent = self.write('archive/evidence/s-a.jsonl', days=2)
         big = self.runtime / 'review/huge.bin'
         big.parent.mkdir(parents=True, exist_ok=True)
         with big.open('wb') as f:
-            f.truncate(51 * 1024 * 1024)
+            f.truncate(21 * 1024 * 1024)  # G-051: cap 20 MB
         age(big, 1)
-        stale = self.write('archive/evidence/baseline-check.jsonl', days=31)
+        stale = self.write('archive/evidence/baseline-check.jsonl', days=15)
         kept = self.write('perf/baseline.json', days=400)
         lookalike = self.write('review/not-a-baseline.bin', days=31)
         in_dir = self.write('baseline/baseline-tokens.tsv', days=400)
         nested = self.write('perf/baseline/tokens.bin', days=400)
         newline = self.write('perf/baseline/tokens\nraw.tsv', days=400)
         named = self.write('perf/baseline-tokens.tsv', days=400)
-        slug_named = self.write('archive/evidence/baseline.jsonl', days=31)
+        slug_named = self.write('archive/evidence/baseline.jsonl', days=15)
         ok(self, athena('tidy', cwd=self.root))
-        self.assertTrue(recent.exists(), 'the 50 MB cap never removes archived evidence inside 30 days')
+        self.assertTrue(recent.exists(), 'the 20 MB cap never removes archived evidence inside 14 days')
         self.assertFalse(big.exists())
         self.assertFalse(stale.exists(), 'a sprint slug with "baseline" in it is not a protected baseline')
         self.assertTrue(kept.exists())

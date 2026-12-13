@@ -1,6 +1,6 @@
 'use strict';
 // athena tidy [--dry-run]: the self-healing ledger (ai-state-v2 X7) — issues month-close,
-// monthly packing, hot-layer limit, .runtime retention (14 days / 50 MB; archived evidence 30 days),
+// monthly packing, hot-layer limit, .runtime retention (KEEP_DAYS / CAP_MB, archived evidence included),
 // accepted review packets, empty .runtime dirs, findings.jsonl hot window (90 days / 128 KB), dead links,
 // HANDOFF.md old sections → archive/handoff-<month>.md (advisory over 6 KB).
 const fs = require('fs');
@@ -16,10 +16,11 @@ const ledgers = require('./lib/hot-ledgers.cjs');
 
 const HOT_MAX = 3;
 const FINISHED = new Set(['shipped', 'dropped', 'done']);
-const KEEP_MS = 14 * 24 * 3600 * 1000;
-const CAP = 50 * 1024 * 1024;
-// Archived raw evidence: ship wrote its digest line, so the raw jsonl lives 30 days after archiving.
-const ARCHIVE_KEEP_MS = 30 * 24 * 3600 * 1000;
+// .runtime retention, the single source of the docs.md rule `.runtime 20 MB / 14 天` (G-051).
+const KEEP_DAYS = 14;
+const CAP_MB = 20;
+const KEEP_MS = KEEP_DAYS * 24 * 3600 * 1000;
+const CAP = CAP_MB * 1024 * 1024;
 const FINDINGS_MAX = 128 * 1024;
 const FINDINGS_KEEP_MS = 90 * 24 * 3600 * 1000;
 // Never aged out: probe.json, migration keep-sakes, snapshots and baselines (review S4 P2). A baseline
@@ -114,16 +115,16 @@ function runtimeRetention(ctx, dry, report, justRotated) {
     && ledger.readJsonl(f.full).some(row => hot.includes(row.sprint) || (ctx.sprint && ctx.sprint === row.sprint)));
   const slash = f => f.rel.split(path.sep).join('/');
   const now = Date.now();
-  // archived evidence inside its 30 days is kept even over the size cap
+  // archived evidence (ship wrote its digest line) inside KEEP_DAYS is kept even over the size cap
   const candidates = files.filter(f => !subagentLive(f) && !PROTECTED.test(slash(f)) && !live.has(slash(f))
-    && !(ARCHIVED.test(slash(f)) && now - f.mtime <= ARCHIVE_KEEP_MS)).sort((a, b) => a.mtime - b.mtime);
+    && !(ARCHIVED.test(slash(f)) && now - f.mtime <= KEEP_MS)).sort((a, b) => a.mtime - b.mtime);
   let total = files.reduce((n, f) => n + f.size, 0);
   const drop = [];
   for (const f of candidates) {
-    if (now - f.mtime > (ARCHIVED.test(slash(f)) ? ARCHIVE_KEEP_MS : KEEP_MS) || total > CAP) { drop.push(f); total -= f.size; }
+    if (now - f.mtime > KEEP_MS || total > CAP) { drop.push(f); total -= f.size; }
   }
   if (!drop.length) return;
-  report.push(`.runtime: remove ${drop.length} file(s) (>14 days, archived evidence >30 days, or over 50 MB)`);
+  report.push(`.runtime: remove ${drop.length} file(s) (>${KEEP_DAYS} days or over ${CAP_MB} MB)`);
   if (!dry) for (const f of drop) fs.rmSync(f.full, { force: true });
 }
 
