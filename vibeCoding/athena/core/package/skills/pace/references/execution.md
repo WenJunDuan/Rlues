@@ -28,7 +28,7 @@ Git worktree 不带未提交内容：先提交或传递增量并校验。写者�
 
 具体派工与接回步骤：grok 见 `grok-exec`，codex 见 `codex-exec`。
 
-用 `athena writer dispatch --tool <名> --family <家族>` 开窗口（建同级 worktree、记 `external-writer.json`、置 `parallel_writers`），写者交回后 `athena writer collect`（探冲突、只做 ff、还原 `parallel_writers`）。CLI 不启动外部工具，只做准备与接回。
+用 `athena writer dispatch --tool <名> --family <家族>` 开窗口（建同级 worktree、记 `external-writer.json`、置 `parallel_writers`），写者交回后 `athena writer collect`（探冲突、只做 ff、有未跟踪文件即拒绝（`--allow-untracked` 放行）、还原 `parallel_writers`）。CLI 不启动外部工具，只做准备与接回。
 
 - 简报沿用派工模板，证据由主 agent 在主仓记录。
 - Grok 用 `grok models` 核名，`--output-format json` 取最后一个顶层 JSON 对象。

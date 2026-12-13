@@ -1,5 +1,14 @@
 # Athena CHANGELOG
 
+## 10.5.2 — review 门禁、tidy 口径、锁与写者收口
+
+- G-049：`review accept` 只把以严重级开头的行（`- [P1]`、`1. [P0]`、`**P1**` 等）当发现行；总结、正文里提到 P0–P3 的行不再报 malformed。
+- G-050：`review prepare` 的暂停区间里，只保留能归到本 sprint 的提交（提交信息、合并分支、写者派发记录、本 sprint 状态目录），归属不明的也排除，并列在 packet「Excluded commits」。取代 G-024 的「归属不明保留」。links 归档 sprint 复算：motion-feel 的 Changes 从 298 个文件降到 57 个，ui-wish-debt 从 235 个降到 65 个。
+- G-051：`tidy` 的 `.runtime` 保留改为 20 MB / 14 天，归档证据同样按 14 天，与 rules/docs.md 一致。两个值只在 `tidy.cjs` 的 `KEEP_DAYS` / `CAP_MB` 定义，报告文案由它们生成。
+- D-2193：测试锁或账本锁的持有者被 kill -9 后，遗留的 `<lock>.XXXXXX` 候选目录会在下次加锁时清理（owner 进程已死才删）。等锁提示带出锁路径。ship 的逐 AC 覆盖拒绝信息给出 `athena exemption add --key skip_ac_coverage`；pace gates.md 的豁免 key 列表补上 `skip_ac_coverage`。
+- E-工具链-17：`writer collect` 列出写者 worktree 里的未跟踪文件，有则拒绝（非零退出）；`--allow-untracked` 放行，这种情况下保留 worktree。`--keep-worktree` 不再放行未跟踪文件。
+- E-工具链-21：`status --metrics` 末行给出滚动两会话指标。会话按 metrics.jsonl 里 ≥4 小时无 review 的间隔切分；内容包括 sprint 数、review 轮次 p90、复审占比（≥2 轮的 sprint 占比）。
+
 ## 10.5.1 — lint 与聚合脚本可作证据
 
 - G-001（政务服务管理系统）：lint 类检查成为可证明证据，可 `--covers` AC。新增识别 stylelint、`biome check|lint|ci`、`npm run format:check|fmt:check`；`npm run lint*` 原已识别。
