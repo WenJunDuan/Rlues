@@ -19,7 +19,9 @@ const USAGE = `usage:
   athena review show [--run <id|latest>]`;
 const FINDING_TAGS = new Set(['default-behavior', 'denylist', 'guard-scope', 'cross-repo-order', 'contract', 'migration', 'ui', 'test-gap', 'security', 'other']);
 const SPECIAL_LOCATION = /^(?:evidence|packet|design):/;
-const SEVERITY_MARKER = /(?<![a-z0-9])p[0-3](?![a-z0-9])|[[(]\s*p\d+\s*[\])]/i;
+// G-049: a finding line starts with its severity (after bullets, emphasis or brackets); prose that
+// merely mentions P0–P3 is not one.
+const SEVERITY_MARKER = /^[\s>*_~+\-•·【〔[(（]*(?:\d+[.)][\s*_~【〔[(（]*)?p\d+(?![a-z0-9])/i;
 const FINDING_LINE = /^- \[(P[0-3])\](?:\[([^\]\s]+)\])? (\S.*?) (?:—|–|--) (\S.*)$/;
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 // Every refusal of `accept` carries the corrected line format and the next command (10.1.5 S1):
@@ -99,7 +101,7 @@ function prepare(argv, io) {
 }
 
 /**
- * A severity marker must appear on a valid finding line outside code fences.
+ * A line led by a severity marker must be a valid finding line outside code fences.
  * Only a single exact verdict line outside code fences can select the verdict.
  */
 function parseOutput(text) {

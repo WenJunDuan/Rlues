@@ -104,19 +104,19 @@ function pausedCommits(ctx, base, log) {
 // The first parent already contains mainline changes brought into a writer branch by an earlier sync.
 const sideRange = ([first, ...side]) => [...side, `^${first}`];
 
-function attributeMerges(ctx, range, slugs, candidates, keep) {
-  const foreign = new Set();
+/** Own merges in range (and their side commits) join `keep`. */
+function keepOwnMerges(ctx, range, slugs, keep) {
   const dispatches = attribution.writerDispatches(ctx);
   for (const row of revList(ctx.root, '--first-parent', '--merges', '--parents', range)) {
     const [commit, ...parents] = row.split(' ');
-    const owners = mergeOwners(ctx, commit, parents, slugs, dispatches);
-    const group = owners.has(ctx.sprint) ? keep : candidates.has(commit) && owners.size ? foreign : null;
-    if (group) for (const sha of [commit, ...revList(ctx.root, ...sideRange(parents))]) group.add(sha);
+    if (!mergeOwners(ctx, commit, parents, slugs, dispatches).has(ctx.sprint)) continue;
+    for (const sha of [commit, ...revList(ctx.root, ...sideRange(parents))]) keep.add(sha);
   }
-  return foreign;
 }
 
-// Keep unknown ownership. Legacy logs without HEAD boundaries retain the inclusive diff.
+// G-050: while paused, a commit is this sprint's only when attributed to it (message, merged branch,
+// writer dispatch, own state dir); the rest is listed under Excluded commits. Legacy logs without
+// HEAD boundaries retain the inclusive diff.
 function excludedCommits(ctx, base) {
   if (!base) return [];
   let log;
@@ -127,12 +127,8 @@ function excludedCommits(ctx, base) {
   const reachable = new Set(revList(ctx.root, headRange));
   const hot = [...new Set([...attribution.hotSprints(ctx), ctx.sprint])];
   const slugs = { hot, archived: archivedSlugs(ctx).filter(slug => !hot.includes(slug)) };
-  const foreign = attributeMerges(ctx, headRange, slugs, candidates, keep);
-  return [...candidates].filter(commit => {
-    if (keep.has(commit) || !reachable.has(commit)) return false;
-    const owners = commitOwners(ctx, commit, slugs);
-    return !owners.includes(ctx.sprint) && (owners.length > 0 || foreign.has(commit));
-  });
+  keepOwnMerges(ctx, headRange, slugs, keep);
+  return [...candidates].filter(commit => !keep.has(commit) && reachable.has(commit) && !commitOwners(ctx, commit, slugs).includes(ctx.sprint));
 }
 
 function commitDiffs(root, base, omit, spec) {

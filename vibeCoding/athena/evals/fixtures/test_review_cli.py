@@ -75,6 +75,18 @@ class ReviewFlow(unittest.TestCase):
                 self.assertFalse((root / '.ai_state/sprints/s-x/review.json').exists())
                 self.assertFalse((root / '.ai_state/findings.jsonl').exists())
 
+    def test_accept_ignores_severity_words_in_prose(self):
+        """G-049: only lines that start with a severity marker are finding lines."""
+        root = v2project(tmpdir(self))
+        ready(self, root)
+        ok(self, athena('review', 'prepare', cwd=root))
+        prose = ('## 总结\n- 上轮 P1 已修复，fixed: app.js:1\n- 无新的 P0–P3 问题之外的风险\n'
+                 '本轮未见 P2 级缺陷。\n- [P3] app.js:1 — naming nit\nVERDICT: PASS\n')
+        result = accept(root, prose)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        review = json.loads((root / '.ai_state/sprints/s-x/review.json').read_text())
+        self.assertEqual(review['findings'], [{'sev': 'P3', 'loc': 'app.js:1', 'text': 'naming nit'}])
+
     def test_accept_requires_highest_severity_p2_for_concerns(self):
         root = v2project(tmpdir(self))
         ready(self, root)

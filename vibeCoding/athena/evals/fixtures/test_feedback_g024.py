@@ -3,6 +3,9 @@
 Writers commit in their own worktree during the pause and the main agent merges around resume; the
 packet listed all of it under "Excluded commits" and Changes came out empty. Only commits attributable
 to another sprint (message / merged branch naming its slug, or touching only its state) are excluded.
+
+G-050 (10.5.2): unattributed commits made while paused (others' unscoped fixes, 200+ files in a
+re-prepared packet) are excluded too; only commits attributed to this sprint stay.
 """
 import re
 import unittest
@@ -40,7 +43,7 @@ class PausedOwnCommits(unittest.TestCase):
         ok(self, athena('sprint', 'start', 'r/y', '--slug', 's-y', cwd=root))
         self.other = commit(root, 'other.js', 'feat(s-y): other slice')
         self.state = commit(root, '.ai_state/sprints/s-y/notes.md', 'notes')
-        _, self.own_merge = branch_merge(root, 'writer-1', 'writer.js', 'add writer change')
+        _, self.own_merge = branch_merge(root, 'writer/s-x', 'writer.js', 'add writer change')
         _, self.other_merge = branch_merge(root, 'feat/s-y-part', 'part.js', 'add part')
         self.plain = commit(root, 'util.js', 'tidy util')
         ok(self, athena('sprint', 'pause', '--resume-when', 'after x', cwd=root))
@@ -49,20 +52,20 @@ class PausedOwnCommits(unittest.TestCase):
         run = re.search(r'^run (\S+)', prep, re.M).group(1)
         return (root / f'.ai_state/.runtime/review/{run}/packet.md').read_text()
 
-    def test_own_and_unknown_commits_stay_in_changes(self):
+    def test_own_commits_stay_and_unknown_leave_changes(self):
         packet = self.packet()
         changes = packet.split('## Changes (base → current tree)')[1].split('## Evidence')[0]
-        for name in ('own.js', 'writer.js', 'util.js'):
+        for name in ('own.js', 'writer.js'):
             self.assertIn(name, changes)
-        for name in ('other.js', 'part.js'):
+        for name in ('other.js', 'part.js', 'util.js'):
             self.assertNotIn(name, changes)
 
-    def test_only_other_sprint_commits_are_listed_excluded(self):
+    def test_unattributed_commits_are_listed_excluded(self):
         packet = self.packet()
         excluded = packet.split('## Acceptance')[0]
-        for sha in (self.other, self.state, self.other_merge):
+        for sha in (self.other, self.state, self.other_merge, self.plain):
             self.assertIn(sha, excluded)
-        for sha in (self.own_merge, self.plain):
+        for sha in (self.own_merge,):
             self.assertNotIn(sha, excluded)
 
 
