@@ -189,6 +189,19 @@ class Metrics(unittest.TestCase):
         line = next(l for l in out.splitlines() if l.startswith('s-x'))
         self.assertRegex(line, r'^s-x\s+rounds 2\s+tokens 2000\s+wall \d+m$')
 
+    def test_rolling_two_sessions_p90_and_recheck_share(self):
+        """E-工具链-21: sessions split at a ≥4 h gap; the last two give rounds p90 and recheck share."""
+        root = v2project(tmpdir(self))
+        rows = [('a', 'r1', '2026-12-01T01:00:00Z'), ('a', 'r2', '2026-12-01T02:00:00Z'), ('a', 'r3', '2026-12-01T03:00:00Z'),
+                ('b', 'r4', '2026-12-01T13:00:00Z'), ('c', 'r5', '2026-12-01T14:00:00Z'), ('c', 'r6', '2026-12-01T15:00:00Z'),
+                ('c', 'r6', '2026-12-01T15:01:00Z'), ('d', 'r7', '2026-12-01T20:00:00Z'), ('e', 'r8', '2026-12-01T21:00:00Z')]
+        (root / '.ai_state/metrics.jsonl').write_text(''.join(
+            json.dumps({'sprint': sp, 'run': run, 'verdict': 'PASS', 'findings': 0, 'tokens': None, 'at': at}) + '\n'
+            for sp, run, at in rows) + 'not json\n', encoding='utf-8')
+        out = ok(self, athena('status', '--metrics', cwd=root)).stdout
+        self.assertIn('rolling 2 sessions since 2026-12-01T13:00:00Z: 4 sprints, review rounds p90 2, '
+                      'recheck 25% (1/4 sprints with ≥2 rounds)', out)
+
     def test_tokens_must_be_a_count(self):
         root = v2project(tmpdir(self))
         ready(self, root)

@@ -6,6 +6,7 @@ const path = require('path');
 const { today, UsageError } = require('./common.cjs');
 const { pathspec } = require('../../lib/tree-sha.cjs');
 const { git } = require('../../lib/context.cjs');
+const { readJsonl } = require('../../lib/ledger.cjs');
 
 const MAX_DEFERRED_FINDINGS = 3;
 
@@ -117,4 +118,26 @@ function metrics(ctx) {
   return out;
 }
 
-module.exports = { CONTRACT_V2, verdictMismatch, book, findingLine, recheckSections, roundGate, rounds, metrics };
+const SESSION_GAP_MS = 4 * 3600 * 1000;
+
+/**
+ * Rolling two-session line from metrics.jsonl (E-工具链-21): sessions split at a review-free gap of
+ * SESSION_GAP_MS; sprints reviewed in the last two count all their accepted runs.
+ */
+function rolling(ctx) {
+  const rows = readJsonl(path.join(ctx.aiState, 'metrics.jsonl')).filter(r => r.sprint && r.run && !Number.isNaN(Date.parse(r.at)))
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  if (!rows.length) return [];
+  let start = rows.length - 1;
+  for (let sessions = 1; start > 0; start--) {
+    if (Date.parse(rows[start].at) - Date.parse(rows[start - 1].at) >= SESSION_GAP_MS && ++sessions > 2) break;
+  }
+  const runs = new Map();
+  for (const r of rows) runs.set(r.sprint, (runs.get(r.sprint) || new Set()).add(r.run));
+  const counts = [...new Set(rows.slice(start).map(r => r.sprint))].map(sp => runs.get(sp).size).sort((a, b) => a - b);
+  const p90 = counts[Math.ceil(counts.length * 0.9) - 1];
+  const rechecked = counts.filter(n => n >= 2).length;
+  return [`rolling 2 sessions since ${rows[start].at}: ${counts.length} sprints, review rounds p90 ${p90}, recheck ${Math.round(100 * rechecked / counts.length)}% (${rechecked}/${counts.length} sprints with ≥2 rounds)`];
+}
+
+module.exports = { CONTRACT_V2, verdictMismatch, book, findingLine, recheckSections, roundGate, rounds, metrics, rolling };
