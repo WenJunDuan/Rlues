@@ -138,15 +138,17 @@ class ReviewPauseAttribution(unittest.TestCase):
         self.assertNotIn('foreign.js', changes(packet))
         self.assert_exclusions(packet, kept=(first, sync, second, merge), excluded=(foreign,))
 
-    def test_unknown_paused_changes_are_kept_even_after_an_immediate_pause(self) -> None:
+    def test_unattributed_paused_changes_are_excluded(self) -> None:
+        """G-050: unattributed commits made while paused leave Changes and are listed."""
         self.pause()
         plain = commit(self.root, 'plain.js', 'add util')
         side, merge = branch_merge(self.root, 'writer/opaque', 'writer.js', 'add writer change')
         self.resume()
 
         packet = prepare(self, self.root)
-        self.assert_changes(packet, 'plain.js', 'writer.js')
-        self.assert_exclusions(packet, kept=(plain, side, merge), excluded=())
+        for name in ('plain.js', 'writer.js'):
+            self.assertNotIn(name, changes(packet))
+        self.assert_exclusions(packet, kept=(), excluded=(plain, side, merge))
 
     def test_writer_created_while_paused_and_merged_after_resume(self) -> None:
         wt = self.root.parent / 'writer'
@@ -201,8 +203,8 @@ class ReviewPauseAttribution(unittest.TestCase):
         self.resume()
 
         packet = prepare(self, self.root)
-        self.assert_changes(packet, 'writer.js')
-        self.assert_exclusions(packet, kept=(side, merge), excluded=(scoped,))
+        self.assertNotIn('writer.js', changes(packet))
+        self.assert_exclusions(packet, kept=(), excluded=(side, merge, scoped))  # G-050: unattributed
 
     def test_archived_scope_example_in_a_commit_body_is_not_ownership(self) -> None:
         self.add_archive_redirects()
@@ -218,8 +220,8 @@ class ReviewPauseAttribution(unittest.TestCase):
         self.resume()
 
         packet = prepare(self, self.root)
-        self.assert_exclusions(packet, kept=(plain, side, merge, other, other_merge), excluded=())
-        self.assert_changes(packet, 'plain.js', 'writer.js', 'other.js')
+        # an archived scope in a body names no sprint; G-050 excludes the unattributed rest
+        self.assert_exclusions(packet, kept=(), excluded=(plain, side, merge, other, other_merge))
 
 
 if __name__ == '__main__':

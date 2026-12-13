@@ -1,6 +1,6 @@
 'use strict';
 // Review packet Changes (design §6): base → current tree, without commits another sprint made while
-// this one was paused (G-006/G-021/G-024/G-033).
+// this one was paused and that are not attributed to it (G-006/G-021/G-024/G-033/G-050).
 const fs = require('fs');
 const path = require('path');
 const attribution = require('../../lib/attribution.cjs');
@@ -22,64 +22,34 @@ function changed(ctx, base, tree, ignore) {
 
 const undated = slug => slug.replace(/^\d{4}-\d{2}-\d{2}-/, '');
 
-/** Sprints whose slug (or slug without its date prefix) is a whole token of `text`. */
-function sprintsNamed(slugs, text) {
-  return slugs.filter(slug => [slug, undated(slug)].some(key => attribution.token(text, key)));
-}
-
-// Archived slugs number in the thousands and include short words (tts, x, boundaries), so prose
-// mentions are not ownership: only a conventional-commit scope in a subject names an archived sprint.
-function archivedNamed(archived, subjects) {
-  const scopes = new Set([...subjects.matchAll(/^[a-z]+\(([^)\s]+)\)!?:/gm)].map(m => m[1]));
-  return archived.filter(slug => scopes.has(slug) || scopes.has(undated(slug)));
-}
-
-/** Hot sprint ownership uses whole-token mentions in messages. Archived ownership uses subject scopes. */
-function ownersNamed(slugs, messages, subjects) {
-  return [...sprintsNamed(slugs.hot, messages), ...archivedNamed(slugs.archived, subjects)];
-}
+/** `text` names this sprint: its slug, or the slug without its date prefix, as a whole token. */
+const names = (ctx, text) => [ctx.sprint, undated(ctx.sprint)].some(key => attribution.token(text, key));
 
 function revList(root, ...args) {
   return (git(root, ['rev-list', ...args]) || '').split('\n').filter(Boolean);
 }
 
-// The redirect table still names shipped sprints after their directories have been packed.
-function archivedSlugs(ctx) {
-  let redirects;
-  try { redirects = fs.readFileSync(path.join(ctx.aiState, 'archive', 'README.md'), 'utf8'); } catch (_) { return []; }
-  return [...redirects.matchAll(/^\| sprints\/([A-Za-z0-9][A-Za-z0-9._-]*)\/? \| archive\/sprints\/\d{4}-\d{2}\/\1\/? \|$/gm)].map(m => m[1]);
-}
-
-function commitOwners(ctx, commit, slugs) {
-  const message = git(ctx.root, ['log', '-1', '--format=%B', commit]) || '';
-  const subject = git(ctx.root, ['log', '-1', '--format=%s', commit]) || '';
-  const named = ownersNamed(slugs, message, subject);
-  if (named.length) return named;
+/** A plain commit is this sprint's when its message names it or it touches only its state dir. */
+function ownCommit(ctx, commit) {
+  if (names(ctx, git(ctx.root, ['log', '-1', '--format=%B', commit]) || '')) return true;
   const files = (git(ctx.root, ['diff-tree', '--no-commit-id', '--name-only', '-r', commit]) || '').split('\n').filter(Boolean);
   const dirs = new Set(files.map(f => (f.match(/^\.ai_state\/sprints\/([^/]+)\//) || [])[1]));
-  return dirs.size === 1 && slugs.hot.includes([...dirs][0]) ? [...dirs] : [];
+  return dirs.size === 1 && dirs.has(ctx.sprint);
 }
 
-function mergeOwners(ctx, commit, parents, slugs, dispatches) {
+/** A merge is this sprint's by its or its side's messages, its branch (mapped or dispatched), or a ref at the merged tip. */
+function ownMerge(ctx, commit, parents, dispatches) {
   const message = git(ctx.root, ['log', '-1', '--format=%B', commit]) || '';
-  const subject = git(ctx.root, ['log', '-1', '--format=%s', commit]) || '';
-  const range = sideRange(parents);
-  const sideMessages = git(ctx.root, ['log', '--format=%B', ...range]) || '';
-  const sideSubjects = git(ctx.root, ['log', '--format=%s', ...range]) || '';
-  const owners = new Set(ownersNamed(slugs, `${message}\n${sideMessages}`, `${subject}\n${sideSubjects}`));
+  if (names(ctx, `${message}\n${git(ctx.root, ['log', '--format=%B', ...sideRange(parents)]) || ''}`)) return true;
   const branch = (message.match(/^Merge (?:remote-tracking )?branch '([^']+)'/) || [])[1];
-  const mapped = branch && attribution.sprintForWorktree(ctx, '', branch);
-  if (mapped) owners.add(mapped);
-  const mergedParents = parents.slice(1);
-  if (dispatches.some(rec => branch ? rec.branch === branch : mergedParents.includes(rec.head))) owners.add(ctx.sprint);
-  if (!branch && !owners.has(ctx.sprint)) {
-    // An edited merge subject may omit the branch name. A ref at the merged tip can keep its work.
-    for (const parent of mergedParents) {
-      const refs = git(ctx.root, ['for-each-ref', `--points-at=${parent}`, '--format=%(refname:lstrip=2)', 'refs/heads', 'refs/remotes']) || '';
-      if (sprintsNamed([ctx.sprint], refs).length || dispatches.some(rec => refs.split('\n').includes(rec.branch))) owners.add(ctx.sprint);
-    }
-  }
-  return owners;
+  if (branch && attribution.sprintForWorktree(ctx, '', branch) === ctx.sprint) return true;
+  const merged = parents.slice(1);
+  if (dispatches.some(rec => branch ? rec.branch === branch : merged.includes(rec.head))) return true;
+  // An edited merge subject may omit the branch name. A ref at the merged tip can keep its work.
+  return !branch && merged.some(parent => {
+    const refs = git(ctx.root, ['for-each-ref', `--points-at=${parent}`, '--format=%(refname:lstrip=2)', 'refs/heads', 'refs/remotes']) || '';
+    return names(ctx, refs) || dispatches.some(rec => refs.split('\n').includes(rec.branch));
+  });
 }
 
 function pausedCommits(ctx, base, log) {
@@ -105,12 +75,11 @@ function pausedCommits(ctx, base, log) {
 const sideRange = ([first, ...side]) => [...side, `^${first}`];
 
 /** Own merges in range (and their side commits) join `keep`. */
-function keepOwnMerges(ctx, range, slugs, keep) {
+function keepOwnMerges(ctx, range, keep) {
   const dispatches = attribution.writerDispatches(ctx);
   for (const row of revList(ctx.root, '--first-parent', '--merges', '--parents', range)) {
     const [commit, ...parents] = row.split(' ');
-    if (!mergeOwners(ctx, commit, parents, slugs, dispatches).has(ctx.sprint)) continue;
-    for (const sha of [commit, ...revList(ctx.root, ...sideRange(parents))]) keep.add(sha);
+    if (ownMerge(ctx, commit, parents, dispatches)) for (const sha of [commit, ...revList(ctx.root, ...sideRange(parents))]) keep.add(sha);
   }
 }
 
@@ -125,10 +94,8 @@ function excludedCommits(ctx, base) {
   if (!candidates.size) return [];
   const headRange = `${base}..HEAD`;
   const reachable = new Set(revList(ctx.root, headRange));
-  const hot = [...new Set([...attribution.hotSprints(ctx), ctx.sprint])];
-  const slugs = { hot, archived: archivedSlugs(ctx).filter(slug => !hot.includes(slug)) };
-  keepOwnMerges(ctx, headRange, slugs, keep);
-  return [...candidates].filter(commit => !keep.has(commit) && reachable.has(commit) && !commitOwners(ctx, commit, slugs).includes(ctx.sprint));
+  keepOwnMerges(ctx, headRange, keep);
+  return [...candidates].filter(commit => !keep.has(commit) && reachable.has(commit) && !ownCommit(ctx, commit));
 }
 
 function commitDiffs(root, base, omit, spec) {
