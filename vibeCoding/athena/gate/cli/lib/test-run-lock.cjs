@@ -49,7 +49,7 @@ function run(file, args, options, env, stderr) {
       worker[stream].setEncoding('utf8').on('data', chunk => { output[stream] += chunk; });
     }
     worker.on('message', message => {
-      if (message.waiting) stderr.write('[athena run] 等待测试锁\n');
+      if (message.waiting) stderr.write(`[athena run] 等待测试锁 ${message.waiting}\n`);
       else if (message.unavailable) stderr.write('[athena run] 测试锁不可用，未加锁\n');
       else result = message;
     });
@@ -72,7 +72,7 @@ async function acquire(env) {
     while (process.connected) {
       acquired = token.tryAcquire();
       if (acquired) return { lock, token };
-      if (!waiting) { process.send({ waiting: true }); waiting = true; }
+      if (!waiting) { process.send({ waiting: lock }); waiting = true; }
       await delay(POLL_MS);
     }
     return null;

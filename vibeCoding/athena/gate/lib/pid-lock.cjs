@@ -19,24 +19,31 @@ function remove(file, removeFn, missing = ['ENOENT']) {
   catch (error) { if (!missing.includes(error.code)) throw error; }
 }
 
-function clearStale(lock) {
+/** Remove `dir` when every entry is a dead owner's marker; `empty` allows an ownerless dir. */
+function clearStale(dir, empty = true) {
   let entries;
-  try { entries = fs.readdirSync(lock); }
+  try { entries = fs.readdirSync(dir); }
   catch (error) {
-    if (error.code === 'ENOENT') return;
+    if (['ENOENT', 'ENOTDIR'].includes(error.code)) return;
     throw error;
   }
+  if (!entries.length && !empty) return;
   for (const entry of entries) {
     const owner = entry.match(/^([1-9]\d*)\.owner$/);
     if (!owner || alive(Number(owner[1]))) return;
-    remove(path.join(lock, entry), fs.unlinkSync);
+    remove(path.join(dir, entry), fs.unlinkSync);
   }
   // An acquired lock is always nonempty. A racing waiter may have already installed its lock.
-  remove(lock, fs.rmdirSync, ['ENOENT', 'ENOTEMPTY', 'EEXIST']);
+  remove(dir, fs.rmdirSync, ['ENOENT', 'ENOTEMPTY', 'EEXIST']);
 }
 
 /** Prepare an owner marker, then publish it atomically with a rename into the lock slot. */
 function prepare(lock) {
+  // D-2193: a holder killed before rename leaves `<lock>.XXXXXX`; an empty one may be mid-prepare.
+  const base = `${path.basename(lock)}.`;
+  for (const name of fs.readdirSync(path.dirname(lock))) {
+    if (name.startsWith(base) && name.length === base.length + 6) clearStale(path.join(path.dirname(lock), name), false);
+  }
   const candidate = fs.mkdtempSync(`${lock}.`);
   const owner = `${process.pid}.owner`;
   fs.writeFileSync(path.join(candidate, owner), '', { mode: 0o600 });

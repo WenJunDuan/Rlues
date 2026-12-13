@@ -199,6 +199,24 @@ class RunLock(unittest.TestCase):
         else:
             self.assertGreaterEqual(events['a-start'], events['b-end'])
 
+    def test_killed_candidate_dirs_are_reaped_and_wait_names_the_lock(self):
+        """D-2193: kill -9 left test.lock.XXXXXX candidates; the next run clears them and names the lock."""
+        runtime = self.tmp / 'runtime' / f'athena-{os.getuid()}'
+        runtime.mkdir(parents=True, mode=0o700)
+        stale = runtime / 'test.lock.dead01'
+        stale.mkdir()
+        (stale / '999999.owner').write_text('')
+        one = self.start(self.first, 'node', '--test', self.runner('a', wait=True))
+        self.until_started('a-start')
+        self.assertFalse(stale.exists(), 'a candidate whose owner is dead is removed')
+        two = self.start(self.second, 'node', '--test', self.runner('b'))
+        self.assertTrue(select.select([two.stderr], [], [], 5)[0])
+        self.assertIn(str(runtime.resolve() / 'test.lock'), two.stderr.readline())
+        self.release.touch()
+        for proc in (one, two):
+            stdout, stderr = proc.communicate(timeout=5)
+            self.assertEqual(proc.returncode, 0, stdout + stderr)
+
     def test_cli_crash_does_not_unlock_a_live_runner(self):
         one = self.start(self.first, 'node', '--test', self.runner('a', wait=True))
         self.until_started('a-start')
@@ -237,6 +255,7 @@ class ShipCoverageAndSprints(unittest.TestCase):
             self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
             self.assertIn('refused', run.stderr)
             self.assertIn('AC2, AC3', run.stderr)
+            self.assertIn('--key skip_ac_coverage', run.stderr)  # D-2193: the refusal names the exemption
             self.assertEqual(snapshot(self.root), before)
         ok(self, self.cli('run', '--covers', 'AC2,AC3', '--', 'node', '--test', check_file(self.root)))
         ok(self, self.cli('ship'))

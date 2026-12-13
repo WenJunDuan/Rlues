@@ -38,7 +38,7 @@ reason 字段写明原因；照 reason 改写命令后重跑。
 
 `athena exemption add --key <key> --until <YYYY-MM-DD> --reason "<理由>"`；同 key 重加替换旧条目。`athena exemption list` 查看，`athena exemption remove --key <key>` 撤销。CLI 写 `_index` frontmatter并回读校验，增删在 issues.md 留 closed 审计行（撤销记录原理由）；审计失败回滚 `_index`。remove 可按原样 key 撤销既有无效条目，add 仍只允许下列 key。
 
-`until` 按 UTC 当天包含，不能早于今天、截止时刻距现在 ≤14 天；reason 必填。key ∈ `h4_worktree`、`skip_runtime_verify`、`skip_polish`、`skip_architecture_check`、`harness_target_outside_repo`。H2/H3 没有豁免。过期或无效条目被忽略，`athena exemption list` / `athena status` 会列出。
+`until` 按 UTC 当天包含，不能早于今天、截止时刻距现在 ≤14 天；reason 必填。key ∈ `h4_worktree`、`skip_runtime_verify`、`skip_polish`、`skip_architecture_check`、`harness_target_outside_repo`、`skip_ac_coverage`（ship 的逐 AC 覆盖；H2 最低证据不受影响）。H2/H3 没有豁免。过期或无效条目被忽略，`athena exemption list` / `athena status` 会列出。
 
 ## 熔断与误拦
 

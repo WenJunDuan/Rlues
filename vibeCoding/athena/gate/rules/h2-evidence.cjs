@@ -10,7 +10,7 @@ function coverageGap(ctx, acs) {
   if (!ids.length) return null;
   return {
     ids,
-    reason: `no valid \`athena run --covers\` record for ${ids.join(', ')}`,
+    reason: `no valid \`athena run --covers\` record for ${ids.join(', ')} (run \`athena run --covers ${ids.join(',')} -- <cmd>\`, or with the user's consent \`athena exemption add --key skip_ac_coverage --until <YYYY-MM-DD> --reason "<why>"\`)`,
     exemption: exemptions.active(ctx, 'skip_ac_coverage'),
   };
 }
