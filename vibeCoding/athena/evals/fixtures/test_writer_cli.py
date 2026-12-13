@@ -135,10 +135,28 @@ class WriterCollect(unittest.TestCase):
 
     def test_collect_keep_worktree(self):
         writer_commit(self.wt)
-        (self.wt / 'scratch.txt').write_text('left over\n', encoding='utf-8')  # dirty is fine when kept
+        (self.wt / 'app.js').write_text('module.exports = 9;\n', encoding='utf-8')  # dirty is fine when kept
         ok(self, athena('writer', 'collect', '--keep-worktree', cwd=self.root))
         self.assertTrue(self.wt.exists())
         self.assertFalse(record(self.root)['worktree_removed'])
+
+    def test_untracked_files_are_listed_and_refused_unless_allowed(self):
+        """E-工具链-17: an untracked file the writer forgot to commit is not silently left behind."""
+        root, wt = self.root, self.wt
+        writer_commit(wt)
+        (wt / 'lib').mkdir()
+        (wt / 'lib/helper.js').write_text('module.exports = 1;\n', encoding='utf-8')
+        head = git(root, 'rev-parse', 'HEAD').stdout
+        for extra in ((), ('--keep-worktree',)):
+            run = refused(self, athena('writer', 'collect', *extra, cwd=root))
+            self.assertIn('untracked', run.stderr)
+            self.assertIn('lib/helper.js', run.stderr)
+            self.assertIn('--allow-untracked', run.stderr)
+            self.assertEqual((git(root, 'rev-parse', 'HEAD').stdout, record(root)['status']), (head, 'dispatched'))
+        run = ok(self, athena('writer', 'collect', '--allow-untracked', cwd=root))
+        self.assertIn('lib/helper.js', run.stdout)
+        self.assertTrue((wt / 'lib/helper.js').exists(), 'an allowed untracked file keeps its worktree')
+        self.assertEqual(record(root)['status'], 'collected')
 
     def test_collect_conflict_changes_nothing(self):
         root, wt = self.root, self.wt

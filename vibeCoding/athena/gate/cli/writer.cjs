@@ -13,7 +13,7 @@ const { idle, SAFE_SLUG } = require('../lib/context.cjs');
 
 const USAGE = `usage:
   athena writer dispatch --tool <name> --family <anthropic|openai|xai|…> [--model <m>] [--brief <file>] [--branch <name>]
-  athena writer collect [--keep-worktree]
+  athena writer collect [--keep-worktree] [--allow-untracked]
   athena writer status [--json]`;
 const DISPATCH = 'athena writer dispatch --tool <name> --family <family>';
 
@@ -133,7 +133,7 @@ function conflicts(dir, ours, theirs) {
 }
 
 function collect(argv, io) {
-  const { flags: f, rest } = flags(argv, { 'keep-worktree': 'bool' });
+  const { flags: f, rest } = flags(argv, { 'keep-worktree': 'bool', 'allow-untracked': 'bool' });
   if (rest.length) throw new UsageError(USAGE);
   const ctx = sprintCtx(io);
   const rec = load(ctx);
@@ -151,10 +151,18 @@ function collect(argv, io) {
   const commits = git(target, ['rev-list', '--reverse', `${rec.base_commit}..${tip.out}`]).out.split('\n').filter(Boolean);
   if (!commits.length) throw new Refusal(`writer branch ${rec.branch} has no commit beyond base ${String(rec.base_commit).slice(0, 12)} (the writer must commit in ${rec.worktree})`, `git -C ${rec.worktree} status`);
   const live = fs.existsSync(rec.worktree);
-  const dirty = live ? git(rec.worktree, ['status', '--porcelain']).out : '';
+  const status = live ? git(rec.worktree, ['status', '--porcelain', '--untracked-files=all']).out.split('\n').filter(Boolean) : [];
+  const untracked = status.filter(l => l.startsWith('?? ')).map(l => l.slice(3));
+  const dirty = status.filter(l => !l.startsWith('?? '));
+  const list = (rows) => rows.slice(0, 20).map(l => `  ${l}`).join('\n') + (rows.length > 20 ? `\n  … ${rows.length - 20} more` : '');
+  // A file the writer never committed would be lost with its worktree (E-工具链-17).
+  if (untracked.length && !f['allow-untracked']) {
+    throw new Refusal(`writer worktree has ${untracked.length} untracked file(s) not in any commit:\n${list(untracked)}`,
+      `git -C ${rec.worktree} add <files> && git -C ${rec.worktree} commit   (or athena writer collect --allow-untracked to leave them in the kept worktree)`);
+  }
   // `git worktree remove` would refuse later, after the merge — check before anything changes.
-  if (dirty && !f['keep-worktree']) {
-    throw new Refusal(`writer worktree has uncommitted changes:\n${dirty.split('\n').slice(0, 20).map(l => `  ${l}`).join('\n')}`,
+  if (dirty.length && !f['keep-worktree']) {
+    throw new Refusal(`writer worktree has uncommitted changes:\n${list(dirty)}`,
       `git -C ${rec.worktree} status   (commit them there, or athena writer collect --keep-worktree)`);
   }
   const head = git(target, ['rev-parse', 'HEAD']).out;
@@ -192,7 +200,8 @@ function collect(argv, io) {
   }
   let removed = false;
   let note = '';
-  if (live && !f['keep-worktree']) {
+  if (untracked.length) note = `  worktree kept for ${untracked.length} untracked file(s) (--allow-untracked):\n${list(untracked).replace(/^/gm, '  ')}\n`;
+  else if (live && !f['keep-worktree']) {
     const rm = git(target, ['worktree', 'remove', rec.worktree]);
     removed = rm.status === 0;
     if (!removed) note = `  worktree not removed (${rm.err}); remove it with: git -C ${target} worktree remove ${rec.worktree}\n`;
