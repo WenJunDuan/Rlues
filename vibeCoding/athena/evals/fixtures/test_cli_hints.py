@@ -18,6 +18,13 @@ def form(run):
     return lines[0] if lines else ''
 
 
+class Version(unittest.TestCase):
+    def test_version_prints_the_release(self):
+        from gate_harness import VERSION
+        run = athena('--version', cwd=tmpdir(self))
+        self.assertEqual((run.returncode, run.stdout), (0, f'{VERSION}\n'), run.stderr)
+
+
 class RunProvableForms(unittest.TestCase):
     def setUp(self):
         self.tmp = tmpdir(self)

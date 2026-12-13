@@ -8,6 +8,7 @@
 - D-2193：测试锁或账本锁的持有者被 kill -9 后，遗留的 `<lock>.XXXXXX` 候选目录会在下次加锁时清理（owner 进程已死才删）。等锁提示带出锁路径。ship 的逐 AC 覆盖拒绝信息给出 `athena exemption add --key skip_ac_coverage`；pace gates.md 的豁免 key 列表补上 `skip_ac_coverage`。
 - E-工具链-17：`writer collect` 列出写者 worktree 里的未跟踪文件，有则拒绝（非零退出）；`--allow-untracked` 放行，这种情况下保留 worktree。`--keep-worktree` 不再放行未跟踪文件。
 - E-工具链-21：`status --metrics` 末行给出滚动两会话指标。会话按 metrics.jsonl 里 ≥4 小时无 review 的间隔切分；内容包括 sprint 数、review 轮次 p90、复审占比（≥2 轮的 sprint 占比）。
+- `athena --version` 输出版本号，依次取构建 manifest、安装记录、源码 VERSION。
 
 ## 10.5.1 — lint 与聚合脚本可作证据
 

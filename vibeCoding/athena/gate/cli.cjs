@@ -23,7 +23,8 @@ const USAGE = `usage: athena <command> [args]
   tidy [--dry-run]                     month-close, packing, hot-layer limit, .runtime retention
   migrate --to 10.1 [--dry-run]        v1 → v2 state migration
   install|rollback|doctor              install into ~/.athena and the platform homes; undo; check
-  doctor --context [--platform cc|cx]  bytes / tokens each context layer loads every session`;
+  doctor --context [--platform cc|cx]  bytes / tokens each context layer loads every session
+  --version                            installed release`;
 
 function commands() {
   const dir = path.join(__dirname, 'cli');
@@ -35,6 +36,12 @@ function main(argv, io = { cwd: process.cwd(), stdout: process.stdout, stderr: p
   if (!name || name === '-h' || name === '--help' || name === 'help') {
     io.stdout.write(`${USAGE}\navailable: ${commands().join(', ')}\n`);
     return name ? 0 : 1;
+  }
+  if (name === '--version') {
+    // build manifest (dist), install record (~/.athena), or VERSION (source): first one present
+    for (const f of ['manifest.json', '../installed.json', '../VERSION']) {
+      try { const t = fs.readFileSync(path.join(__dirname, f), 'utf8'); io.stdout.write(`${f.endsWith('json') ? JSON.parse(t).version : t.trim()}\n`); return 0; } catch (_) { /* next */ }
+    }
   }
   if (!/^[a-z][a-z-]*$/.test(name) || !commands().includes(name)) {
     io.stderr.write(`athena: unknown command "${name}"\n${USAGE}\n`);
