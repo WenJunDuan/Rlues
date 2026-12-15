@@ -9,6 +9,8 @@ const read = file => { try { return fs.readFileSync(file, 'utf8'); } catch (_) {
 const cells = line => line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(s => s.trim());
 const separator = line => /^\|/.test(line || '') && cells(line).every(v => /^:?-+:?$/.test(v));
 const clean = text => text.replace(/[`*_]/g, '').trim().toLowerCase();
+// Status cells may carry evidence after the word (「已完成 · links abc」); only the leading word decides.
+const head = text => clean(text).split(/\s*[·（(:：]\s*|\s+/)[0];
 const TASK = /^([ \t]*(?:[-*]|\d+[.)])[ \t]+)\[([ xX])\]/;
 const STATUS = /([;—][ \t]*status[ \t]*[:=][ \t]*)([\w-]+)(?=[ \t]*$)/i;
 
@@ -35,7 +37,7 @@ function records(text) {
       const header = c.findIndex(v => /^(status|状态)$/i.test(clean(v)));
       if (separator(lines[i + 1])) { statusCol = header; headers.add(i); headers.add(i + 1); continue; }
       if (separator(line)) continue;
-      const done = statusCol >= 0 && DONE.has(clean(c[statusCol] || ''));
+      const done = statusCol >= 0 && DONE.has(head(c[statusCol] || ''));
       out.push({ start: i, end: i + 1, text: line, done, statusCol });
     } else if (/^(?:[-*]|\d+[.)])\s+/.test(line) || TASK.test(line)) {
       statusCol = -1;

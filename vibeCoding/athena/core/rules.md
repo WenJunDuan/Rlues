@@ -64,6 +64,7 @@
 | R31 | 注释只留「为什么」，约束类注释先编码；注释规则随代码文件加载 | docs.md 只在碰 *.md 时加载，写代码时注释规则不在上下文；「公开 API 都要 docstring」与用户「仅保留少量重要注释」相顶（用户 12-09 CV；@poteto /no-comments，转述待验证） | 用户改裁 | rules/coding 注释节 + polish |
 | R32 | 返工轮换全新写者；推理档位按活定、第二意见换族 | 返工续旧上下文被上轮思路锚定（@poteto poteto-mode Subagents，转述待验证） | 对照评测显示续旧不更差 | athena-session writers + models |
 | R33 | Codex 写者默认 gpt-6.2-sol high（较难 / 跨仓 / 返工 ≥2 轮用 gpt-6.3-astra high），限本刀验证，按基线核实提交与未提交项 | 12-12 DB 误跑全量、后置失败归属不清、索引锁拒写后漏报已有提交 | 用户改裁或派工工具自动核验 | athena-session + codex-exec + cx agents |
+| R34 | 开场只读在途（status --brief、交接顶段、grep 定位后 sed 读 SPRINTS 在途分区），命令输出只取结论行；账本只留在途与待做、列 ≤5、状态格一个词、随做随改；收尾的检查 / 审查 / 清理各写明管与不管；每刀做法、测法、验收取最快一种 | 开场读交接与排 sprint 耗掉 11% 上下文：SPRINTS 67 KB，完成行的状态格带说明，tidy 认不出终态而不归档；open.md 只写「不整读」没给读法（quantum-links 用户 12-15 DJ） | status --brief 直接输出在途分区且 tidy 能识别带说明的终态 | athena-session open / close / verify / closing-review + rules/docs |
 
 ## 10.1 删除的内容
 

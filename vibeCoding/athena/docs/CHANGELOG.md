@@ -1,5 +1,17 @@
 # Athena CHANGELOG
 
+## 10.6.0 — 开场读取协议、账本格式、收尾三个范围
+
+依据：quantum-links 用户 12-15 DJ（开场读交接与排 sprint 耗掉 11% 上下文；收尾审查、清理、检查的范围要写清）。只改规则与技能文字，门禁与 CLI 行为不变。
+
+- 开场读取（open.md「读」）：`athena status --brief`、交接顶段、`grep -n` 定位后 `sed -n` 只读 SPRINTS 在途分区；不读已完成分区、归档、决策日志与 issues 全表；命令输出只取结论行。漏项对账的来源超过约 10 KB 就交只读写者，只带回判定表。
+- 账本格式（rules/docs.md）：SPRINTS / queue 只留在途与待做，一行一刀、列 ≤5，`状态` 格只写一个词（带说明的终态 `athena tidy` 认不出、不归档），证据与长说明放详情文件；派发、合入、走死、改范围当下改行。HANDOFF 只留顶段。表格不做列对齐填充。
+- 收尾三个范围（close.md）：检查、审查、清理各写明管什么、不管什么；closing-review 第一段只审本会话 diff 对 AC 加跨刀缺口，第二段另算预算；verify.md 的分层表加「不管」列。
+- 每刀的做法、测法、验收取能判定 AC 的最快一种（verify.md、athena-session SKILL）。
+- athena-session SKILL.md 2,915 B → 2,395 B：阶段表去掉与各 reference 重复的「要点」列。
+- rules/docs.md 的 `paths` 不收窄：账本写法正要在读写 `.ai_state` 时在场；文件 1,829 B → 2,496 B。
+- 宪法不变（1 KB，每行对应一条 K 规则）。provenance 新增 R34。
+
 ## 10.5.2 — review 门禁、tidy 口径、锁与写者收口
 
 - G-049：`review accept` 只把以严重级开头的行（`- [P1]`、`1. [P0]`、`**P1**` 等）当发现行；总结、正文里提到 P0–P3 的行不再报 malformed。
