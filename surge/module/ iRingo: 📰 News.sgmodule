@@ -1,4 +1,4 @@
-#!name = Apple News 美区（独立网关）
+#!name =  iRingo: 📰 News.sgmodule
 #!desc = 适用 SurgePro 三端。首次加载需要时单独切换 CloudKit 网关。与上游 News 模块二选一。
 #!openUrl = http://boxjs.com/#/app/iRingo.News
 #!author = VirgilClyne[https://github.com/VirgilClyne]
