@@ -61,7 +61,8 @@ function agentDef(type) {
   let text;
   try { text = fs.readFileSync(path.join(os.homedir(), '.codex', 'agents', `${type}.toml`), 'utf8'); } catch (_) { return null; }
   const m = text.match(/^\s*sandbox_mode\s*=\s*["']([^"']+)["']/m);
-  return { sandbox: m ? m[1] : 'workspace-write' };
+  const model = text.match(/^\s*model\s*=\s*["']([^"']+)["']/m)?.[1];
+  return { sandbox: m ? m[1] : 'workspace-write', model };
 }
 
 function exitCode(payload, event) {
@@ -94,7 +95,7 @@ function normalize(payload, argEvent) {
   if (ev.tool === 'agent') {
     // Codex has no verified isolation field (design §5.3): only a declared worktree counts.
     const type = pick(input, AGENT_KEYS) || pick(p, AGENT_KEYS);
-    ev.agent = { type, task: pick(input, TASK_KEYS) || pick(p, TASK_KEYS), write_set: input.write_set, def: agentDef(type) };
+    ev.agent = { type, model: input.model, task: pick(input, TASK_KEYS) || pick(p, TASK_KEYS), write_set: input.write_set, def: agentDef(type) };
   }
   if (ev.event === 'subagent_start' || ev.event === 'subagent_stop') ev.agent = { type: pick(p, AGENT_KEYS), id: String(p.agent_id || '') };
   if (ev.event === 'post_tool' || ev.event === 'post_tool_fail') ev.exit_code = exitCode(p, ev.event);

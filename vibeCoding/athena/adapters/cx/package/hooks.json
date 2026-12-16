@@ -26,7 +26,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "apply_patch|Edit|Write|Bash|spawn_agent|Agent",
+        "matcher": "apply_patch|Edit|Write|Bash|shell|exec_command|local_shell|container[.]exec|unified_exec|spawn_agent|Agent",
         "hooks": [
           {
             "type": "command",

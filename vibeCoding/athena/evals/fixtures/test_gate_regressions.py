@@ -250,14 +250,14 @@ class ShellAdditions(unittest.TestCase):
         frozen = [bool(v.get('danger')) for v in verdicts(FROZEN_GUARD, self.ADDED)]
         self.assertIn(False, frozen, 'these are 10.1 additions over 9.9.9')
 
-    def test_force_push_on_checked_out_main(self):
-        root = project(tmpdir(self), stage='ship', design=GOOD_DESIGN)
-        git(root, 'branch', '-M', 'main')
-        for command in ('git push -f', 'git push --force origin HEAD', 'git push -f origin +HEAD'):
-            with self.subTest(command=command):
-                self.assertTrue(call('cc', 'bash', root, command=command).blocked)
-        git(root, 'checkout', '-qb', 'feature')
-        self.assertFalse(call('cc', 'bash', root, command='git push -f origin HEAD').blocked)
+    def test_AC2_force_push_on_any_branch(self):
+        for branch in ('main', 'feature'):
+            root = tmpdir(self)
+            git(root, 'init', '-q', '-b', branch)
+            for command in ('git push -f', 'git push --force origin HEAD', 'git push -f origin +HEAD', 'git push -f origin HEAD'):
+                with self.subTest(branch=branch, command=command):
+                    self.assertTrue(call('cc', 'bash', root, command=command).blocked)
+            self.assertFalse(call('cc', 'bash', root, command='git push origin HEAD').blocked)
 
 
 class SubshellCd(unittest.TestCase):

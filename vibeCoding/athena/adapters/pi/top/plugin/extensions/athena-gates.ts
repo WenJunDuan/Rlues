@@ -53,6 +53,7 @@ export default function (pi: ExtensionAPI) {
   pi.on("tool_call", async (event: any, ctx: any) => {
     const out = gate("tool_call", { toolName: event.toolName, input: event.input ?? {} }, ctx.cwd ?? process.cwd());
     if (out.block) return { block: true, reason: out.reason };
+    for (const w of out.warnings ?? []) notify(ctx, w, "warning");
   });
 
   pi.on("tool_result", async (event: any, ctx: any) => {

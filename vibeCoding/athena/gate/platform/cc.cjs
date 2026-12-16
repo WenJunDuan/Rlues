@@ -13,7 +13,7 @@ const EVENTS = {
   SubagentStop: 'subagent_stop', Stop: 'stop', PreCompact: 'compact', PostCompact: 'compact',
   InstructionsLoaded: 'config', ConfigChange: 'config',
 };
-const CONTEXT_EVENTS = new Set(['SessionStart', 'UserPromptSubmit', 'PostToolUse']);
+const CONTEXT_EVENTS = new Set(['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse']);
 const WRITE_TOOLS = new Set(['edit', 'write', 'multiedit', 'notebookedit']);
 
 const obj = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {});

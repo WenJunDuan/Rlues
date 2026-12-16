@@ -1,11 +1,11 @@
 'use strict';
-// H5 shell safety (design §5.3): a danger table (union of the 9.9.9 CC and CX guards plus
-// force-push to a default branch) and the push-stage rule judged by the repository pushed.
+// H5 resolves cd, workdir and git -C before judging the target of rm, reset or push.
 const path = require('path');
 const lex = require('../lib/shell-lex.cjs');
 const words = require('../lib/shell-words.cjs');
 const project = require('../lib/git-project.cjs');
 const context = require('../lib/context.cjs');
+const policy = require('./shell-policy.cjs');
 
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh']);
 const DB_CLIENTS = new Set(['mysql', 'psql', 'sqlite3', 'mariadb']);
@@ -106,21 +106,14 @@ function dangerousTarget(value) {
   return ['/', '~', '$HOME', '${HOME}'].includes(normalized) || normalized.startsWith('$HOME/') || normalized.startsWith('${HOME}/');
 }
 
-const DEFAULT_REF = /(?:^|:)(?:refs\/heads\/)?(?:main|master)$/;
-
-/** {force, refs, deletes}: force = --force / -f / --force-with-lease / +refspec. */
-function pushShape(values) {
-  const force = values.some(v => v === '--force' || /^--force-with-lease(?:=|$)/.test(v) || /^-[a-zA-Z]*f[a-zA-Z]*$/.test(v));
-  const refs = values.filter(v => !v.startsWith('-')).slice(1);
+function pushError(values) {
+  const force = values.some(v => v === '--force' || /^--force-with-lease(?:=|$)/.test(v)
+    || /^-[a-zA-Z]*f[a-zA-Z]*$/.test(v) || v.startsWith('+'));
+  if (force) return 'git push 强制推送会改写远端历史';
   const deleting = values.includes('--delete') || values.includes('-d');
-  return { force: force || refs.some(v => v.startsWith('+')), refs, deleting };
-}
-
-/** Explicit rewrite/removal of main/master (branch-independent part of the rule). */
-function forcePushToDefault({ force, refs, deleting }) {
-  if (refs.some(v => /^:(?:refs\/heads\/)?(?:main|master)$/.test(v))) return true;
-  if (deleting && refs.some(v => /^(?:refs\/heads\/)?(?:main|master)$/.test(v))) return true;
-  return force && refs.some(v => DEFAULT_REF.test(v.replace(/^\+/, '')));
+  if (values.some(v => /^:(?:refs\/heads\/)?(?:main|master)$/.test(v)
+    || (deleting && /^(?:refs\/heads\/)?(?:main|master)$/.test(v)))) return 'git push 禁止删除默认分支';
+  return null;
 }
 
 function heredocSubstitutions(body) {
@@ -137,57 +130,80 @@ function heredocSubstitutions(body) {
   return spans;
 }
 
+const shellQuote = value => "'" + value.replace(/'/g, "'\\''") + "'";
+
 function commandPrefix(parsed, index) {
-  const q = value => "'" + value.replace(/'/g, "'\\''") + "'";
-  return parsed.slice(0, index).map(item => item.segment.words.map(t => q(t.value)).join(' ') + (item.segment.after || '')).join(' ');
+  return parsed.slice(0, index).map(item => item.segment.words.map(t => shellQuote(t.value)).join(' ') + (item.segment.after || '')).join(' ');
 }
 
-function analyzeSubstitutions(command, depth, heredocBody = false) {
-  const pushes = [];
+function analyzeSubstitutions(command, depth, policyState, heredocBody = false) {
+  const actions = [];
   for (const span of (heredocBody ? heredocSubstitutions(command) : words.findSubstitutions(command))) {
     if (span.end < 0) return { danger: 'unparsable command substitution' };
-    const nested = analyze(span.inner, depth + 1);
+    const nested = analyze(span.inner, depth + 1, policyState);
     if (nested.danger) return nested;
-    for (const push of nested.pushes || []) pushes.push({ ...push, contexts: [...(heredocBody ? [] : [command.slice(0, span.start)]), ...(push.contexts || [])] });
+    for (const action of nested.actions) actions.push({ ...action, contexts: [...(heredocBody ? [] : [command.slice(0, span.start)]), ...(action.contexts || [])] });
   }
-  return { pushes };
+  return { actions };
 }
 
-/** {danger} | {push, allowPush} | {} for one command string. */
-function analyze(command, depth = 0) {
+/** Collect actions needing repository or filesystem state after resolving nested shells. */
+function analyze(command, depth = 0, policyState = {}) {
   if (depth > 2) return { danger: 'nested shell depth exceeds policy' };
   const { heredocs, masked, active } = activeText(command);
   if (/:\s*\(\s*\)\s*\{[^}]*:\s*\|\s*:/.test(active)) return { danger: 'fork bomb' };
   if (LEDGER_REDIRECT.test(active)) return { danger: 'shell write to the evidence ledger or review.json (only athena writes them)' };
-  const substitution = analyzeSubstitutions(active, depth);
+  const substitution = analyzeSubstitutions(active, depth, policyState);
   if (substitution.danger) return substitution;
-  const pushes = [...substitution.pushes];
+  const actions = substitution.actions;
   // An unquoted body is expanded by bash: scan it on its own as well (findings only added).
   for (const span of heredocs.filter(h => !h.quoted)) {
-    const body = analyzeSubstitutions(command.slice(span.start, span.end), depth, true);
+    const body = analyzeSubstitutions(command.slice(span.start, span.end), depth, policyState, true);
     if (body.danger) return body;
-    pushes.push(...body.pushes.map(p => ({ ...p, contexts: [words.stripComments(masked.slice(0, span.start)), ...(p.contexts || [])] })));
+    actions.push(...body.actions.map(p => ({ ...p, contexts: [words.stripComments(masked.slice(0, span.start)), ...(p.contexts || [])] })));
   }
   const parsed = words.parse(active);
-  let pushIndex = 0;
   for (const [itemIndex, item] of parsed.entries()) {
     const name = item.name;
     const values = item.args.map(token => token.value);
-    const script = item.forwarded ?? (SHELLS.has(name) ? values[scriptIndex(values)] : undefined);
+    const state = item.env.ATHENA_SESSION_END === '1' ? { current: policyState.current } : policyState;
+    const wrapped = name === 'athena' && values[0] === 'run' && values.includes('--');
+    const argv = wrapped ? values.slice(values.indexOf('--') + 1) : [];
+    const script = item.forwarded ?? (SHELLS.has(name) ? values[scriptIndex(values)] :
+      wrapped ? (argv.length === 1 ? argv[0] : argv.map(shellQuote).join(' ')) : undefined);
     if (script !== undefined) {
-      const nested = analyze(script, depth + 1);
+      const nested = analyze(script, depth + 1, state);
       if (nested.danger) return nested;
-      pushes.push(...(nested.pushes || []).map(p => ({ ...p, contexts: [commandPrefix(parsed, itemIndex + 1), ...(p.contexts || [])] })));
+      actions.push(...nested.actions.map(p => ({ ...p, contexts: [commandPrefix(parsed, itemIndex + 1), ...(p.contexts || [])] })));
     }
     if (item.forwarded != null) continue;
+    const launch = policy.launchError(name, values, state.current);
+    if (launch) return { danger: launch };
+    const broad = state.warnings && policy.broadCheck(name, values);
+    if (broad && !state.warnings.length && state.current()?.stage !== 'ship') {
+      state.warnings.push({ rule: 'R18', message: broad + ' 会跑整组。会话中途只跑本刀单点，根全量留到会话末。' });
+    }
     if (writesLedger(item)) return { danger: 'shell write to the evidence ledger or review.json (only athena writes them)' };
-    if (name === 'rm' && hasRecursiveForce(values) && values.some(dangerousTarget)) return { danger: 'recursive force removal of root/home' };
+    if (name === 'rm' && hasRecursiveForce(values)) {
+      if (values.some(dangerousTarget)) return { danger: 'recursive force removal of root/home' };
+      const end = values.indexOf('--');
+      const targets = values.filter((v, i) => (end >= 0 && i > end) || !v.startsWith('-'));
+      actions.push({ command: active, index: itemIndex, kind: 'rm', targets });
+    }
     if (name === 'dd' && values.some(value => /^of=\/dev\/(?:sd|nvme|xvd|disk)/.test(value))) return { danger: 'raw block-device write' };
-    if (DB_CLIENTS.has(name) && /\bdrop\s+(?:table|database)\b/i.test(values.join(' '))) return { danger: 'DROP TABLE through database client' };
+    if (name === 'dropdb') return { danger: 'dropdb 将执行 DROP DATABASE' };
+    if (DB_CLIENTS.has(name)) {
+      const input = item.segment.before === '|' ? parsed[itemIndex - 1]?.args.map(t => t.value).join(' ') : '';
+      const sql = values.some(v => v.startsWith('<<')) ? active : [input, ...values].join(' ');
+      if (/\bdrop\s+(?:table|database|schema)\b/i.test(sql)) return { danger: 'DROP TABLE / DATABASE / SCHEMA 禁止执行' };
+    }
+    if (name === 'git' && words.gitSubcommand(item.args) === 'reset' && values.includes('--hard')) {
+      actions.push({ command: active, index: itemIndex, kind: 'reset' });
+    }
     if (name === 'git' && words.gitSubcommand(item.args) === 'push') {
-      const shape = pushShape(values.slice(values.indexOf('push') + 1));
-      if (forcePushToDefault(shape)) return { danger: 'force push to default branch' };
-      pushes.push({ command: active, index: pushIndex++, allowPush: item.env.ATHENA_ALLOW_PUSH === '1', force: shape.force && shape.refs.every(v => /^\+?HEAD$/.test(v)) });
+      const danger = pushError(values.slice(values.indexOf('push') + 1));
+      if (danger) return { danger };
+      actions.push({ command: active, index: itemIndex, kind: 'push', allowPush: item.env.ATHENA_ALLOW_PUSH === '1' });
     }
   }
   for (let i = 0; i + 1 < parsed.length; i += 1) {
@@ -195,41 +211,42 @@ function analyze(command, depth = 0) {
       return { danger: 'network response piped to shell' };
     }
   }
-  return pushes.length ? { push: true, allowPush: pushes.every(p => p.allowPush), pushes } : {};
+  const gitPushes = actions.filter(p => p.kind === 'push');
+  return { actions, push: gitPushes.length > 0, allowPush: gitPushes.every(p => p.allowPush) };
 }
 
-/**
- * {ctx, dir} of the project a push targets; ctx null when that repository has no .ai_state.
- * The session cwd is the strict fallback; a Codex workdir only acts as a leading `cd`.
- */
-function pushProjects(push, cwd, start, ctx) {
+/** Only pushes need the target project's sprint stage. */
+function actionTargets(action, cwd, start, ctx) {
   let dirs = [start];
-  for (const prefix of push.contexts || []) {
-    const targets = dirs.map(dir => project.pushTarget(prefix, cwd, dir, 0, true));
+  for (const prefix of action.contexts || []) {
+    const targets = dirs.map(dir => project.commandTarget(prefix, cwd, dir));
     if (targets.some(t => t.uncertain)) return [{ uncertain: true }];
     dirs = [...new Set(targets.flatMap(t => t.dirs || [t.dir]))];
   }
-  const targets = dirs.map(dir => project.pushTarget(push.command, cwd, dir, push.index));
+  const targets = dirs.map(dir => project.commandTarget(action.command, cwd, dir, action.index));
   if (targets.some(t => t.uncertain)) return [{ uncertain: true }];
   return targets.flatMap(target => (target.dirs || [target.dir]).map(dir => ({
-    ctx: dir === cwd || project.sameProject(dir, cwd, target.dest) ? ctx : context.load(dir), dir,
+    ctx: action.kind !== 'push' || dir === cwd || project.sameProject(dir, cwd, target.dest) ? ctx : context.load(dir), dir,
   })));
 }
 
 /** Hard gate. ev.tool === 'bash' at pre_tool. */
-function check(ev, ctx) {
+function check(ev, current, warnings = []) {
   const command = String(ev.command || '');
   if (!command) return null;
-  const verdict = analyze(command);
+  const verdict = analyze(command, 0, { current, warnings });
   if (verdict.danger) return { rule: 'H5', reason: `H5 shell safety: ${verdict.danger}` };
-  for (const push of verdict.pushes || []) {
-    if (push.allowPush) continue;
-    const cwd = path.resolve(ev.cwd);
-    for (const target of pushProjects(push, cwd, ev.workdir ? path.resolve(ev.workdir) : cwd, ctx)) {
-      if (target.uncertain) return { rule: 'H5', reason: 'H5 push: target repository is unresolved; entire command was not executed. Use an explicit git -C repository.' };
+  for (const action of verdict.actions) {
+    if (action.allowPush) continue;
+    const ctx = action.kind === 'push' ? current() : null;
+    for (const target of actionTargets(action, ev.cwd, ev.workdir || ev.cwd, ctx)) {
+      if (target.uncertain) return { rule: 'H5', reason: 'H5 ' + action.kind + ': target repository is unresolved; entire command was not executed. Use an explicit path.' };
       const { ctx: owner, dir } = target;
-      if (push.force && /^(?:main|master)$/.test(context.git(dir, ['symbolic-ref', '--short', 'HEAD']) || '')) {
-        return { rule: 'H5', reason: 'H5 shell safety: force push while main/master is checked out' };
+      if (action.kind !== 'push') {
+        const error = action.kind === 'reset' ? policy.resetError(dir)
+          : policy.removalError(dir, action.targets, context.git(ev.cwd, ['rev-parse', '--show-toplevel']));
+        if (error) return { rule: 'H5', reason: 'H5 shell safety: ' + error };
+        continue;
       }
       if (owner && (owner.invalid || !PUSH_OK_STAGES.has(owner.stage))) {
         const why = owner.invalid ? `state unknown (${owner.invalid})` : `stage=${owner.stage}`;

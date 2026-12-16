@@ -2,6 +2,8 @@
 
 按难度选写者与审查者。用户点名优先。
 
+外部写者显式指定的模型限 `gpt-6.2-sol`、`gpt-6.3-astra` 和 `grok-*`。`writer dispatch` 检查模型与项目在途数，`writer collect` 释放名额。
+
 | 难度 | 写者（开工） | review |
 |---|---|---|
 | 一般、普通、稍难 | Codex（`gpt-6.2-sol` / high；较难、跨仓、返工 ≥2 轮换 `gpt-6.3-astra` / high） | 写者以外的另一族：codex 写 → Opus 审 |
