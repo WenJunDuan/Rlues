@@ -1,0 +1,9 @@
+sprint: "surge-health-20261216"
+shipped: "2026-12-16T13:14:26.318Z"
+tree_sha: "ff54b18b130c6f4f3f37dc448598bde036453017"
+review: {run: "48348349-7688-41c9-9c42-230525b1e810", verdict: "PASS"}
+final: {id: "023dfdb87eb7", command: "python3 -m unittest discover -s .ai_state/.runtime/surge-sections.ebHqOZyL -v", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "两份 Mac 配置仅将 Home 原默认端口改为 41642，运行实例双栈绑定该端口且在线，其他设备及用户自定端口保持原样。验证: athena run --covers AC1 -- python3 -m unittest surge.tests.test_runtime", evidence: ["3f48af91b781","13ecfc03902a","617544205479","023dfdb87eb7"]}
+  - {id: AC2, text: "无需任何备份即可完成四份配置的解析、分流、模块、脚本与 Mac 实际运行检查，News 走美国组，iCloud 与共享网关默认直连，私有字段和其他功能保留。验证: athena run --covers AC2 -- python3 -m unittest surge.tests.test_apple", evidence: ["3f48af91b781","13ecfc03902a","617544205479"]}
+  - {id: AC3, text: "验收后上轮专用备份与其中的工作副本全部移除，现用配置和模块独立可用。验证: athena run 检查目录不存在并重跑本机全套验收。", evidence: ["6c1bd8386eae","617544205479"]}

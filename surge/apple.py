@@ -134,7 +134,17 @@ def render(text: str, device: str) -> str:
     def block(label: str, content: list[str]) -> None:
         out.extend([f"# >>> Rlues Apple {label}", *content, f"# <<< Rlues Apple {label}"])
 
+    section = ""
     for line in text.splitlines():
+        if line.startswith("["):
+            section = line.strip()
+        # The standalone Tailscale client already owns UDP 41641 on this Mac.
+        if (
+            device == "SurgeProMac.conf"
+            and section == "[Tailscale Home]"
+            and line == "listen-port = 41641"
+        ):
+            line = "listen-port = 41642"
         if line == CN_RULE or any(
             k in line
             for k in (
@@ -156,10 +166,15 @@ def render(text: str, device: str) -> str:
                 if "claude.list" not in line
                 else "# ======== 6 人工智能 ========"
             )
-        if line.startswith("# ") and "适配 Surge" in line:
-            line = line.replace("2026-12-09", "2026-12-16").replace(
-                "预留 6.11+ MCP Server 与 6.13+ vif-lockdown", "支持 6.13+ vif-lockdown"
+        if line.startswith("# ") and device == "SurgeProMac.conf":
+            line = line.replace(
+                "预留 6.11+ MCP Server 与 6.13+ vif-lockdown", "启用 6.13+ vif-lockdown"
             )
+            line = line.replace(
+                "预留 listen-port / allow-peer-access", "启用 listen-port / allow-peer-access"
+            )
+        if line.startswith("# ") and "适配 Surge" in line:
+            line = line.replace("2026-12-09", "2026-12-16")
         if line.startswith("hostname = ") and "boxjs.com" in line:
             keep = [
                 h.strip()

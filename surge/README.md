@@ -9,6 +9,8 @@
 - ` Apple 智能` 默认跟随原人工智能组，TV 默认跟随美国组。` Siri 与搜索` 跟随 Apple 智能，可改 DIRECT。TV 的 Siri 默认直连。
 - 普通 iCloud、账户和推送直连。保留通用苹果组、影音组和广告过滤。主配置例外在设备原有的 Mac 进程规则之后。
 
+Mac 的 Surge 使用 UDP 41642，给独立 Tailscale 客户端留出 41641。生成器只迁移 Mac 的 Home 段中原有的 41641。iOS 端口和其他自选端口保持原值。如果路由器专门为 Surge 配置了 UDP 端口转发，目标端口需与 Mac 的 Surge 一致。
+
 ## 模块
 
 安装前保留原模块。每一对只启用一个版本，分别在设备上操作。Mac 和 iOS 使用同一份功能定义，各自维护策略选择。TV 无需安装这些模块即可使用内联分流。
@@ -25,4 +27,4 @@
 
 通过 `python3 surge/apple.py <原配置绝对路径> <仓库外的新文件路径>` 生成副本。输入文件名限 SurgePro.conf、SurgeProMac.conf 和 SurgeProTV.conf。命令不覆盖已有文件，也不重载客户端。分流规则在成对的 Rlues Apple 标记内生成，设备差异保持在标记外。模板中的 Tailscale 占位符要使用设备自身的认证信息替代，不能用模板覆盖已登录的本机配置。
 
-从仓库根目录运行 `python3 -m unittest surge.tests.test_apple` 做无私有数据的回归检查。本机完整验收另需指定 `SURGE_BACKUP`、`SURGE_CLOUD_DIR` 和 `SURGE_LOCAL_DIR`，对应已校验的备份根目录、三端配置目录和 Mac 运行目录。本机检查依赖 Surge CLI 及已经加载的新配置，包含对实际规则、资源、DNS 和 Tailscale 状态的读取。
+从仓库根目录运行 `python3 -m unittest discover -s surge/tests -v` 做离线回归。完整验收需将环境变量 SURGE_CLOUD_DIR 和 SURGE_LOCAL_DIR 分别指向三端配置目录和 Mac 运行目录，并在 Mac 加载配置后运行同一检查。测试直接读取现用文件和 Surge CLI 的运行状态，校验规则、模块、脚本摘要、DNS、系统代理例外和 Tailscale 双栈端口，无需历史副本。本机检查以当前设备的登录方式、默认选路和上述端口为准。

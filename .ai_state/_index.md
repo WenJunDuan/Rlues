@@ -6,7 +6,7 @@ stage: ""
 sprint: ""
 roadmap: "2026-11-29-rules-evolution"
 next_action: ""
-route: ["2026-12-16 shipped surge-apple-20261216","2026-12-16 Feature surge-apple-20261216","2026-12-07 shipped k6-agents-quiet"]
+route: ["2026-12-16 shipped surge-health-20261216","2026-12-16 Bugfix surge-health-20261216","2026-12-16 shipped surge-apple-20261216"]
 parallel_writers: 1
 exemptions: []
 flags: {}

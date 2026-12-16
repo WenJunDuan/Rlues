@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "run": "48348349-7688-41c9-9c42-230525b1e810",
+  "scope": "implementation",
+  "base_commit": "e3eb34f",
+  "tree_sha": "ff54b18b130c6f4f3f37dc448598bde036453017",
+  "ignore": [],
+  "packet_sha": "6e69a5c09de4f3546824656201ae90f3d8204ea84f7a4f2e7f6e76902733b899",
+  "ac_sha": "4f5b7de3651a9598da1a2b58a5621254cb9f58ca94e51f45bf6468e0025c5215",
+  "output_sha": "c139f4121d2067d4412a4202a9fe276832ffb941c4c8a3fc1b932f200c527e58",
+  "verdict": "PASS",
+  "findings": [
+    {
+      "sev": "P3",
+      "loc": "surge/tests/test_runtime.py:52",
+      "text": "AC1 的部署检查在整个文件中查找端口。若云端 Mac 配置的 Home 段缺少端口，而 Work 段使用 41642，检查仍会通过。建议限定在 Home 段内断言。",
+      "tag": "test-gap"
+    }
+  ],
+  "reviewer": {
+    "platform": null,
+    "agent_id": null,
+    "family": "openai"
+  },
+  "accepted_at": "2026-12-16T13:14:14.603Z"
+}

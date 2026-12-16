@@ -52,6 +52,8 @@ ROUTES = {
     "news-todayconfig-edge.apple.com": NEWS,
     "news-assets.apple.com": NEWS,
     "news-app-events.apple.com": NEWS,
+    "news-sports-events.apple.com": NEWS,
+    "news-client.apple.com": NEWS,
 }
 
 
@@ -67,22 +69,24 @@ def cli(*args: str) -> str:
     return subprocess.check_output([CLI, *args], text=True, stderr=subprocess.DEVNULL)
 
 
-def profile_pairs() -> list[tuple[Path, Path]]:
-    base = Path(os.environ["SURGE_BACKUP"]) / "original"
+def profiles() -> list[Path]:
     cloud = Path(os.environ["SURGE_CLOUD_DIR"])
     local = Path(os.environ["SURGE_LOCAL_DIR"])
-    return [
-        (base / "iCloud" / name, cloud / name)
-        for name in ("SurgePro.conf", "SurgeProMac.conf", "SurgeProTV.conf")
-    ] + [(base / "Mac/SurgeProMac.conf", local / "SurgeProMac.conf")]
+    return [cloud / name for name in ("SurgePro.conf", "SurgeProMac.conf", "SurgeProTV.conf")] + [
+        local / "SurgeProMac.conf"
+    ]
 
 
 class SourceTest(unittest.TestCase):
     def test_synthetic_profiles(self) -> None:
         fixture = """[General]
+[Tailscale Home]
+auth-key = example-only
 [Proxy Group]
 🚀 我的节点 = smart, policy-path=https://example.invalid/nodes
 [Rule]
+PROCESS-NAME,example,DIRECT
+DOMAIN,example.invalid,"▶ 国外媒体"
 DOMAIN-SUFFIX,push.apple.com,DIRECT
 # ======== 2.5 ads
 DOMAIN-SET,https://example.invalid/apple_cdn.conf,DIRECT
@@ -90,10 +94,18 @@ FINAL,DIRECT
 [Host]
 [MITM]
 hostname = boxjs.com
+ca-passphrase = example-only
+ca-p12 = example-only
 """
+        protected = [x for x in lines(fixture) if "example" in x]
         for filename in ("SurgePro.conf", "SurgeProMac.conf", "SurgeProTV.conf"):
             result = render(fixture, filename)
             self.assertEqual(render(result, filename), result)
+            for row in protected:
+                self.assertEqual(lines(result).count(row), 1)
+            self.assertEqual(
+                set(re.findall(r"policy-path=([^,\n]+)", result)), {"https://example.invalid/nodes"}
+            )
             self.assertLess(
                 result.index("DOMAIN,mask.icloud.com,"), result.index("DOMAIN-SUFFIX,icloud.com,")
             )
@@ -104,62 +116,39 @@ hostname = boxjs.com
 
 
 @unittest.skipUnless(
-    all(os.environ.get(k) for k in ("SURGE_BACKUP", "SURGE_CLOUD_DIR", "SURGE_LOCAL_DIR")),
-    "本机验收需要指定备份与配置目录",
+    all(os.environ.get(k) for k in ("SURGE_CLOUD_DIR", "SURGE_LOCAL_DIR")),
+    "本机验收需要指定 iCloud 与 Mac 配置目录",
 )
 class AppleTest(unittest.TestCase):
     def test_profiles(self) -> None:
-        b = Path(os.environ["SURGE_BACKUP"])
-        manifest = json.loads((b / "SHA256.json").read_text())
-        for name, digest in manifest.items():
-            self.assertEqual(hashlib.sha256((b / "original" / name).read_bytes()).hexdigest(), digest)
-        for old, new in profile_pairs():
-            before, after = old.read_text(), new.read_text()
+        for new in profiles():
+            after = new.read_text()
             self.assertEqual(
                 subprocess.run([CLI, "--check", str(new)], capture_output=True, check=False).returncode,
                 0,
                 new.name,
             )
-            self.assertTrue(new.stat().st_mode & 0o077 == 0)
-            kept = [
-                x
-                for x in lines(before)
-                if not (
-                    "AppleIntelligence.list" in x
-                    or "apple_intelligence.conf" in x
-                    or "icloud_private_relay.conf" in x
-                    or x.startswith(("hostname = weather-", "ca-passphrase =", "ca-p12 ="))
-                    or (new.name == "SurgePro.conf" and x.startswith("vif-lockdown"))
-                    or (
-                        new.name == "SurgeProTV.conf"
-                        and x.startswith(("loglevel =", "read-etc-hosts ="))
-                    )
-                )
-            ]
+            self.assertFalse(new.is_symlink() or new.stat().st_mode & 0o077, new.name)
             actual = lines(after)
-            self.assertEqual(sum(x not in actual for x in kept), 0, new.name)
-            for key in ("ca-passphrase", "ca-p12", "auth-key"):
-
-                def values(text: str, field: str = key) -> list[str]:
-                    return [
-                        x
-                        for x in lines(text)
-                        if x.startswith(field + " =") and x.split("=", 1)[1].strip()
-                    ]
-
-                self.assertTrue(values(before) == values(after), key)
-            self.assertTrue(
-                set(re.findall(r"policy-path=([^,\n]+)", before))
-                == set(re.findall(r"policy-path=([^,\n]+)", after))
-            )
-            self.assertTrue(render(before, new.name) == after, new.name)
+            paths = re.findall(r"policy-path=([^,\n]+)", after)
+            self.assertEqual(len(set(paths)), 1, new.name)
+            self.assertEqual(len(paths), 1 if new.name == "SurgeProTV.conf" else 2, new.name)
+            if new.parent == Path(os.environ["SURGE_LOCAL_DIR"]):
+                for field in ("ca-p12", "ca-passphrase"):
+                    self.assertTrue(any(re.match(rf"^{field} = \S", x) for x in actual), field)
+                self.assertTrue("interactive-login = true" in actual)
+            elif new.name != "SurgeProTV.conf":
+                self.assertTrue(any(x.startswith("auth-key = ") for x in actual))
+            self.assertTrue(any("▶ 国外媒体" in x for x in actual))
+            if new.name == "SurgeProMac.conf":
+                self.assertTrue(any(x.startswith("PROCESS-NAME,") for x in actual))
             self.assertTrue(render(after, new.name) == after, new.name)
             self.assertFalse("weather-analytics-events.apple.com" in after, new.name)
             self.assertEqual("vif-lockdown = true" in actual, new.name == "SurgeProMac.conf")
-            print("OK", old.parent.name, new.name, "原有设置与私密字段校验通过")
+            print("OK", new.parent.name, new.name, "语法与设备设置通过")
 
     def test_routes(self) -> None:
-        for _, f in profile_pairs():
+        for f in profiles():
             data = f.read_text()
             rules = lines(data.split("[Rule]")[1].split("\n[Host]\n")[0])
             for obsolete in (
@@ -200,16 +189,13 @@ class AppleTest(unittest.TestCase):
             print(f.name, len(ROUTES), "个域名和 DNS 顺序通过")
 
     def test_modules(self) -> None:
-        b = Path(os.environ["SURGE_BACKUP"]) / "original"
         m = (ROOT / "module/AppleNews.sgmodule").read_text()
-        old = (b / "state/news.txt").read_text()
-        self.assertEqual(lines(old.split("[Script]")[1]), lines(m.split("[Script]")[1]))
+        self.assertIn('CountryCode:"US"', m)
         self.assertIn('DOMAIN,gateway.icloud.com,"' + GATEWAY + '"', m)
         self.assertIn('News.list,"' + NEWS + '"', m)
-        self.assertEqual(
-            (ROOT / "module/Fries.DNS.sgmodule").read_bytes(),
-            (b / "Rlues/surge/module/Fries.DNS.sgmodule").read_bytes(),
-        )
+        current_dns = cli("module", "show", "🍟 Fries: 🌐 DNS (定制)")
+        dns = (ROOT / "module/Fries.DNS.sgmodule").read_text()
+        self.assertTrue(lines(current_dns[current_dns.index("#!name") :]) == lines(dns), "Fries DNS")
         general = (ROOT / "module/Fries.General.sgmodule").read_text()
         for file in ("AppleNews.sgmodule", "Fries.General.sgmodule", "LocationService-Local.sgmodule"):
             for env in ("SURGE_LOCAL_DIR", "SURGE_CLOUD_DIR"):
@@ -220,7 +206,7 @@ class AppleTest(unittest.TestCase):
                 )
         self.assertIn("hostname = %INSERT%", general)
         self.assertNotIn("hostname-disabled =", general)
-        for _, f in profile_pairs():
+        for f in profiles():
             hosts = (
                 next(x for x in lines(f.read_text()) if x.startswith("hostname ="))
                 .split(" = ")[1]
@@ -244,7 +230,17 @@ class AppleTest(unittest.TestCase):
                 for row in lines(effective)
             )
         )
-        self.assertEqual(effective.count("📰 News.v1.configs.request ="), 1)
+        for name in ("v1.configs", "analyticseventsv2.async", "v1.search"):
+            scripts = [x for x in lines(effective) if x.startswith(f"📰 News.{name}.request =")]
+            self.assertEqual(len(scripts), 1, name)
+            self.assertTrue('CountryCode="US"' in scripts[0], name)
+        news = (ROOT / "module/AppleNews.sgmodule").read_text()
+        mitm = next(x for x in lines(news) if x.startswith("hostname = %APPEND% "))
+        for host in mitm.split("%APPEND% ")[1].split(", "):
+            self.assertTrue(
+                any(x.startswith("hostname = ") and host in x.split(", ") for x in lines(effective)),
+                host,
+            )
         resources = json.loads(cli("--raw", "external-resource", "list"))["defines"]
         self.assertTrue(all(item["ready"] for item in resources))
         self.assertEqual(
@@ -276,22 +272,19 @@ class AppleTest(unittest.TestCase):
             self.assertTrue(any(k in (r.get("server") or "") for k in ("223.5.5.5", "1.12.12.12")), h)
 
     def test_compatibility(self) -> None:
-        b = Path(os.environ["SURGE_BACKUP"])
-        manifest = json.loads((b / "location-SHA256.json").read_text())
+        # Pinned original iRingo LocationService 1.0.1 JavaScript, kept only on the devices.
+        scripts = {
+            "request": "7d5485f6420b8505e7636423a04bfd75bdded10e37b9f667cf958b6f5711658d",
+            "response": "c3cbe06b7dc684d35c69018c732abd5ed67e4c63a31badeb7fa63fd81dd42284",
+        }
         effective = cli("dump", "profile", "effective")
-        for k, expected in manifest.items():
-            self.assertEqual(
-                hashlib.sha256((b / "location-original" / k).read_bytes()).hexdigest(), expected
-            )
-            if k.endswith(".js"):
-                name = "LocationService." + k
-                for env in ("SURGE_LOCAL_DIR", "SURGE_CLOUD_DIR"):
-                    f = Path(os.environ[env]) / name
-                    self.assertTrue(f.exists(), name)
-                    self.assertEqual(hashlib.sha256(f.read_bytes()).hexdigest(), expected)
-                self.assertEqual(
-                    effective.count("script-path=" + name), 1 if k.startswith("request") else 2
-                )
+        for kind, expected in scripts.items():
+            name = f"LocationService.{kind}.bundle.js"
+            for env in ("SURGE_LOCAL_DIR", "SURGE_CLOUD_DIR"):
+                f = Path(os.environ[env]) / name
+                self.assertTrue(f.is_file() and not f.is_symlink(), name)
+                self.assertEqual(hashlib.sha256(f.read_bytes()).hexdigest(), expected)
+            self.assertEqual(effective.count("script-path=" + name), 1 if kind == "request" else 2)
         bindings = [
             line
             for line in lines(effective)
