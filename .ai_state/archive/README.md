@@ -91,3 +91,4 @@
 | sprints/surge-single-apple/ | archive/sprints/2026-12/surge-single-apple/ |
 | sprints/surge-location-assets/ | archive/sprints/2026-12/surge-location-assets/ |
 | sprints/surge-dns-location/ | archive/sprints/2026-12/surge-dns-location/ |
+| sprints/extrm-public/ | archive/sprints/2026-12/extrm-public/ |
