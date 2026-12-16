@@ -1,4 +1,4 @@
-#!name = iRingo 定位服务（本地 1.0.1）
+#!name =  iRingo: 📍 LocationService.sgmodule
 #!desc = 脚本文件必须随主配置保存在同一目录。与原 LocationService 二选一。
 #!openUrl = http://boxjs.com/#/app/iRingo.LocationService
 #!author = VirgilClyne[https://github.com/VirgilClyne]
