@@ -1,0 +1,8 @@
+# iCloud 专用代理的 UDP 入口、TCP 回退、配置和探测。
+DOMAIN,mask.icloud.com
+DOMAIN,mask-h2.icloud.com
+DOMAIN,mask-api.icloud.com
+DOMAIN,mask-canary.icloud.com
+DOMAIN,mask.apple-dns.net
+DOMAIN,mask-api.fe2.apple-dns.net
+DOMAIN,canary.mask.apple-dns.net

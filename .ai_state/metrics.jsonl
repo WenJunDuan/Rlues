@@ -1,2 +1,4 @@
 {"sprint":"k6-resident-rules-out","run":"365b671d-118b-4257-a110-1072c0f00943","verdict":"PASS","findings":2,"tokens":null,"at":"2026-12-07T15:07:58.900Z"}
 {"sprint":"k6-agents-quiet","run":"9f7a774a-21a7-4527-9ff4-9eb991942dde","verdict":"PASS","findings":1,"tokens":null,"at":"2026-12-07T15:34:59.328Z"}
+{"sprint":"surge-apple-20261216","run":"c8a3c106-6b2e-4938-b5b2-178246d2b90d","verdict":"REWORK","findings":1,"tokens":null,"at":"2026-12-16T13:01:27.655Z"}
+{"sprint":"surge-apple-20261216","run":"ffe590c2-312b-4d2c-b3e9-7cd8e6cedbb4","verdict":"PASS","findings":0,"tokens":null,"at":"2026-12-16T13:03:17.726Z"}

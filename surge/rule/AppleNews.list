@@ -1,0 +1,9 @@
+# iRingo News 3.2.1 的接口与 News 专用资源。共享网关另行选路。
+DOMAIN,news-edge.apple.com
+DOMAIN,news-todayconfig-edge.apple.com
+DOMAIN,news-events.apple.com
+DOMAIN,news-sports-events.apple.com
+DOMAIN,news-client.apple.com
+DOMAIN,news-client-search.apple.com
+DOMAIN,news-assets.apple.com
+DOMAIN,news-app-events.apple.com

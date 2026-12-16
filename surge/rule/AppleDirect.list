@@ -1,0 +1,18 @@
+# 在 News、专用代理、AI 例外之后使用。避免泛匹配 apple.com 影响影音与其他服务。
+DOMAIN,captive.apple.com
+DOMAIN,time.apple.com
+DOMAIN,gspe1-ssl.ls.apple.com
+DOMAIN,idmsa.apple.com
+DOMAIN,gsa.apple.com
+DOMAIN,account.apple.com
+DOMAIN,appleid.apple.com
+DOMAIN,sequoia.cdn-apple.com
+DOMAIN,pba.apple.com
+DOMAIN,static.ess.apple.com
+DOMAIN-SUFFIX,icloud.com
+DOMAIN-SUFFIX,icloud.com.cn
+DOMAIN-SUFFIX,icloud.apple.com
+DOMAIN-SUFFIX,icloud-content.com
+DOMAIN-SUFFIX,apple-cloudkit.com
+DOMAIN-SUFFIX,apple-livephotoskit.com
+DOMAIN-SUFFIX,apzones.com

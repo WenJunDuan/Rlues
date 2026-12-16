@@ -1,0 +1,11 @@
+sprint: "surge-apple-20261216"
+shipped: "2026-12-16T13:03:18.173Z"
+tree_sha: "067f22e00b5844c3e2895e4f61da088723f6754f"
+review: {run: "ffe590c2-312b-4d2c-b3e9-7cd8e6cedbb4", verdict: "PASS"}
+final: {id: "66f17408e857", command: "node --check '/Users/mi_manchi/Library/Mobile Documents/com~apple~CloudDocs/Documents/conf/LocationService.response.bundle.js'", kind: "lint", exit: 0}
+acceptance:
+  - {id: AC1, text: "三端、Mac 运行副本、仓库规则与模块均有私有可校验备份，四份更新的配置通过 Surge 解析，原订阅、证书、非空密钥、进程、Ponte、Tailscale 及媒体功能保留。验证: athena run --covers AC1 -- python3 -m unittest surge.tests.test_apple", evidence: ["a68e59b271cd"]}
+  - {id: AC2, text: "新分流在三端分开普通 iCloud、私有云计算、Siri、专用代理、美区 News 和共享网关。网关及专用代理默认直连且能独立切换，关键 Apple 域名不被通用 CDN、广告、旧 AI 及境外 DNS 抢先，保留其他规则。验证: athena run --covers AC2 -- python3 -m unitte", evidence: ["a68e59b271cd"]}
+  - {id: AC3, text: "定制 News 保留 3 条原脚本及必要解密，新闻与共享网关可分别选路。敏感 Apple 中继不解密，Fries DNS 原有映射及原面向的定制功能保留。验证: athena run --covers AC3 -- python3 -m unittest surge.tests.test_apple.AppleTest", evidence: ["a68e59b271cd"]}
+  - {id: AC4, text: "Mac 运行实例实际命中美国 News、普通 iCloud 和网关直连以及独立 AI、专用代理和媒体策略，News 脚本只启用一份。验证: athena run --covers AC4 -- python3 -m unittest surge.tests.test_apple.AppleTest.test_mac", evidence: ["a68e59b271cd"]}
+  - {id: AC5, text: "Mac 原定位模块的两个失效远端脚本有校验过的原件和本地副本，保持原参数与命中范围，三个脚本绑定各只加载一次。合并后的代理例外列表保留 Ponte 网段切分，系统和配置一致，Tailscale 保持在线。验证: athena run --covers AC5 -- python3 -m unittest surge.t", evidence: ["a68e59b271cd"]}
