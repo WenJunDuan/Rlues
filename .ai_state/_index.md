@@ -6,7 +6,7 @@ stage: ""
 sprint: ""
 roadmap: "2026-11-29-rules-evolution"
 next_action: ""
-route: ["2026-12-16 shipped surge-single-apple","2026-12-16 Refactor surge-single-apple","2026-12-16 shipped surge-layout-20261216"]
+route: ["2026-12-16 shipped surge-location-assets","2026-12-16 Quick surge-location-assets","2026-12-16 shipped surge-single-apple"]
 parallel_writers: 1
 exemptions: []
 flags: {}
