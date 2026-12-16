@@ -1,0 +1,43 @@
+# 固定直连。DNS 地址按设备分组，具体策略和 no-resolve 由主配置指定。
+[Ruleset Rlues-AppleCore]
+DOMAIN,ppq.apple.com
+DOMAIN-SUFFIX,itunes.apple.com
+DOMAIN-SUFFIX,apps.apple.com
+DOMAIN-SUFFIX,mzstatic.com
+DOMAIN-SUFFIX,push.apple.com
+DOMAIN,gateway.icloud.com
+DOMAIN,probe.icloud.com
+DOMAIN,pong.icloud.com
+DOMAIN,statici.icloud.com
+
+[Ruleset Rlues-DNSLocal]
+IP-CIDR,223.5.5.5/32
+IP-CIDR,223.6.6.6/32
+IP-CIDR,1.12.12.12/32
+IP-CIDR,120.53.53.53/32
+IP-CIDR,119.29.29.29/32
+IP-CIDR,180.76.76.76/32
+IP-CIDR,180.184.1.1/32
+
+[Ruleset Rlues-DNSLocalTV]
+IP-CIDR,223.5.5.5/32
+IP-CIDR,1.12.12.12/32
+IP-CIDR,119.29.29.29/32
+
+[Ruleset Rlues-Cloud]
+DOMAIN,captive.apple.com
+DOMAIN,time.apple.com
+DOMAIN,gspe1-ssl.ls.apple.com
+DOMAIN,idmsa.apple.com
+DOMAIN,gsa.apple.com
+DOMAIN,account.apple.com
+DOMAIN,appleid.apple.com
+DOMAIN,sequoia.cdn-apple.com
+DOMAIN,pba.apple.com
+DOMAIN,static.ess.apple.com
+DOMAIN-SUFFIX,icloud.com
+DOMAIN-SUFFIX,icloud.apple.com
+DOMAIN-SUFFIX,icloud-content.com
+DOMAIN-SUFFIX,apple-cloudkit.com
+DOMAIN-SUFFIX,apple-livephotoskit.com
+DOMAIN-SUFFIX,apzones.com
