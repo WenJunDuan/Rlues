@@ -1,0 +1,7 @@
+sprint: "extrm-public"
+shipped: "2026-12-16T14:41:30.932Z"
+tree_sha: "35c65a3d884d19d6d56e37cba2a2004d47178424"
+review: {run: "455b2735-f738-42ac-8227-f18da6c8ad76", verdict: "PASS"}
+final: {id: "8a4f6d215d55", command: "python3 -m unittest discover -s .ai_state/.runtime/extrm -v", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "通用列表与 Quantumult X 原生订阅逐条对应此前八组规则，三端候选配置保留策略、顺序和全部本地例外，仓库不新增测试、Python 或私有文件。 验证: athena run --covers AC1 -- python3 -m unittest discover -s .ai_state/.runtime/e", evidence: ["8a4f6d215d55"]}

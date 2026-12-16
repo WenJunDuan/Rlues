@@ -93,3 +93,4 @@
 | sprints/surge-dns-location/ | archive/sprints/2026-12/surge-dns-location/ |
 | sprints/surge-common-lists/ | archive/sprints/2026-12/surge-common-lists/ |
 | sprints/surge-live-rules/ | archive/sprints/2026-12/surge-live-rules/ |
+| sprints/extrm-public/ | archive/sprints/2026-12/extrm-public/ |
