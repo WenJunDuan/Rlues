@@ -88,3 +88,4 @@
 | sprints/surge-apple-20261216/ | archive/sprints/2026-12/surge-apple-20261216/ |
 | sprints/surge-health-20261216/ | archive/sprints/2026-12/surge-health-20261216/ |
 | sprints/surge-layout-20261216/ | archive/sprints/2026-12/surge-layout-20261216/ |
+| sprints/surge-single-apple/ | archive/sprints/2026-12/surge-single-apple/ |

@@ -1,4 +1,4 @@
-# 在 News、专用代理、AI 例外之后使用。避免泛匹配 apple.com 影响影音与其他服务。
+# 在 News 和 Apple 服务例外之后匹配。中国大陆 iCloud 域名由上游 apple_cn.conf 覆盖。
 DOMAIN,captive.apple.com
 DOMAIN,time.apple.com
 DOMAIN,gspe1-ssl.ls.apple.com
@@ -10,7 +10,6 @@ DOMAIN,sequoia.cdn-apple.com
 DOMAIN,pba.apple.com
 DOMAIN,static.ess.apple.com
 DOMAIN-SUFFIX,icloud.com
-DOMAIN-SUFFIX,icloud.com.cn
 DOMAIN-SUFFIX,icloud.apple.com
 DOMAIN-SUFFIX,icloud-content.com
 DOMAIN-SUFFIX,apple-cloudkit.com

@@ -2,3 +2,10 @@
 /conf/
 # Locally installed iRingo bundles stay on this device.
 /module/LocationService.*.bundle.js
+
+# Local verification tools and caches.
+tests/
+*.py
+*.py[cod]
+__pycache__/
+.pytest_cache/

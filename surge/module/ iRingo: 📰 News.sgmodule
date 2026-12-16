@@ -1,5 +1,5 @@
 #!name =  iRingo: 📰 News.sgmodule
-#!desc = 适用 SurgePro 三端。首次加载需要时单独切换 CloudKit 网关。与上游 News 模块二选一。
+#!desc = 新闻分流由主配置固定走美国节点，CloudKit 网关直连。与上游 News 模块二选一。
 #!openUrl = http://boxjs.com/#/app/iRingo.News
 #!author = VirgilClyne[https://github.com/VirgilClyne]
 #!homepage = https://NSRingo.github.io/guide/apple-news
@@ -9,12 +9,6 @@
 #!version = 3.2.1
 #!arguments=CountryCode:"US",NewsPlusUser:true,LogLevel:"WARN"
 #!arguments-desc=CountryCode: 国家或地区代码\n    ├ AUTO: 🇺🇳自动（跟随地区检测结果）\n    ├ CN: 🇨🇳中国大陆\n    ├ HK: 🇭🇰香港\n    ├ TW: 🇹🇼台湾\n    ├ SG: 🇸🇬新加坡\n    ├ US: 🇺🇸美国\n    ├ JP: 🇯🇵日本\n    ├ AU: 🇦🇺澳大利亚\n    ├ GB: 🇬🇧英国\n    ├ KR: 🇰🇷韩国\n    ├ CA: 🇨🇦加拿大\n    └ IE: 🇮🇪爱尔兰\n不同国家或地区提供的内容或有差别。\n\nNewsPlusUser: [搜索]显示News+内容\n是否显示News+搜索结果。\n\nLogLevel: [调试] 日志等级\n    ├ OFF: 关闭\n    ├ ERROR: ❌ 错误\n    ├ WARN: ⚠️ 警告\n    ├ INFO: ℹ️ 信息\n    ├ DEBUG: 🅱️ 调试\n    └ ALL: 全部\n选择脚本日志的输出等级，低于所选等级的日志将全部输出。\n
-
-[Rule]
-# 首次加载或内容不全时可临时切到美国，日常直连。
-DOMAIN,gateway.icloud.com," CloudKit 网关"
-# 📰 News
-RULE-SET,https://github.com/NSRingo/News/releases/download/v3.2.1/News.list," 美区新闻"
 
 [Script]
 📰 News.v1.configs.request = type=http-request, pattern=^https?:\/\/news(-todayconfig)?-edge\.apple\.com\/v1\/configs, requires-body=1, script-path=https://github.com/NSRingo/News/releases/download/v3.2.1/request.bundle.js, argument=CountryCode="{{{CountryCode}}}"&NewsPlusUser="{{{NewsPlusUser}}}"&LogLevel="{{{LogLevel}}}"

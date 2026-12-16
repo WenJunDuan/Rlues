@@ -1,9 +1,0 @@
-# Apple 私有云计算与扩展。Siri、搜索见 AppleSiri.list，Private Relay 单独选路。
-# https://support.apple.com/zh-cn/101555
-DOMAIN-SUFFIX,apple-relay.cloudflare.com
-DOMAIN-SUFFIX,apple-relay.fastly-edge.com
-DOMAIN,cp4.cloudflare.com
-DOMAIN-SUFFIX,apple-relay.apple.com
-# 沿用两个专用别名，优先于 mask 和其他 Apple DNS 规则。
-DOMAIN-SUFFIX,apple-relay.mask.apple-dns.net
-DOMAIN-SUFFIX,apple-relay.akamaized.net
