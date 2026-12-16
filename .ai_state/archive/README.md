@@ -87,3 +87,4 @@
 | sprints/k6-agents-quiet/ | archive/sprints/2026-12/k6-agents-quiet/ |
 | sprints/surge-apple-20261216/ | archive/sprints/2026-12/surge-apple-20261216/ |
 | sprints/surge-health-20261216/ | archive/sprints/2026-12/surge-health-20261216/ |
+| sprints/surge-layout-20261216/ | archive/sprints/2026-12/surge-layout-20261216/ |

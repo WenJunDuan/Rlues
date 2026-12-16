@@ -1,0 +1,4 @@
+# Local working copies contain private subscription URLs.
+/conf/
+# Locally installed iRingo bundles stay on this device.
+/module/LocationService.*.bundle.js

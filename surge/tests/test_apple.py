@@ -122,6 +122,12 @@ ca-p12 = example-only
 class AppleTest(unittest.TestCase):
     def test_profiles(self) -> None:
         for new in profiles():
+            if new.parent == Path(os.environ["SURGE_CLOUD_DIR"]):
+                copy = ROOT / "conf" / new.name
+                self.assertFalse(copy.is_symlink() or new.samefile(copy), new.name)
+                self.assertFalse(copy.stat().st_mode & 0o077, new.name)
+                self.assertTrue(copy.read_bytes() == new.read_bytes(), new.name)
+                subprocess.run(["git", "check-ignore", "-q", str(copy)], cwd=ROOT, check=True)
             after = new.read_text()
             self.assertEqual(
                 subprocess.run([CLI, "--check", str(new)], capture_output=True, check=False).returncode,
@@ -198,12 +204,9 @@ class AppleTest(unittest.TestCase):
         self.assertTrue(lines(current_dns[current_dns.index("#!name") :]) == lines(dns), "Fries DNS")
         general = (ROOT / "module/Fries.General.sgmodule").read_text()
         for file in ("AppleNews.sgmodule", "Fries.General.sgmodule", "LocationService-Local.sgmodule"):
-            for env in ("SURGE_LOCAL_DIR", "SURGE_CLOUD_DIR"):
-                self.assertTrue(
-                    (ROOT / "module" / file).read_bytes()
-                    == (Path(os.environ[env]) / file).read_bytes(),
-                    file,
-                )
+            source = ROOT / "module" / file
+            self.assertFalse(source.is_symlink(), file)
+            self.assertTrue(source.samefile(Path(os.environ["SURGE_LOCAL_DIR"]) / file), file)
         self.assertIn("hostname = %INSERT%", general)
         self.assertNotIn("hostname-disabled =", general)
         for f in profiles():
@@ -280,10 +283,10 @@ class AppleTest(unittest.TestCase):
         effective = cli("dump", "profile", "effective")
         for kind, expected in scripts.items():
             name = f"LocationService.{kind}.bundle.js"
-            for env in ("SURGE_LOCAL_DIR", "SURGE_CLOUD_DIR"):
-                f = Path(os.environ[env]) / name
-                self.assertTrue(f.is_file() and not f.is_symlink(), name)
-                self.assertEqual(hashlib.sha256(f.read_bytes()).hexdigest(), expected)
+            f = ROOT / "module" / name
+            self.assertTrue(f.is_file() and not f.is_symlink(), name)
+            self.assertEqual(hashlib.sha256(f.read_bytes()).hexdigest(), expected)
+            self.assertTrue(f.samefile(Path(os.environ["SURGE_LOCAL_DIR"]) / name), name)
             self.assertEqual(effective.count("script-path=" + name), 1 if kind == "request" else 2)
         bindings = [
             line

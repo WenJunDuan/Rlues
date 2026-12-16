@@ -1,0 +1,8 @@
+sprint: "surge-layout-20261216"
+shipped: "2026-12-16T13:18:42.466Z"
+tree_sha: "42e46c146180e3360fafb384ce523a1af2ba0023"
+review: {run: "", verdict: ""}
+final: {id: "4941f222a1bd", command: "python3 -m unittest discover -s surge/tests -v", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "三份 iCloud 配置原件仍在，surge/conf 的三个文件与原件逐字节相同、无组和其他用户权限、Git 已忽略且未跟踪。验证: athena run --covers AC1 -- python3 -m unittest surge.tests.test_apple.AppleTest.test_profile", evidence: ["2cd33dd7e8de","4941f222a1bd"]}
+  - {id: AC2, text: "三个本地模块与两个定位脚本集中在 surge/module，原 iCloud 配置目录移出这五个文件，Mac 仍能加载三模块及两个脚本，资源与原分流验收通过。验证: athena run --covers AC2 -- python3 -m unittest discover -s surge/tests -v", evidence: ["4941f222a1bd"]}
