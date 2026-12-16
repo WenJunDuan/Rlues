@@ -11,7 +11,9 @@ const DESIGN_PATHS = new Set(['Bugfix', 'Quick', 'Feature', 'Refactor', 'System'
 const STAGES = new Set(['plan', 'design', 'impl']);
 const PLACEHOLDER_PREFIXES = ['todo', 'tbd', 'fixme', 'wip', 'placeholder', '待定', '待补', '占位', '暂定', '...', '…'];
 const PLACEHOLDER_PHRASES = ['works correctly', 'works as expected', '功能正常', '正常工作', 'n/a'];
-const LINE = /^\s*[-*]\s+(?:\[[ xX]\]\s+)?\**AC(\d+)\**\s*[:：]\s*(.*)$/;
+const AC_ID = /^AC[1-9]\d*$/;
+const LINE = /^\s*[-*]\s+(?:\[[ xX]\]\s+)?\**(AC\d+)\**\s*[:：]\s*(.*)$/;
+const CANDIDATE = /^\s*(?:[-*|]\s*)?(?:\[[ xX]\]\s+)?\**AC(?:[-_\s]*\d|n?\s*[:：])/i;
 const LEGAL = '合法形态：行首 `- AC1: <可观测结果>`（或 `* AC1:`、`- [ ] AC1:`、表格行 `| AC1 | <结果> |`）；围栏内示例、TODO/待定/「功能正常」类占位不算';
 
 function placeholder(text) {
@@ -21,20 +23,35 @@ function placeholder(text) {
 }
 
 /** Acceptance criteria of a design: [{id, text}] outside code fences. */
-function criteria(text) {
+function criteria(text, strict = false) {
   const out = [];
+  const seen = new Set();
   let fence = false;
-  for (const raw of String(text || '').split(/\r?\n/)) {
+  for (const [i, raw] of String(text || '').split(/\r?\n/).entries()) {
     if (/^\s{0,3}(```|~~~)/.test(raw)) { fence = !fence; continue; }
     if (fence) continue;
     const m = raw.match(LINE);
-    if (m && !placeholder(m[2])) { out.push({ id: `AC${m[1]}`, text: m[2].trim() }); continue; }
     const cells = raw.trim().startsWith('|') ? raw.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim().replace(/^[*`]+|[*`]+$/g, '')) : [];
-    if (cells.length > 1 && /^AC\d+$/i.test(cells[0]) && !placeholder(cells.slice(1).join(' '))) {
-      out.push({ id: cells[0].toUpperCase(), text: cells.slice(1).join(' | ') });
+    const id = m ? m[1] : cells[0];
+    const body = m ? m[2].trim() : cells[1];
+    if (!AC_ID.test(id) || placeholder(body || '')) {
+      if (strict && (m || CANDIDATE.test(raw) || CANDIDATE.test(id))) throw new Error('design.md:' + (i + 1) + ' AC 格式错误。' + LEGAL);
+      continue;
     }
+    if (strict && seen.has(id)) throw new Error('design.md:' + (i + 1) + ' 重复 ' + id);
+    if (strict && (!behaviour(body) || /^测试通过[。.]?$/.test(body))) throw new Error(id + ' 请写可观测行为，命令放在「验证:」后');
+    seen.add(id);
+    out.push({ id, text: m ? body : cells.slice(1).join(' | ') });
   }
   return out;
+}
+
+function validateCriteria(text, covers = []) {
+  const acs = criteria(text, true);
+  if (!acs.length) throw new Error('design.md 缺少 AC。' + LEGAL);
+  const ids = new Set(acs.map(ac => ac.id));
+  for (const id of covers) if (!ids.has(id)) throw new Error('--covers ' + id + ' 未在 design.md 声明');
+  return acs;
 }
 
 /**
@@ -117,4 +134,4 @@ function shapeWarnings(ctx) {
   return out.map(message => ({ rule: 'H1', message }));
 }
 
-module.exports = { check, criteria, placeholder, implementationTargets, shapeWarnings, LEGAL };
+module.exports = { check, criteria, validateCriteria, AC_ID, placeholder, implementationTargets, shapeWarnings, LEGAL };

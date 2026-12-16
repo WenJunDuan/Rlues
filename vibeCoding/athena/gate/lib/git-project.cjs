@@ -46,14 +46,13 @@ function pushDestination(args) {
  * then the push's own -C options. Anything the guard cannot resolve keeps the strict answer:
  * an unresolved target (the caller must block).
  */
-function pushTarget(active, cwd, start = cwd, pushIndex = 0, contextOnly = false) {
-  let seenPushes = 0;
+function commandTarget(active, cwd, start, selected) {
+  const contextOnly = selected === undefined;
   const strict = { dir: cwd, dest: undefined, uncertain: true };
   if (REPO_REDIRECT_ENV.test(active)) return strict;
   let base = start;
   let possible = [start];
   const parsed = words.parse(active);
-  const selected = parsed.map((item, i) => item.name === 'git' && words.gitSubcommand(item.args) === 'push' ? i : -1).filter(i => i >= 0)[pushIndex];
   const limit = contextOnly ? parsed.length - 1 : selected;
   for (let itemIndex = 0; itemIndex < parsed.length; itemIndex += 1) {
     const item = parsed[itemIndex];
@@ -79,13 +78,13 @@ function pushTarget(active, cwd, start = cwd, pushIndex = 0, contextOnly = false
       base = possible[0];
       continue;
     }
-    if (item.name === 'git' && words.gitSubcommand(item.args) === 'push') {
-      if (contextOnly) continue;
-      if (seenPushes++ !== pushIndex) continue;
+    if (itemIndex === selected) {
+      if (item.name === 'rm') return { dir: base, dirs: possible };
       let dir = base;
       let i = 0;
       for (; i < values.length; i += 1) {
         const value = values[i];
+        if (value.startsWith('-C') && value !== '-C') return strict;
         if (value === '-C') {
           dir = resolveDir(values[i + 1], dir);
           if (!dir) return strict;
@@ -186,4 +185,4 @@ function sameProject(target, cwd, dest) {
   return false;
 }
 
-module.exports = { pushTarget, pushDestination, resolveDir, sameProject, sameRepository, normalizeRemote, REPO_REDIRECT_ENV };
+module.exports = { commandTarget, pushDestination, resolveDir, sameProject, sameRepository, normalizeRemote, REPO_REDIRECT_ENV };

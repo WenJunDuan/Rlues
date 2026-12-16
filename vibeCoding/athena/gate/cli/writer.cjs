@@ -10,6 +10,8 @@ const { spawnSync } = require('child_process');
 const { requireCtx, flags, UsageError } = require('./lib/common.cjs');
 const state = require('./lib/state.cjs');
 const { idle, SAFE_SLUG } = require('../lib/context.cjs');
+const { withLock } = require('../lib/pid-lock.cjs');
+const { writerError } = require('../rules/h4-isolation.cjs');
 
 const USAGE = `usage:
   athena writer dispatch --tool <name> --family <anthropic|openai|xai|…> [--model <m>] [--brief <file>] [--branch <name>]
@@ -34,7 +36,10 @@ const save = (ctx, rec) => fs.writeFileSync(recordFile(ctx), `${JSON.stringify(r
 
 function load(ctx) {
   let text;
-  try { text = fs.readFileSync(recordFile(ctx), 'utf8'); } catch (_) { return null; }
+  try { text = fs.readFileSync(recordFile(ctx), 'utf8'); } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  }
   try { return JSON.parse(text); } catch (error) {
     throw new Refusal(`${path.relative(ctx.mainRoot, recordFile(ctx))} is not valid JSON (${error.message})`, 'athena writer status');
   }
@@ -58,16 +63,35 @@ function rules(rec) {
   ].join('\n');
 }
 
+function checkDispatch(ctx, model) {
+  const dir = path.join(ctx.aiState, 'sprints');
+  let running = 0;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory() && load({ ...ctx, sprintDir: path.join(dir, entry.name) })?.status === 'dispatched') running++;
+  }
+  const error = writerError(model, Math.max(running, ctx.parallelWriters || 0));
+  if (error) throw new UsageError(error);
+}
+
+function editWindow(io, flags, action) {
+  const { runtime } = sprintCtx(io);
+  return withLock(path.join(runtime, 'writer.lock'), () => action(sprintCtx(io), flags, io));
+}
+
 function dispatch(argv, io) {
   const { flags: f, rest } = flags(argv, { tool: 'str', family: 'str', model: 'str', brief: 'str', branch: 'str' });
   if (rest.length || !f.tool || !f.family) throw new UsageError(USAGE);
   if (!SAFE_SLUG.test(f.tool)) throw new UsageError(`--tool "${f.tool}" must be a plain name (letters, digits, . _ -)`);
   if (!/^[a-z][a-z0-9_-]*$/.test(f.family)) throw new UsageError(`--family "${f.family}" must be a lowercase family name (anthropic, openai, xai, …)`);
-  const ctx = sprintCtx(io);
+  return editWindow(io, f, openWindow);
+}
+
+function openWindow(ctx, f, io) {
   const prior = load(ctx);
   if (prior && prior.status === 'dispatched') {
     throw new Refusal(`a writer dispatch is already open for ${ctx.sprint} (${prior.tool}, branch ${prior.branch})`, 'athena writer collect');
   }
+  checkDispatch(ctx, f.model);
   let brief;
   if (f.brief) {
     try { brief = crypto.createHash('sha256').update(fs.readFileSync(path.resolve(io.cwd, f.brief))).digest('hex'); }
@@ -135,7 +159,10 @@ function conflicts(dir, ours, theirs) {
 function collect(argv, io) {
   const { flags: f, rest } = flags(argv, { 'keep-worktree': 'bool', 'allow-untracked': 'bool' });
   if (rest.length) throw new UsageError(USAGE);
-  const ctx = sprintCtx(io);
+  return editWindow(io, f, closeWindow);
+}
+
+function closeWindow(ctx, f, io) {
   const rec = load(ctx);
   if (!rec) throw new Refusal(`no external writer recorded for ${ctx.sprint}`, DISPATCH);
   if (rec.status !== 'dispatched') throw new Refusal(`the writer record is already ${rec.status} (head ${String(rec.head || '').slice(0, 12)})`, 'athena writer status');
@@ -251,4 +278,4 @@ function main(argv, io) {
   }
 }
 
-module.exports = { main };
+module.exports = { main, checkDispatch };

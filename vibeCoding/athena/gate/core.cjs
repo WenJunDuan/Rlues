@@ -4,19 +4,14 @@
 const fs = require('fs');
 const path = require('path');
 const context = require('./lib/context.cjs');
-const attribution = require('./lib/attribution.cjs');
 const ledger = require('./lib/ledger.cjs');
-const evidence = require('./lib/evidence.cjs');
 const exemptions = require('./lib/exemptions.cjs');
 const issues = require('./lib/issues.cjs');
 const frontmatter = require('./lib/frontmatter.cjs');
 const { treeSha, usableGlob } = require('./lib/tree-sha.cjs');
 const h1 = require('./rules/h1-design.cjs');
-const h2 = require('./rules/h2-evidence.cjs');
-const h3 = require('./rules/h3-review.cjs');
 const h4 = require('./rules/h4-isolation.cjs');
 const h5 = require('./rules/h5-shell.cjs');
-const advisory = require('./rules/advisory.cjs');
 const { withRef } = require('./lib/refs.cjs');
 
 const allow = (extra = {}) => ({ decision: 'allow', warnings: [], ...extra });
@@ -78,11 +73,18 @@ function emptyCatHeredoc(command) {
   return [];
 }
 
-function preTool(ev, ctx) {
+function preTool(ev, current) {
   if (ev.tool === 'bash') {
-    const verdict = hard('H5', () => h5.check(ev, ctx));
+    const warnings = [];
+    const verdict = hard('H5', () => h5.check(ev, current, warnings));
     if (verdict) return block(verdict);
-    return allow({ warnings: [...emptyCatHeredoc(ev.command), ...h5.commitWarnings(ev.command)] });
+    return allow({ context: warnings[0]?.message, warnings: [...warnings, ...emptyCatHeredoc(ev.command), ...h5.commitWarnings(ev.command)] });
+  }
+  const ctx = current();
+  if (ev.tool === 'agent' && ev.agent && h4.isWriter(ev.agent)) {
+    const model = ev.platform === 'cx' ? ev.agent.model ?? ev.agent.def?.model : undefined;
+    const reason = h4.writerError(model, ctx?.parallelWriters);
+    if (reason) return block({ rule: 'H4', reason });
   }
   if (!ctx) return allow();
   if (ev.tool === 'write' && context.idle(ctx)) {
@@ -108,6 +110,8 @@ function preTool(ev, ctx) {
 function postTool(ev, base) {
   if (!base || ev.tool !== 'bash' || !ev.command || ev.via_athena_run) return allow();
   if (/(^|[\s;&|])athena(\.cjs)?\s+run\b|cli\.cjs\s+run\b/.test(ev.command)) return allow();
+  const evidence = require('./lib/evidence.cjs');
+  const attribution = require('./lib/attribution.cjs');
   const kind = evidence.classify(ev.command);
   if (!kind) return allow();
   // Charged to the sprint owning the worktree the command ran in / aimed at (G-012/G-013).
@@ -133,6 +137,9 @@ function stop(ev, ctx) {
   // Unknown state: writes and pushes are already strict; a read-only Stop only warns (AC7).
   if (ctx.invalid) return allow({ warnings: [{ rule: 'state', message: `project state unknown (${ctx.invalid}); fix .ai_state/_index.md` }] });
   if (ctx.stage !== 'ship') return allow();
+  const h2 = require('./rules/h2-evidence.cjs');
+  const h3 = require('./rules/h3-review.cjs');
+  const advisory = require('./rules/advisory.cjs');
   const verdict = hard('H2', () => h2.check(ev, ctx, tree(ctx), reviewIgnore(ctx))) || hard('H3', () => h3.check(ev, ctx, tree(ctx), reviewIgnore(ctx)));
   const warnings = advisory.run(ctx, ev, advisory.AT.ship);
   if (!verdict) {
@@ -162,20 +169,23 @@ function constitution(ev) {
   return { text: root ? text.split('${CLAUDE_PLUGIN_ROOT}').join(root).split('${PLUGIN_ROOT}').join(root) : text };
 }
 
+const LANGUAGE = '回复用户时只用中文。';
+
 /** Context injected at session start / prompt / after compaction. */
 function inject(ev, ctx) {
   const quiet = ev.event === 'session_start' && process.env.ATHENA_QUIET === '1';
   // The constitution is capped on its own; the state lines keep their 2000-char cap.
   const head = quiet ? {} : constitution(ev);
   const warn = head.warning ? [head.warning] : [];
-  if (!ctx) return allow({ context: head.text, warnings: warn });
+  if (!ctx) return allow({ context: ev.event === 'prompt' ? LANGUAGE : head.text, warnings: warn });
   const route = context.idle(ctx) ? '[athena] idle — no sprint in flight.'
     : `[athena] path=${ctx.path || '?'} stage=${ctx.stage || '?'} sprint=${ctx.sprint || '?'}`;
   if (quiet) return allow({ context: route });
-  const lines = [route];
+  const lines = [route, LANGUAGE];
   if (ctx.index.next_action) lines.push(`next_action: ${String(ctx.index.next_action).slice(0, 160)}`);
   const active = exemptions.review(ctx).filter(x => x.status === 'active');
   for (const x of active) lines.push(`exemption ${x.entry.key} until ${x.entry.until}: ${x.entry.reason}`);
+  const advisory = require('./rules/advisory.cjs');
   const warnings = ev.event === 'session_start' ? advisory.run(ctx, ev, advisory.AT.session) : [];
   const queued = ledger.drain(ctx);
   for (const w of [...warnings, ...queued].slice(0, 8)) lines.push(`advisory ${w.rule}: ${w.message}`);
@@ -193,7 +203,8 @@ function inject(ev, ctx) {
     } catch (_) { /* injection is best-effort */ }
   }
   const text = lines.join('\n');
-  const state = ev.event === 'prompt' && !queued.length ? undefined : text.slice(0, 2000);
+  const state = ev.event === 'prompt' && !queued.length
+    ? (process.env.ATHENA_QUIET === '1' ? LANGUAGE : undefined) : text.slice(0, 2000);
   return allow({ context: head.text ? `${head.text}\n\n${state}` : state, warnings: warn });
 }
 
@@ -205,20 +216,25 @@ function record(ctx, name, row) {
 }
 
 function handle(ev) {
-  const ctx = context.load(ev.cwd);
+  // Most shell calls need neither project state nor a Git subprocess.
+  let ctx;
+  const current = () => {
+    if (ctx === undefined) ctx = context.load(ev.cwd);
+    return ctx;
+  };
   let result;
   switch (ev.event) {
-    case 'pre_tool': result = preTool(ev, ctx); break;
-    case 'post_tool': case 'post_tool_fail': result = postTool(ev, ctx); break;
-    case 'stop': result = stop(ev, ctx); break;
-    case 'session_start': case 'prompt': case 'compact': result = inject(ev, ctx); break;
+    case 'pre_tool': result = preTool(ev, current); break;
+    case 'post_tool': case 'post_tool_fail': result = postTool(ev, current()); break;
+    case 'stop': result = stop(ev, current()); break;
+    case 'session_start': case 'prompt': case 'compact': result = inject(ev, current()); break;
     case 'subagent_start': case 'subagent_stop':
-      result = record(ctx, 'subagents.jsonl', { event: ev.event, type: ev.agent && ev.agent.type, id: ev.agent && ev.agent.id, platform: ev.platform });
+      result = record(current(), 'subagents.jsonl', { event: ev.event, type: ev.agent && ev.agent.type, id: ev.agent && ev.agent.id, platform: ev.platform });
       break;
-    case 'config': result = record(ctx, 'config-events.jsonl', { event: ev.raw_event, platform: ev.platform }); break;
+    case 'config': result = record(current(), 'config-events.jsonl', { event: ev.raw_event, platform: ev.platform }); break;
     default: result = allow();
   }
-  if (ctx && result.warnings.length && !['session_start', 'prompt', 'compact'].includes(ev.event)) {
+  if (result.warnings.length && !['session_start', 'prompt', 'compact'].includes(ev.event) && current()) {
     try { ledger.advise(ctx, result.warnings); } catch (_) { /* best-effort */ }
   }
   return result;

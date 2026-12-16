@@ -46,9 +46,8 @@ function realpath(p) {
 
 /** Worktree top level of cwd and the main checkout that owns its git common dir. */
 function roots(cwd) {
-  const top = git(cwd, ['rev-parse', '--show-toplevel']);
+  const [top, common] = (git(cwd, ['rev-parse', '--show-toplevel', '--git-common-dir']) || '').split('\n');
   if (!top) return { root: null, mainRoot: null };
-  const common = git(cwd, ['rev-parse', '--git-common-dir']);
   let mainRoot = top;
   if (common) {
     const abs = realpath(path.resolve(cwd, common));

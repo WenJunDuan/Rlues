@@ -10,6 +10,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const context = require('../lib/context.cjs');
+const { AC_ID, validateCriteria } = require('../rules/h1-design.cjs');
 const attribution = require('../lib/attribution.cjs');
 const evidence = require('../lib/evidence.cjs');
 const { treeSha } = require('../lib/tree-sha.cjs');
@@ -83,8 +84,9 @@ function parse(argv) {
   let rawCovers = '';
   for (let i = 0; i < head.length; i += 1) {
     if (head[i] === '--covers') {
+      if (opts.covers.length) throw new Error('run: --covers 只能指定一次，多个编号用逗号分隔');
       rawCovers = String(head[++i] || '');
-      opts.covers = rawCovers.split(',').map(s => s.trim()).filter(Boolean);
+      opts.covers = rawCovers.split(',').map(s => s.trim());
     } else if (head[i] === '--sprint') { opts.sprint = String(head[++i] || ''); // hot-sprint check: attribution.runOwner
     } else if (head[i] === '--env') {
       const match = String(head[++i] || '').match(/^([A-Za-z_][A-Za-z0-9_]*)=([\s\S]*)$/);
@@ -97,9 +99,9 @@ function parse(argv) {
     } else throw new Error(`run: unknown option ${head[i]}`);
   }
   if (!opts.cmd.length) throw new Error('run: missing command after --');
-  if (opts.covers.some(ac => !/^AC\d+$/.test(ac))) {
+  if (opts.covers.some(ac => !AC_ID.test(ac)) || new Set(opts.covers).size !== opts.covers.length) {
     // The corrected sample reuses the numbers the caller gave ("ac1 AC-2" → AC1,AC2).
-    const ids = (rawCovers.match(/\d+/g) || ['1', '2']).map(n => `AC${Number(n)}`).join(',');
+    const ids = [...new Set(rawCovers.match(/[1-9]\d*/g) || ['1', '2'])].map(n => 'AC' + n).join(',');
     throw new Error(`run: --covers takes AC ids like AC1,AC2 (got "${rawCovers}"). sample: athena run --covers ${ids} -- <cmd…>`);
   }
   return opts;
@@ -181,6 +183,10 @@ async function execute(opts, io) {
   const owned = attribution.runOwner(io.cwd, target, opts.sprint); // cross-repo → caller, target-bound (G-025)
   const ctx = owned.ctx && { ...owned.ctx, cwd: path.resolve(io.cwd) };
   const recording = Boolean(ctx && ctx.sprint);
+  if (opts.covers.length) {
+    if (!ctx?.sprintDir) throw new Error('run: --covers 缺少可归属的 sprint。' + owned.why);
+    validateCriteria(fs.readFileSync(path.join(ctx.sprintDir, 'design.md'), 'utf8'), opts.covers);
+  }
   const ignore = recording ? reviewIgnore(ctx) : [];
   const root = recording ? sourceRoot(ctx) : null;
   const before = recording ? treeSha(root, ignore) : null;

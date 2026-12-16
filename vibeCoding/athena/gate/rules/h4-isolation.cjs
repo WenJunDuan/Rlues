@@ -12,6 +12,15 @@ const DECLARATION = /\bworktree\s*[:=]\s*['"]?(\/[^\s'"]+)/i;
 const READ_ONLY_MARKER = /^[ \t]*readonly[ \t]*[:=][ \t]*true[ \t]*$/im;
 const READ_ONLY_TYPES = new Set(['explore', 'explorer', 'plan', 'architect', 'reviewer', 'claude-code-guide', 'statusline-setup']);
 const REUSES_IMPL_WORKTREE = new Set(['polish-worker', 'polish_worker']);
+const WRITER_LIMIT = 4;
+
+function writerError(model, running) {
+  if (model !== undefined && !/^(?:gpt-6\.2-sol|gpt-6\.3-astra|grok-[a-zA-Z0-9][\w.-]*)$/.test(model)) {
+    return 'writer --model 只允许 gpt-6.2-sol、gpt-6.3-astra 或 grok-*';
+  }
+  if (running >= WRITER_LIMIT) return `写者并发上限 ${WRITER_LIMIT}，请先收回在途写者`;
+  return null;
+}
 
 /** Registered worktrees other than the main one. */
 function linkedWorktrees(cwd) {
@@ -73,4 +82,4 @@ function check(ev, ctx) {
   };
 }
 
-module.exports = { check, isWriter, declaredIsolation, isLinkedWorktree, linkedWorktrees };
+module.exports = { check, writerError, isWriter, declaredIsolation, isLinkedWorktree, linkedWorktrees };

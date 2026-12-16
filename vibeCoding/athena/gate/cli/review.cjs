@@ -54,13 +54,16 @@ function resolveRun(ctx, id) {
 }
 
 function prepare(argv, io) {
-  const { flags: f } = flags(argv, { scope: 'str', recheck: 'str', 'user-approved': 'bool' });
+  const { flags: f, rest } = flags(argv, { scope: 'str', recheck: 'str', 'user-approved': 'bool' });
+  if (rest.length) throw new UsageError(USAGE);
   const scope = f.scope || 'implementation';
   if (!['implementation', 'design'].includes(scope)) throw new UsageError('--scope implementation|design');
   const ctx = requireCtx(io);
   if (!ctx.sprintDir || !fs.existsSync(path.join(ctx.sprintDir, 'design.md'))) throw new UsageError('no sprint with a design.md in flight');
-  roundGate(ctx, f['user-approved']);
   const design = fs.readFileSync(path.join(ctx.sprintDir, 'design.md'), 'utf8');
+  let ac;
+  try { ac = h1.validateCriteria(design); } catch (error) { throw new UsageError(error.message); }
+  roundGate(ctx, f['user-approved']);
   const base = String(frontmatter.parse(design).base_commit || '');
   const ignore = reviewIgnore(ctx);
   const root = sourceRoot(ctx);
@@ -71,7 +74,6 @@ function prepare(argv, io) {
   const dir = path.join(runsDir(ctx), run);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'files.json'), `${JSON.stringify({ run, scope, sprint: ctx.sprint, base_commit: base, tree_sha: tree, ignore, ac_sha: acSha(design), files: treeFiles(root, tree) })}\n`);
-  const ac = h1.criteria(design);
   // A cross-repo sprint (design `repo:`, G-026): base_commit and Changes are in that repository; the
   // pause/resume heads in log.md are the ledger's, so no paused-interval exclusion applies.
   const excluded = root === ctx.root ? excludedCommits(ctx, base) : [];
