@@ -1,21 +1,16 @@
 #!name=🍟 Fries: 🌐 DNS (定制)
-#!desc=(Mac/iOS/tvOS 通用) Apple 和境外域名独立解析； 基于 GetSomeFries DNS.sgmodule 改写：国内大厂域名交给自家 DNS 解析（CDN 调度更准）；路由器管理域名走系统解析。不改主配置 DNS 四项。
+#!desc=指定 Apple、境外服务、国内服务和路由器管理页的 DNS 解析器，适用于 Surge Mac、iOS 和 tvOS。
 #!author=VirgilClyne (upstream), adapted
 #!homepage=https://github.com/VirgilClyne/GetSomeFries/wiki/🌐-DNS
 #!icon=https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Server.png
 #!category=🍟 Fries
 
-# 与上游差异：
-# - 删 [General]：上游 encrypted-dns-follow-outbound-mode = false 会覆盖主配置 true（模块 [General] 优先级高于主配置），
-#   导致境外 DoH 不再走代理；use-local-host-item-for-proxy = true 会让代理请求使用下方静态 IP（FCM 静态 IP 已过时）
-# - DoH/DoQ 服务器统一写 IP 字面量：免 bootstrap 解析，且命中主配置 [Rule] 第 1 段 DNS IP 直连规则
-# - 删：FCM 静态 IP、ip6-* 映射、360（doh.360.cn 静态 IP 不可信）、原上游 TW/HE 映射、
-#   *.gifshow.com/*.kspkg.com（快手，上游误归字节）、Google CN 下载域名（与主配置 Google.list → 1.1.1.1 冲突）
+# [General] DNS 设置由主配置管理。
+# 使用 IP 地址指定 DoH/DoQ 服务器，由主配置的 DNS IP 规则选择出口。
+# 沿用现有解析方式，移除能由同段通配符覆盖的重复主机。
 
 [Host]
-# > Apple 服务、iCloud 与中继。先于主配置中的通用 CDN 和 AI 订阅匹配。
-gateway.icloud.com = server:https://223.5.5.5/dns-query,https://1.12.12.12/dns-query
-statici.icloud.com = server:https://223.5.5.5/dns-query,https://1.12.12.12/dns-query
+# > Apple 服务、iCloud 与中继。*.icloud.com 同时覆盖共享网关及 iCloud 中继主机。
 news-edge.apple.com = server:https://223.5.5.5/dns-query,https://1.12.12.12/dns-query
 news-todayconfig-edge.apple.com = server:https://223.5.5.5/dns-query,https://1.12.12.12/dns-query
 news-events.apple.com = server:https://223.5.5.5/dns-query,https://1.12.12.12/dns-query
@@ -39,10 +34,6 @@ guzzoni.apple.com = server:https://223.5.5.5/dns-query,https://1.12.12.12/dns-qu
 smoot.apple.com = server:https://223.5.5.5/dns-query,https://1.12.12.12/dns-query
 *.smoot.apple.com = server:https://223.5.5.5/dns-query,https://1.12.12.12/dns-query
 api-siri-prod.apple.com = server:https://223.5.5.5/dns-query,https://1.12.12.12/dns-query
-mask.icloud.com = server:https://223.5.5.5/dns-query,https://1.12.12.12/dns-query
-mask-h2.icloud.com = server:https://223.5.5.5/dns-query,https://1.12.12.12/dns-query
-mask-api.icloud.com = server:https://223.5.5.5/dns-query,https://1.12.12.12/dns-query
-mask-canary.icloud.com = server:https://223.5.5.5/dns-query,https://1.12.12.12/dns-query
 mask.apple-dns.net = server:https://223.5.5.5/dns-query,https://1.12.12.12/dns-query
 mask-api.fe2.apple-dns.net = server:https://223.5.5.5/dns-query,https://1.12.12.12/dns-query
 canary.mask.apple-dns.net = server:https://223.5.5.5/dns-query,https://1.12.12.12/dns-query
@@ -109,10 +100,8 @@ dns.alidns.com = 223.5.5.5, 223.6.6.6
 doh.pub = 1.12.12.12, 120.53.53.53
 dot.pub = 1.12.12.12, 120.53.53.53
 
-# --- 路由器管理页：系统解析（主配置原 server:system 条目已并入此处）---
+# > 路由器管理页与家庭网络使用系统 DNS
 *.home.arpa = server:syslib // RFC 8375 家庭网络
-
-# > Router Admin Panel
 *.id.ui.direct = server:syslib // Ubiquiti Unifi Network App
 unifi.local = server:syslib // Ubiquiti Unifi OS
 amplifi.lan = server:syslib // Ubiquiti Amplifi Router
@@ -143,8 +132,6 @@ hiwifi.com = server:syslib // 极路由 HiWiFi Router
 peiluyou.com = server:syslib // 迅雷路由
 _hotspot_.m2m = server:syslib // M2M routers at MiFi Hotspot
 hotspot.cslwifi.com = server:syslib // csl Wi-Fi
-
-# --- 国内大厂：自家 DNS ---
 
 # > 阿里巴巴
 *.alibaba.cn = server:quic://223.5.5.5,https://223.5.5.5/dns-query // 阿里巴巴
@@ -203,8 +190,6 @@ tb.cn = server:quic://223.5.5.5,https://223.5.5.5/dns-query // 淘宝短网址
 *.qq.com = server:https://1.12.12.12/dns-query,https://120.53.53.53/dns-query // QQ
 *.qlogo.cn = server:https://1.12.12.12/dns-query,https://120.53.53.53/dns-query // 腾讯头像
 *.qpic.cn = server:https://1.12.12.12/dns-query,https://120.53.53.53/dns-query // 腾讯图片
-*.weixin.qq.com = server:https://1.12.12.12/dns-query,https://120.53.53.53/dns-query // 微信
-*.wx.qq.com = server:https://1.12.12.12/dns-query,https://120.53.53.53/dns-query // 微信
 *.weixin.com = server:https://1.12.12.12/dns-query,https://120.53.53.53/dns-query // 微信
 *.weixinbridge.com = server:https://1.12.12.12/dns-query,https://120.53.53.53/dns-query // 微信公众平台
 *.wechat.com = server:https://1.12.12.12/dns-query,https://120.53.53.53/dns-query // WeChat

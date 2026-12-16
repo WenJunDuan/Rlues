@@ -1,3 +1,8 @@
+DOMAIN,ppq.apple.com
+DOMAIN-SUFFIX,itunes.apple.com
+DOMAIN-SUFFIX,apps.apple.com
+DOMAIN-SUFFIX,mzstatic.com
+DOMAIN-SUFFIX,push.apple.com
 DOMAIN,captive.apple.com
 DOMAIN,time.apple.com
 DOMAIN,gspe1-ssl.ls.apple.com

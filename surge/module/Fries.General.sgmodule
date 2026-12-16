@@ -1,15 +1,12 @@
 #!name=🍟 Fries: 🌐 General (Apple 分流)
-#!desc=(Mac/iOS 通用) 基于 GetSomeFries General / General.mac 改写：以 %INSERT% 和 %APPEND% 增量合并，不覆盖主配置；剔除会破坏 192.168.31.0/24 Ponte 切分的条目
+#!desc=沿用 GetSomeFries 的系统代理例外和 HTTPS 解密排除。兼容局域网与 Surge Ponte 分流。
 #!author=VirgilClyne (upstream), adapted
 #!homepage=https://github.com/VirgilClyne/GetSomeFries/wiki/🌐-通用
 #!icon=https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Bypass.png
 #!category=🍟 Fries
 
-# 与上游差异：
-# - 上游 Mac 版 skip-proxy 无 %INSERT%，会整体覆盖主配置；仅对 skip-proxy 追加，已由三端主配置包含的地址不再重复追加，防止系统截断列表
-# - 剔除 192.168.0.0/16、192.168.122.1/32（192.168.31.0/24 需经 Surge → DEVICE:TV-1010）
-# - 剔除 193.168.0.1/32（公网 IP，上游笔误）、::ffff:0:0:0:0/1 + ::ffff:128:0:0:0/1（覆盖全部 IPv4-mapped）、2001::/32 等 IPv6 过渡段（ipv6=false 无意义）
-# - always-real-ip 剔除 proxy.golang.org（需代理）、*.xiami.com（已停服）
+# 保留主配置里的代理例外和真实 IP 列表，追加本模块的增量条目。
+# 局域网地址由主配置分流，避免跳过代理后影响 Surge Ponte。
 
 [General]
 skip-proxy = %APPEND% sequoia.apple.com, seed-sequoia.siri.apple.com, e.crashlytics.com, www.baidu.com, passenger.t3go.cn, yunbusiness.ccb.com, wxh.wo.cn, gate.lagou.com, www.abchina.com.cn, login-service.mobile-bank.psbc.com, mobile-bank.psbc.com, 224.0.0.0/3, ::1/128, ff00::/8
