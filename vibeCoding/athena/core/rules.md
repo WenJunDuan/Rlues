@@ -48,7 +48,7 @@
 | R12 | macOS 无 `timeout` | 命令直接失败（NV-C20） | — | docs/INSTALL.md 本机说明 |
 | R13 | `!` 前缀无 TTY | sudo 读不到密码挂住（NV-D16） | — | docs/INSTALL.md 本机说明 |
 | R14 | Node/Python 单一版本 | 多版本并存致依赖错装（NV-D18） | — | deps-check（K6 S1 删除 rules/shell） |
-| R18 | 会话流程：开场 5 类核对、写者 + reviewer 合计 ≤4、每刀「本刀测试 + 守卫 + typecheck」、会话末全量一次、packet 绑树期间不动树（含未跟踪文件）、收尾清理推送 | 每刀跑根全量成瓶颈（2026-10-27 cc-8 三次全量）；review 窗口内新建文件致三个 accept 被拒（同日）；请求体新字段无能力位致旧服务端全拒（B-018）；用户每会话重复粘贴开场提示词（10.2 内化写者分档、第一性、先查 CC / Codex / Grok） | 用户改裁 | skills/athena-session |
+| R18 | 会话流程：开场 5 类核对、写者 + reviewer 合计 ≤4、每刀只跑单点（本刀改动的测试文件 + 一条功能测试；禁止 check:slice / affected --run / 整目录 / 整仓 typecheck）、会话末全量一次、packet 绑树期间不动树（含未跟踪文件）、收尾清理推送 | 每刀跑根全量成瓶颈（2026-10-27 cc-8 三次全量）；review 窗口内新建文件致三个 accept 被拒（同日）；请求体新字段无能力位致旧服务端全拒（B-018）；用户每会话重复粘贴开场提示词（10.2 内化写者分档、第一性、先查 CC / Codex / Grok）；每刀跑整组 / typecheck 叠加多写者把整机压到重启（2026-12-16 quantum-links DJ） | 用户改裁 | skills/athena-session |
 | R19 | 多人协同：写集不相交、认领一行、一个人类 DRI、交接四项、主干为准、CODEOWNERS 一人通过；tracker 派发、sprint 为真源 | 多开发者 + 多 AI 会话同改一仓无分工约定（用户 11-17）；并行同文件互相覆盖（CC agents / agent-teams 文档、spec-kit `[P]`、Kiro 同文件不并行；docs/research/2026-11-17-collab-rules-grok.md） | 只剩一个写者 | skills/athena-session |
 | R20 | UI 克制 U1–U5：布局已解释的不再写标签、副标题、说明段 | 用户多次要求「Avoid unnecessary secondary labels and descriptions」仍成片出现（quantum-links 10-25、11-17）；Apple HIG Writing、GOV.UK、Refactoring UI | 用户改裁 | rules/ui |
 | R21 | 修法取最靠前一档（写不出来 → lint → 可执行验证 → 软规则）、修根因、收口双义 API、状态机附状态表、agent 行为（含技能、rules、路由，10.3）先有失败用例、自评不是证据 | 规则堆进提示词被权衡掉；补丁被下一个 agent 复制；同模型自评漏判语义漂移 31.7%（Lauren Tan @poteto 2026-10/11 帖、arXiv 2605.21537；docs/research/2026-11-17-ai-coding-methods-grok.md，转述待验证） | 对照评测显示不再复现 | rules/coding |

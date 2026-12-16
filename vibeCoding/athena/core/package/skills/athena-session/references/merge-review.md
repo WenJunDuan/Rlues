@@ -13,7 +13,7 @@
 - reviewer 简报必带：本刀不变量、历轮发现与处理、design「不做」里已接受的风险（不再算 P1）、分级口径（只拦 P0 / P1，P1 写明 ACn，否则 accept 拒收）。
 - 范围外但重要的发现（如升级路径）：先补成 AC、补证据，再 prepare；不事后改写 reviewer 结论。
 - 修之前先复现发现：复现了再修，并把复现用例留下；复现不了的不盲修，记下复现尝试，仍按 reviewer 合同走完该轮。
-- 同一刀返工两轮仍在冒新通道：按 security.md「判定收口」由主模型重定威胁模型与接受的风险，写进 design「不做」；返工简报按 [writers.md](writers.md) 十段写全。
+- 同一刀返工两轮仍在冒新通道：按 security.md「判定收口」由主模型重定威胁模型与接受的风险，写进 design「不做」；返工简报按 [writers.md](writers.md) 九段写全。
 - 多刀批量：先合完 → 各刀在同一棵树上补证据并 prepare → reviewer 并行 → 逐个 accept → 再动树。等 review 时先把下一批写者派出去。
 - 每刀 ship 后给用户一行进度：`✅ <slug>：要点`。
 
