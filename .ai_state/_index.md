@@ -6,7 +6,7 @@ stage: ""
 sprint: ""
 roadmap: "2026-11-29-rules-evolution"
 next_action: ""
-route: ["2026-12-16 shipped surge-order","2026-12-16 Refactor surge-order","2026-12-16 shipped extrm-public"]
+route: ["2026-12-16 shipped dns-privacy","2026-12-16 Quick dns-privacy","2026-12-16 shipped surge-order"]
 parallel_writers: 1
 exemptions: []
 flags: {}

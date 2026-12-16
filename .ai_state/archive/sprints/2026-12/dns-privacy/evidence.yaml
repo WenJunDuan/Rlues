@@ -1,0 +1,8 @@
+sprint: "dns-privacy"
+shipped: "2026-12-16T15:55:30.624Z"
+tree_sha: "fffc7cff2d32b7aa5907570114a49263a7eb3359"
+review: {run: "", verdict: ""}
+final: {id: "84d14cc593a8", command: "python3 -m unittest discover -s .ai_state/.runtime/dns-privacy -p test_active.py", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "六个客户端的公网指定解析不含明文上游，QUIC 有 HTTPS 并行或回退路径，家庭网络和 Apple 既有分流不变。验证: athena run --covers AC1 -- python3 -m unittest discover -s .ai_state/.runtime/dns-privacy -p test", evidence: ["a152c17ef473"]}
+  - {id: AC2, text: "Mac 生效模块与交付文件一致，公网抽样得到加密响应，直连和代理出口及家庭网段实际命中符合预期。验证: athena run --covers AC2 -- python3 -m unittest discover -s .ai_state/.runtime/dns-privacy -p test_active.py", evidence: ["84d14cc593a8"]}
