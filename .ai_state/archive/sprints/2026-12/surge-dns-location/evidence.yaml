@@ -1,0 +1,7 @@
+sprint: "surge-dns-location"
+shipped: "2026-12-16T14:20:56.337Z"
+tree_sha: "0ea75cfa19da54a7c6771eb3697c2fc5789689cd"
+review: {run: "", verdict: ""}
+final: {id: "5631e8361712", command: "python3 -m unittest discover -s .ai_state/.runtime/loc-online -v", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "七份配置仅保留原 Host 订阅及其顺序，所有单独映射等效存在于 DNS 模块，Mac 正常解析、定位脚本在线可用，无需本地脚本。 验证: athena run --covers AC1 -- python3 -m unittest discover -s .ai_state/.runtime/loc-online", evidence: ["6c97ab4b177a","5631e8361712"]}
