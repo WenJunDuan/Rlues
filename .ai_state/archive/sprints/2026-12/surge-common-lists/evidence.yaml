@@ -1,0 +1,7 @@
+sprint: "surge-common-lists"
+shipped: "2026-12-16T14:34:35.691Z"
+tree_sha: "1b77ea244635af1a4cfcdec53c6d65679a4fb6b8"
+review: {run: "", verdict: ""}
+final: {id: "5d3554758f82", command: "python3 -m unittest discover -s .ai_state/.runtime/two-rules -v", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "分段仅含通用 Apple、DNS 和 PCDN 条目，不含自定义域名和 IP，三端应用前后展开的规则与顺序相同。 验证: athena run --covers AC1 -- python3 -m unittest discover -s .ai_state/.runtime/two-rules", evidence: ["5d3554758f82"]}
