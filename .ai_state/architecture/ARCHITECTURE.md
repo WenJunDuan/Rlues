@@ -57,4 +57,4 @@ flowchart LR
 | `.ai_state/docs/reports/2026-10-04-athena-10-1-5-review.md` | 本轮审查发现与处置 |
 | `athena-9.9.*.md`、`lib-athena-delivery-pack.md` | 旧架构参考；对应源码在 vibeCoding/old，不是当前实现 |
 | `../decisions/2026-09-24-decision-athena-10-1-release-gate.md` | 10.1 行为评测债务 D-014 |
-| [Surge 三端分流](infra-surge.md) | Apple 选路、模块与运行配置的边界 |
+| [Surge 三端分流](infra-surge.md) | 三端分流顺序、公共补充规则与模块部署 |

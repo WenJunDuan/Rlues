@@ -1,7 +1,7 @@
 # Surge 三端分流
 
-三端主配置在设备端执行，具体清单见 [部署说明](../../surge/README.md)。仓库的 surge/rule 保存规则源，主配置内联本地规则，在线规则集由 Surge 更新。调整规则后要同步实际配置。
+三端按 DNS、局域网与 Ponte、拦截、自定义网站、AI 的顺序匹配。DNS 和 LAN 的 IP 集用 no-resolve。服务规则先于通用 CDN、通用代理、国内直连和 IP 兜底。Mac 的进程例外仍使用各自的本机或云端设置。
 
-常用分流的苹果服务控制 Apple 智能、Siri、专用代理及通用苹果服务。美区 News 固定美国，普通 iCloud 与共享网关固定直连。具体域名例外优先于 CDN 和通用后缀，固定直连不会跟随苹果服务切换。News 模块负责请求处理，主配置决定选路。客户端管理订阅模块。
+[通用补充规则](../../rule/README.md) 由 rule 目录维护。News 走美国组，Siri 和专用代理跟随常用分流的苹果服务。两者排在 ExtrmDirect 之前，避免普通 iCloud 直连覆盖专用代理。ExtrmDirect 已合并推送、授权和下载，在媒体前匹配，避免流媒体规则接管 iTunes。旧 AppleCore 地址仅供兼容。Quantumult X 对应列表与通用规则同步。
 
-私有配置、凭据及本地定位脚本不进 Git。Mac 运行配置与 iCloud 模板独立，Profiles 下的本地模块和脚本链接到当前工作目录。iOS 需安装本地模块及脚本，TV 配置由 iOS 部署。
+[模块部署](../../surge/README.md) 中 Fries.DNS 管理单独的 Host 映射，News 和定位模块处理脚本。定位脚本在线加载。Mac 的 General、News 和定位通过本地链接加载，DNS 走安装的订阅。Mac 运行配置与 iCloud 模板有独立证书和进程规则。iOS 向 TV 部署时应包括 DNS 模块。私人配置及验证工具不公开。

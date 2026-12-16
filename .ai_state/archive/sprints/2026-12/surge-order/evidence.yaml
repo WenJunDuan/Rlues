@@ -1,0 +1,9 @@
+sprint: "surge-order"
+shipped: "2026-12-16T14:57:48.887Z"
+tree_sha: "f10b2787cb37eba7e5695075ea81db8a46692987"
+review: {run: "eb372f7a-85e9-4f81-9f69-2be1828fbcb4", verdict: "PASS"}
+final: {id: "fca165ed5281", command: "python3 -m unittest discover -s .ai_state/.runtime/order -p check_runtime.py", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "三端及本机候选先 DNS、LAN、拦截、自定义、AI，Apple 例外先于宽泛规则，普通服务按约定后置通用 CDN 和 IP，保留设备特有规则、策略、名称、证书及例外，各端通过本机 Surge 检查。 验证: athena run --covers AC1,AC2 -- python3 -m unittest disc", evidence: ["9a96d35a84c1","3a768a9b9848"]}
+  - {id: AC2, text: "补充直连覆盖原 AppleCore 与 Direct，News、专用代理、拦截、DNS 保持出口语义，兼容旧链接和 Quantumult X。模块不丢名称、功能、映射。公开差异不含个人配置、测试或 Python。 验证: athena run --covers AC1,AC2 -- python3 -m unittes", evidence: ["9a96d35a84c1","3a768a9b9848"]}
+  - {id: AC3, text: "Mac 实机加载候选后关键 Apple、News、AI、广告、DNS 和媒体命中预期，外部资源就绪，模块和默认策略保持，三端工作副本可同步。 验证: athena run --covers AC3 -- python3 .ai_state/.runtime/order/live.py", evidence: ["fca165ed5281"]}
