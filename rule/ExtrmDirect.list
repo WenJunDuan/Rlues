@@ -10,7 +10,8 @@ DOMAIN,idmsa.apple.com
 DOMAIN,gsa.apple.com
 DOMAIN,account.apple.com
 DOMAIN,appleid.apple.com
-DOMAIN,sequoia.cdn-apple.com
+DOMAIN-SUFFIX,cdn-apple.com
+DOMAIN-SUFFIX,aaplimg.com
 DOMAIN,pba.apple.com
 DOMAIN,static.ess.apple.com
 DOMAIN-SUFFIX,icloud.com

@@ -18,21 +18,6 @@ DOMAIN,anthropic.auth0.com
 DOMAIN,anthropic-com.ghost.io
 DOMAIN,claude.fedstart.com
 DOMAIN,claude-staging.fedstart.com
-DOMAIN-SUFFIX,challenges.cloudflare.com
-# 监控 / 遥测 / 风控
-DOMAIN-SUFFIX,statsigapi.net
-DOMAIN-SUFFIX,statsig.com
-DOMAIN-SUFFIX,featuregates.org
-DOMAIN,browser-intake-us5-datadoghq.com
-DOMAIN,http-intake.logs.us5.datadoghq.com
-DOMAIN-KEYWORD,datadog
-DOMAIN-SUFFIX,sentry.io
-DOMAIN-SUFFIX,sift.com
-DOMAIN-SUFFIX,siftscience.com
-# 客服 / 统计
-DOMAIN-SUFFIX,intercom.io
-DOMAIN-SUFFIX,intercomcdn.com
-DOMAIN-SUFFIX,usefathom.com
 # IP 段 / ASN 兜底
 IP-CIDR,160.79.104.0/21,no-resolve
 IP-CIDR6,2607:6bc0::/32,no-resolve

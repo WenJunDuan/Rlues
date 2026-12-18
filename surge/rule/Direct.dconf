@@ -21,6 +21,7 @@ IP-CIDR,180.184.1.1/32
 
 [Ruleset Rlues-DNSLocalTV]
 IP-CIDR,223.5.5.5/32
+IP-CIDR,223.6.6.6/32
 IP-CIDR,1.12.12.12/32
 IP-CIDR,119.29.29.29/32
 
@@ -32,7 +33,8 @@ DOMAIN,idmsa.apple.com
 DOMAIN,gsa.apple.com
 DOMAIN,account.apple.com
 DOMAIN,appleid.apple.com
-DOMAIN,sequoia.cdn-apple.com
+DOMAIN-SUFFIX,cdn-apple.com
+DOMAIN-SUFFIX,aaplimg.com
 DOMAIN,pba.apple.com
 DOMAIN,static.ess.apple.com
 DOMAIN-SUFFIX,icloud.com
