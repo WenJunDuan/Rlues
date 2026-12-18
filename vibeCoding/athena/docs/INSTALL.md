@@ -89,6 +89,18 @@ requires_openai_auth = true
 - [Codex 发布历史](https://learn.chatgpt.com/docs/changelog)列出 0.169.1 和 GPT-6.2 Sol/Astra。用 `codex features list` 核对当前进程支持的开关。0.169.1 将 `multi_agent_v2` 列为 stable，`multi_agent` 列为 deprecated，`js_repl` 列为 removed。并发数配置见[官方配置参考](https://learn.chatgpt.com/docs/config-file/config-reference)。
 - [Claude Code 2.1.327 发布记录](https://github.com/anthropics/claude-code/releases/tag/v2.1.327)包含 Remote Control 和项目 MCP 配置修复。用 `claude --version`、`claude doctor` 和 `/mcp` 核对本机版本、运行条件和连接。模板启用三个插件：`commit-commands`、`frontend-design`（官方市场）和 `codex`（`openai-codex`）。playwright 与 context7 改为 CLI + skill，见下节。安装器保留用户已有的 `enabledPlugins`，升级用户用 `claude plugin uninstall <插件>` 移除 `playwright`、`context7`、`code-review`、`feature-dev`。
 
+### Claude Code 压缩窗口
+
+CC 模板设 `autoCompactWindow: 1000000`（[官方说明](https://code.claude.com/docs/en/model-config.md#set-the-auto-compact-window)）。用户已设过该键时安装器不覆盖。长会话每次请求更大、用量更高；想恢复官方默认，删掉该键。用 `/autocompact` 为某个模型单独保存的值优先于它。
+
+### Codex 前端技能包
+
+`build-web-apps@openai-curated` 是 OpenAI 官方插件，含 React、shadcn、前端调试、Stripe、Supabase 等技能。仓库只登记启用项，不复制内容，版本随官方市场更新：
+
+```bash
+codex plugin add build-web-apps@openai-curated
+```
+
 ### 浏览器与文档检索 CLI
 
 三端共用，不接 MCP。安装前先问用户：

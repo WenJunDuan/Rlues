@@ -52,3 +52,7 @@ enabled = true
 
 [plugins."presentations@openai-primary-runtime"]
 enabled = true
+
+# OpenAI 官方前端技能包（React / shadcn / 前端调试等）；首装后运行 codex plugin add build-web-apps@openai-curated
+[plugins."build-web-apps@openai-curated"]
+enabled = true

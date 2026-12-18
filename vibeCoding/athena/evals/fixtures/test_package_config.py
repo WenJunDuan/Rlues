@@ -67,6 +67,9 @@ class ClaudeSettings(unittest.TestCase):
                     'DISABLE_GROWTHBOOK', 'DISABLE_TELEMETRY', 'DO_NOT_TRACK', 'CLAUDE_CODE_DISABLE_ADVISOR_TOOL'}
         self.assertFalse(blockers.intersection(settings['env']))
 
+    def test_auto_compact_uses_the_full_1m_window(self):
+        self.assertEqual(cc()['autoCompactWindow'], 1_000_000)
+
     def test_no_pinned_or_undocumented_env(self):
         env = cc()['env']
         for key in ('ANTHROPIC_DEFAULT_OPUS_MODEL', 'ANTHROPIC_DEFAULT_FABLE_MODEL', 'DISABLE_INSTALLATION_CHECKS', 'API_TIMEOUT_MS'):
@@ -107,6 +110,9 @@ class CodexConfig(unittest.TestCase):
         t = self.text()
         for key in ('personality', 'provider', 'windows_wsl_setup_acknowledged'):
             self.assertNotRegex(t, rf'(?m)^{key}\s*=')
+
+    def test_official_frontend_plugin_is_enabled(self):
+        self.assertIn('[plugins."build-web-apps@openai-curated"]\nenabled = true\n', self.text())
 
     def test_parses(self):
         try:

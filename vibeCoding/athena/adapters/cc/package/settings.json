@@ -3,6 +3,7 @@
   "model": "opus",
   "advisorModel": "fable",
   "fallbackModel": ["sonnet"],
+  "autoCompactWindow": 1000000,
   "worktree": {
     "baseRef": "head"
   },
