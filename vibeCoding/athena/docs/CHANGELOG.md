@@ -1,5 +1,15 @@
 # Athena CHANGELOG
 
+## 10.8.1 — playwright 与 context7 改走 CLI
+
+依据：2026-12-18 核对 `claude-plugins-official` 市场、`@playwright/cli` 0.1.27 与 ctx7 0.13.6。
+
+- playwright、context7 两个 skill 改为 CLI 用法，不再依赖 MCP。正文只留选路与规则，命令细节放 `references/`，用到才读。两者在 CC 侧改为模型可见，常驻各一行描述；Pi 包也带上这两个 skill。
+- 浏览器统一用本机 Microsoft Edge，不下载 Chromium。默认可见窗口，按需切换无头或 CDP。
+- context7 原来写的 `ctx7 resolve` 与 `get-docs --topic` 已失效，改为 `library` 与 `docs`。
+- CC 模板的 `enabledPlugins` 去掉 `playwright`、`context7`（自带 MCP）、`code-review`（与原生 `/code-review` 重复）和 `feature-dev`（与 PACE 冲突），新增 `frontend-design`。安装器不改用户已有的启用项。
+- rules/ui.md 增加 Chrome 团队 `modern-web-guidance` CLI 的查询入口。
+
 ## 10.8.0 — DJ-33 写者、命令和验收检查
 
 - 写者派发与收回共用一把项目锁。派发前读取各 sprint 的在途记录，达到 4 个时拒绝。派发参数、Codex 写者和外部写者命令共用模型清单。

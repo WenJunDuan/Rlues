@@ -40,6 +40,10 @@ class ClaudeSettings(unittest.TestCase):
                 self.assertRegex(key, r'^[a-z0-9-]+@[a-z0-9-]+$')
                 self.assertIn(key.split('@', 1)[1], known, 'marketplace must be official or declared')
 
+    def test_plugins_bring_no_mcp_and_do_not_duplicate_native_review_or_pace(self):
+        names = {key.split('@', 1)[0] for key in cc()['enabledPlugins']}
+        self.assertEqual(names, {'commit-commands', 'frontend-design', 'codex'})
+
     def test_secrets_are_denied_for_read_and_edit(self):
         deny = set(cc()['permissions']['deny'])
         for path in ('./.env', '**/.env.*', '~/.ssh/**', '~/.aws/**', '**/*.pem'):

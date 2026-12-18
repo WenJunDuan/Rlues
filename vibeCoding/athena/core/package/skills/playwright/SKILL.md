@@ -1,59 +1,27 @@
 ---
 name: playwright
-description: Playwright 浏览器与 E2E 测试。需要加跑调前端测试，或 runtime-verify 要验证 UI 流程时触发。
-{{athena:SKILL_INVOCATION_FLAG}}---
-# /playwright — Browser Runtime Tests
+description: 浏览器实操与 E2E 测试，走 playwright-cli。
+---
 
-## Core Rule
+# playwright — 浏览器实跑（CLI）
 
-Use Playwright when the acceptance signal depends on a real browser: routing, forms, auth flows, rendering, navigation, API-backed UI state, responsive layouts, downloads/uploads, or regressions that unit tests cannot see.
+用命令行，不接 MCP。验收信号依赖真实浏览器时使用：路由、表单、登录、渲染、响应式、上传下载。本 skill 是 `athena-runtime-verify` 的前端执行工具。
 
-This skill is the frontend/E2E test arm of `athena-runtime-verify`. It complements the enabled `playwright-skill@anthropic-official` plugin and gives Athena-specific evidence rules.
+## 选一条路
 
-Official references:
-- Playwright intro: https://playwright.dev/docs/intro
-- Writing tests: https://playwright.dev/docs/writing-tests
-- CLI: https://playwright.dev/docs/test-cli
-- Codegen: https://playwright.dev/docs/codegen
-- Trace viewer: https://playwright.dev/docs/trace-viewer
+| 目的 | 用什么 | 再读 |
+|---|---|---|
+| 探索页面、复现问题、找定位器、截图 | `playwright-cli` | [references/cli.md](references/cli.md) |
+| 留下可重跑的验收证据 | `npx playwright test` | [references/runtime-patterns.md](references/runtime-patterns.md) |
 
-## Workflow
+只读当前要用的那一份。
 
-1. Detect project setup before adding anything:
-   - Existing Playwright: inspect `playwright.config.*`, `tests/`, `e2e/`, `package.json` scripts.
-   - No Playwright: prefer adding `@playwright/test` and a minimal config/test file that fits the repo.
-   - If the repo already uses Cypress/Vitest browser mode/etc., avoid wholesale migration; add Playwright only if runtime verification needs real browser coverage.
+## 规则
 
-2. Start or reuse a deterministic app target:
-   - Prefer an existing dev/preview script from `package.json`.
-   - Use a fixed port when possible.
-   - Set `baseURL` in config or pass it via `PLAYWRIGHT_BASE_URL`.
-   - Do not leave background servers running at the end of the task.
-
-3. Write tests through user-visible behavior:
-   - Use role/text/test-id locators instead of brittle CSS/XPath.
-   - Use Playwright web-first assertions such as `await expect(locator).toBeVisible()`.
-   - Keep tests small: one critical flow or acceptance behavior per test.
-   - Cover at least normal, boundary, and failure/empty states when doing `runtime-verify`.
-
-4. Run and iterate:
-   - Main path: `npx playwright test`.
-   - Debug path: `npx playwright test --headed`, `npx playwright test --ui`, or `npx playwright codegen <url>` when exploring selectors.
-   - Trace path: `npx playwright test --trace on` then inspect with `npx playwright show-trace <trace.zip>`.
-   - If browser binaries are missing, run `npx playwright install` or the narrower browser install requested by the repo.
-
-5. Record evidence:
-   - Include exact command, exit code, and the important pass/fail output.
-   - For `athena-runtime-verify`, keep raw artifacts under `.ai_state/.runtime/` and append one `runtime-verify:` summary line to the sprint `log.md` with scenario, command, result, and artifact path.
-   - If a test first fails and then passes after a fix, record both the failing symptom and the passing rerun.
-
-## Athena Integration
-
-- `Feature`: use when UI/API behavior is risky or user-visible.
-- `Refactor/System`: use for browser-facing flows before review; this is part of runtime verification.
-- `Bugfix`: use when the bug is reproducible in the browser, even though full runtime-verify is usually skipped.
-- `Hotfix/Quick`: run only the smallest smoke path needed.
-
-## Resources
-
-Read `references/runtime-patterns.md` when you need concrete command patterns, config snippets, or evidence table examples.
+1. 先看项目现状：已有 `playwright.config.*` 就沿用；已用 Cypress 等框架时不整体迁移。
+2. 复用 `package.json` 里的启动脚本，端口固定。结束时关掉自己启动的服务和浏览器（`playwright-cli close`）。
+3. 测试按用户可见行为写：用 role / text / test-id 定位，用 `await expect(locator)...` 断言。一条测试只验一个行为。
+4. 浏览器只用本机 Microsoft Edge，不下载 Chromium；没有 Edge 时先问用户。默认开可见窗口；批量或无人值守用无头；要接管已打开的浏览器用 CDP。切换方法见 references/cli.md。
+5. `playwright-cli` 的快照和截图只用于探索，不能代替断言。验收证据来自 `npx playwright test` 的命令、退出码和结果。
+6. runtime-verify 至少覆盖正常、边界、失败或空状态。产物放 `.ai_state/.runtime/`，在 sprint `log.md` 追加一行 `runtime-verify:`，写明场景、命令、结果和产物路径。
+7. 先失败后修好的，失败现象和通过结果都要记。

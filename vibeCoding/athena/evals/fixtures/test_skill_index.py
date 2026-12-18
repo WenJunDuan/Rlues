@@ -10,11 +10,12 @@ from test_resident_budget import frontmatter
 VISIBLE = {
     'athena-dev', 'pace', 'athena-session', 'athena-review', 'athena-status',
     'athena-runtime-verify', 'codex-exec', 'polish',
+    'context7', 'playwright',
 }
 NEWLY_HIDDEN = {
     'athena-setup', 'athena-vm', 'deps-check', 'grok-exec', 'llm-as-a-verifier',
-    'augment', 'context7', 'brainstorm', 'roadmap', 'athena-requirements',
-    'architect-doc', 'playwright',
+    'augment', 'brainstorm', 'roadmap', 'athena-requirements',
+    'architect-doc',
 }
 DISABLE = re.compile(r'^disable-model-invocation: (.*)$', re.M)
 

@@ -87,7 +87,21 @@ requires_openai_auth = true
 ### 版本与能力核查（2026-11-18）
 
 - [Codex 发布历史](https://learn.chatgpt.com/docs/changelog)列出 0.169.1 和 GPT-6.2 Sol/Astra。用 `codex features list` 核对当前进程支持的开关。0.169.1 将 `multi_agent_v2` 列为 stable，`multi_agent` 列为 deprecated，`js_repl` 列为 removed。并发数配置见[官方配置参考](https://learn.chatgpt.com/docs/config-file/config-reference)。
-- [Claude Code 2.1.327 发布记录](https://github.com/anthropics/claude-code/releases/tag/v2.1.327)包含 Remote Control 和项目 MCP 配置修复。用 `claude --version`、`claude doctor` 和 `/mcp` 核对本机版本、运行条件和连接。模板启用了六个插件。
+- [Claude Code 2.1.327 发布记录](https://github.com/anthropics/claude-code/releases/tag/v2.1.327)包含 Remote Control 和项目 MCP 配置修复。用 `claude --version`、`claude doctor` 和 `/mcp` 核对本机版本、运行条件和连接。模板启用三个插件：`commit-commands`、`frontend-design`（官方市场）和 `codex`（`openai-codex`）。playwright 与 context7 改为 CLI + skill，见下节。安装器保留用户已有的 `enabledPlugins`，升级用户用 `claude plugin uninstall <插件>` 移除 `playwright`、`context7`、`code-review`、`feature-dev`。
+
+### 浏览器与文档检索 CLI
+
+三端共用，不接 MCP。安装前先问用户：
+
+```bash
+npm install -g @playwright/cli@latest ctx7@latest
+```
+
+浏览器用本机 Microsoft Edge，不下载 Chromium。把下面内容写入 `~/.playwright/cli.config.json`（已有文件时合并）：
+
+```json
+{ "browser": { "browserName": "chromium", "launchOptions": { "channel": "msedge", "headless": false } } }
+```
 
 ## 5. 安装后检查
 

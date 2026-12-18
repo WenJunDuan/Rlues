@@ -17,7 +17,7 @@ Pi 版本：≥ 0.87。`peerDependencies` 按 Pi packages 约定写 `"*"`（宿�
 | 层 | 内容 |
 |---|---|
 | extensions | `athena-gates`（bash/write 门禁，`agent_before_settle` 硬 Stop）· `athena-lifecycle`（面包屑、compact、铁律短注入） |
-| skills | pace · athena-dev · athena-init · athena-status · brainstorm · roadmap · athena-review · polish · athena-runtime-verify · architect-doc（由 core 生成） |
+| skills | pace · athena-dev · athena-init · athena-status · brainstorm · roadmap · athena-review · polish · athena-runtime-verify · playwright · context7 · architect-doc（由 core 生成） |
 | prompts | `/generator` `/reviewer` `/architect` `/polish-worker` |
 | core/IRON.md | 宪法（由 core/package/AGENTS.md 生成；lifecycle 每轮追加进 system prompt） |
 
