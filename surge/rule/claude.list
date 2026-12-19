@@ -1,7 +1,8 @@
-# Anthropic / Claude
+# Anthropic / Claude 核心与 Artifacts
 DOMAIN-SUFFIX,anthropic.com
 DOMAIN-SUFFIX,claude.ai
 DOMAIN-SUFFIX,claude.com
+DOMAIN-SUFFIX,claude.site
 DOMAIN-SUFFIX,clau.de
 DOMAIN-SUFFIX,ant.dev
 DOMAIN-SUFFIX,claudemcpclient.com
@@ -13,11 +14,30 @@ PROCESS-NAME,Claude Helper
 # CDN / 静态资源
 DOMAIN,servd-anthropic-website.b-cdn.net
 DOMAIN-SUFFIX,anthropic.com.cdn.cloudflare.net
-# 认证 / 内容
+# 认证 / 内容 / KYC 核验 / CF 验证
 DOMAIN,anthropic.auth0.com
 DOMAIN,anthropic-com.ghost.io
 DOMAIN,claude.fedstart.com
 DOMAIN,claude-staging.fedstart.com
+DOMAIN-SUFFIX,withpersona.com
+DOMAIN-SUFFIX,frompersona.com
+DOMAIN,maps.googleapis.com
+DOMAIN-SUFFIX,challenges.cloudflare.com
+# 监控 / 遥测 / 反欺诈风控
+DOMAIN-SUFFIX,statsigapi.net
+DOMAIN-SUFFIX,statsig.com
+DOMAIN-SUFFIX,featuregates.org
+DOMAIN,browser-intake-us5-datadoghq.com
+DOMAIN,http-intake.logs.us5.datadoghq.com
+DOMAIN-KEYWORD,datadog
+DOMAIN-SUFFIX,sentry.io
+DOMAIN-SUFFIX,sift.com
+DOMAIN-SUFFIX,siftscience.com
+DOMAIN-KEYWORD,sift
+# 客服 / 统计
+DOMAIN-SUFFIX,intercom.io
+DOMAIN-SUFFIX,intercomcdn.com
+DOMAIN-SUFFIX,usefathom.com
 # IP 段 / ASN 兜底
 IP-CIDR,160.79.104.0/21,no-resolve
 IP-CIDR6,2607:6bc0::/32,no-resolve
