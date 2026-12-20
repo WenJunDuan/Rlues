@@ -1,0 +1,30 @@
+; 境外加密 DNS 与个人高频必走代理域名合并
+
+; > 境外加密 DNS 服务器
+host-suffix, cloudflare-dns.com, proxy
+host-suffix, one.one.one.one, proxy
+host, dns.google, proxy
+host, dns.quad9.net, proxy
+ip-cidr, 1.1.1.1/32, proxy, no-resolve
+ip-cidr, 1.0.0.1/32, proxy, no-resolve
+ip-cidr, 8.8.8.8/32, proxy, no-resolve
+ip-cidr, 8.8.4.4/32, proxy, no-resolve
+ip-cidr, 9.9.9.9/32, proxy, no-resolve
+ip-cidr, 149.112.112.112/32, proxy, no-resolve
+
+; > 个人必走代理站点与开发托管
+host-suffix, meslcloud.com, proxy
+host-suffix, linux.do, proxy
+host-suffix, ldstatic.com, proxy
+host-suffix, openlist.team, proxy
+host-suffix, ecosia.org, proxy
+host-suffix, makerworld.com, proxy
+host-suffix, pages.dev, proxy
+host-suffix, vercel.app, proxy
+host-suffix, workers.dev, proxy
+host-suffix, indevs.in, proxy
+host-suffix, cnqq.de, proxy
+host-suffix, marketplace.jetbrains.com, proxy
+host-suffix, themoviedb.org, proxy
+host-suffix, tmdb.org, proxy
+host-suffix, thetvdb.com, proxy

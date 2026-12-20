@@ -1,5 +1,8 @@
-# 新闻、苹果服务、境外 DNS 和 PCDN 分别由主配置指定出口。
-[Ruleset Rlues-News]
+# Apple 需代理服务（绑定「 苹果服务」策略组，默认走美国/代理节点，可自由切换）
+# 涵盖 Apple News、Apple Intelligence (PCC)、Siri 海外增强、iCloud 专用代理与 Apple TV+
+
+# > Apple News (美区新闻)
+DOMAIN-SUFFIX,apple.news
 DOMAIN,news-edge.apple.com
 DOMAIN,news-todayconfig-edge.apple.com
 DOMAIN,news-events.apple.com
@@ -9,16 +12,20 @@ DOMAIN,news-client-search.apple.com
 DOMAIN,news-assets.apple.com
 DOMAIN,news-app-events.apple.com
 
-[Ruleset Rlues-Apple]
+# > Apple Intelligence 私有云计算与扩展
 DOMAIN-SUFFIX,apple-relay.cloudflare.com
 DOMAIN-SUFFIX,apple-relay.fastly-edge.com
 DOMAIN,cp4.cloudflare.com
 DOMAIN-SUFFIX,apple-relay.apple.com
 DOMAIN-SUFFIX,apple-relay.mask.apple-dns.net
 DOMAIN-SUFFIX,apple-relay.akamaized.net
+
+# > Siri、听写与聚焦搜索增强
 DOMAIN,guzzoni.apple.com
 DOMAIN-SUFFIX,smoot.apple.com
 DOMAIN,api-siri-prod.apple.com
+
+# > iCloud 专用代理 (Private Relay)
 DOMAIN,mask.icloud.com
 DOMAIN,mask-h2.icloud.com
 DOMAIN,mask-api.icloud.com
@@ -27,15 +34,12 @@ DOMAIN,mask.apple-dns.net
 DOMAIN,mask-api.fe2.apple-dns.net
 DOMAIN,canary.mask.apple-dns.net
 
-[Ruleset Rlues-DNSProxy]
-IP-CIDR,1.1.1.1/32
-IP-CIDR,1.0.0.1/32
-IP-CIDR,8.8.8.8/32
-IP-CIDR,8.8.4.4/32
-
-[Ruleset Rlues-PCDN]
-DOMAIN-WILDCARD,*pcdn*.biliapi.net
-DOMAIN-SUFFIX,mcdn.bilivideo.cn
-DOMAIN-SUFFIX,mcdn.bilivideo.com
-DOMAIN-SUFFIX,szbdyd.com
-DOMAIN-SUFFIX,mountaintoys.cn
+# > Apple TV+ 与海外流媒体专有接口
+DOMAIN,tv.apple.com
+DOMAIN,play-edge.itunes.apple.com
+DOMAIN,uts-api.itunes.apple.com
+DOMAIN,hls-svod.itunes.apple.com
+DOMAIN,np-edge.itunes.apple.com
+DOMAIN,bookkeeper.itunes.apple.com
+DOMAIN,testflight.apple.com
+DOMAIN,beta.apple.com

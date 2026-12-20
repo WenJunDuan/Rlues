@@ -1,7 +1,13 @@
 # ==========================================
-# 🚀 Mihomo 配置 · v5.6 · 2026-11-27
+# 🚀 Mihomo 配置 · v5.7 · 2026-12-20
 # ==========================================
 # 更新记录
+# v5.7: 全面收敛为 9 大自维护核心规则库 + 线上拦截源，补齐零泄漏与安全加固
+#       - 收敛 Direct / Proxy / AI / Twitter / Google / Telegram / AppleProxy / AppleDirect / Crypto 九大自维护规则集
+#       - Apple 拆分为 AppleProxy（默认美国策略，可自由切换）与 AppleDirect（CDN、更新、推送与普通 iCloud 固定直连）
+#       - 拦截规则统一采用线上活跃源（Fries HTTPDNS.Block + AWAvenue-Ads-Rule.mrs + Sukka reject_ip）
+#       - 国内加密 DNS 升级为阿里 DoQ + 双 IP DoH 防 429；境外核心规则集显式走境外 DoH 防污染与防泄漏
+#       - 新增非 CN STUN UDP 规则防海外 WebRTC 泄漏真实 IP；收紧 skip-auth-prefixes 仅限本机与私网网段
 # v5.6: 适配 mihomo v1.19.34 新特性 + 深度对齐最新 Surge 配置
 #       - TUN 升级自研 stack: mips（v1.19.32+ 默认栈）+ congestion-controller: bbr3（BBRv3 拥塞控制，免系统防火墙放行烦恼）
 #       - 新增 🇺🇳 AI 节点 专属组（匹配 US-Frontier），并从常规地区组排除，防日常下载挤占干净 AI 节点
@@ -178,7 +184,14 @@ SelectAI:
     type: select,
     url: "https://cp.cloudflare.com/generate_204",
     proxies:
-      [美国策略, 日本策略, 狮城策略, 韩国策略, 欧盟策略, 🇺🇳 AI 节点, DIRECT],
+      [🇺🇳 AI 节点, 美国策略, 日本策略, 狮城策略, 韩国策略, 欧盟策略, DIRECT],
+  }
+SelectAP:
+  &SelectAP {
+    type: select,
+    url: "https://cp.cloudflare.com/generate_204",
+    proxies:
+      [美国策略, 🇺🇳 AI 节点, 日本策略, 香港策略, 狮城策略, 🎯 节点选择, DIRECT],
   }
 SelectSM:
   &SelectSM {
@@ -273,7 +286,14 @@ keep-alive-interval: 30
 keep-alive-idle: 600
 
 skip-auth-prefixes:
-  - 0.0.0.0/0
+  - 127.0.0.1/8
+  - 10.0.0.0/8
+  - 172.16.0.0/12
+  - 192.168.0.0/16
+  - 100.64.0.0/10
+  - ::1/128
+  - fc00::/7
+  - fe80::/10
 
 external-controller: 127.0.0.1:9090
 secret: "SdlYQeCNR1K+LsdE23456789sdfghjklOKjSjP4LKm6yVf3"
@@ -294,7 +314,7 @@ geox-url:
   geoip: "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geoip-lite.dat"
   geosite: "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geosite.dat"
   mmdb: "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geoip.metadb"
-  asn: "https://cdn.jsdelivr.net/gh/xishang0128/geoip@release/GeoLite2-ASN.mmdb" # claude.list 含 IP-ASN，需要此库
+  asn: "https://cdn.jsdelivr.net/gh/xishang0128/geoip@release/GeoLite2-ASN.mmdb" # AI / Telegram / Twitter 规则集含 IP-ASN，需要此库
 
 # 👃 ============================= 域名嗅探 =============================
 # v1.19.30+ 已内置 H2C / QUICv2 嗅探与跨 TLS Record ClientHello 重组
@@ -387,26 +407,22 @@ dns:
     - 223.6.6.6
     - 119.29.29.29
 
-  # 解析代理节点域名：国内 DoQ + DoH 直连并发，不依赖节点
+  # 解析代理节点域名：阿里 DoQ + 双 IP DoH 直连并发，规避腾讯 DoH 429 限流
   proxy-server-nameserver:
     - quic://223.5.5.5
     - https://223.5.5.5/dns-query
     - https://223.6.6.6/dns-query
-    - https://1.12.12.12/dns-query
-    - https://120.53.53.53/dns-query
 
   # 默认：境外 DoH 走节点（只服务规则匹配 / 末尾 IP 规则解析；代理流量本身远端解析）
   nameserver:
     - "https://1.1.1.1/dns-query#🎯 节点选择"
     - "https://8.8.8.8/dns-query#🎯 节点选择"
 
-  # 直连出站解析 ≈ Surge encrypted-dns-server（国内 DoQ + DoH 并发）
+  # 直连出站解析 ≈ Surge encrypted-dns-server（阿里 DoQ + 双 IP DoH 并发，防 429）
   direct-nameserver:
     - quic://223.5.5.5
     - https://223.5.5.5/dns-query
     - https://223.6.6.6/dns-query
-    - https://1.12.12.12/dns-query
-    - https://120.53.53.53/dns-query
   direct-nameserver-follow-policy: true # 直连也走下方厂商分 DNS
 
   # 有序，自上而下首个命中生效
@@ -428,31 +444,21 @@ dns:
       - quic://223.5.5.5
       - https://223.5.5.5/dns-query
       - https://223.6.6.6/dns-query
-    "rule-set:dns_tencent":
-      - https://1.12.12.12/dns-query
-      - https://120.53.53.53/dns-query
+    "rule-set:dns_tencent,dns_baidu,dns_bytedance":
       - https://223.5.5.5/dns-query
-    "rule-set:dns_baidu":
-      - 180.76.76.76
-      - https://223.5.5.5/dns-query
-      - https://1.12.12.12/dns-query
-    "rule-set:dns_bytedance":
-      - 180.184.1.1
-      - https://223.5.5.5/dns-query
-      - https://1.12.12.12/dns-query
+      - https://223.6.6.6/dns-query
+      - quic://223.5.5.5
 
-    # 代理白名单个人常用域名：显式境外 DoH（对齐 Surge [Host]）
-    "+.openrouter.ai,+.meslcloud.com,+.makerworld.com,+.pages.dev,+.vercel.app,+.indevs.in,+.cnqq.de,+.linux.do,+.ldstatic.com,+.openlist.team,+.ecosia.org":
+    # 自维护境外核心规则集：显式走境外加密 DoH 防污染与防泄漏（对齐 Surge [Host]）
+    "rule-set:Proxy,AI,Twitter,Google,Telegram,AppleProxy,Crypto":
       - "https://1.1.1.1/dns-query#🎯 节点选择"
       - "https://8.8.8.8/dns-query#🎯 节点选择"
 
-    # 国内 / 私有：国内加密 DNS（直连）
+    # 国内 / 私有：阿里加密 DNS（直连防 429）
     "geosite:cn,private":
       - quic://223.5.5.5
       - https://223.5.5.5/dns-query
       - https://223.6.6.6/dns-query
-      - https://1.12.12.12/dns-query
-      - https://120.53.53.53/dns-query
 
     # 常见国际站：显式走境外
     "geosite:google,youtube,telegram,twitter":
@@ -563,7 +569,7 @@ proxy-groups:
     }
   - {
       name: 🍎 苹果服务,
-      <<: *SelectDC,
+      <<: *SelectAP,
       icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple.png",
     }
   - {
@@ -913,8 +919,9 @@ rule-providers:
       - "localhost.ptlogin2.qq.com"
       - "localhost.*.qq.com"
       - "localhost.*.weixin.qq.com"
-      # 连通性检测 & Apple 系统验证
+      # 连通性检测 & Apple 系统验证 / 推送
       - "captive.apple.com"
+      - "+.push.apple.com"
       - "sequoia.apple.com"
       - "seed-sequoia.siri.apple.com"
       - "+.msftconnecttest.com"
@@ -1147,15 +1154,13 @@ rule-providers:
       - "+.toutiaostatic.com"
       - "+.toutiaoimg.com"
 
-  # ---------- 拦截 ----------
-  # Fries：常见 App 自带 HTTPDNS（绕过本地 DNS 导致分流失效）
+  # ---------- 线上拦截（Fries HTTPDNS + AWAvenue 广告 + Sukka IP 拦截）----------
   httpdns_block:
     {
       <<: *RulesetYaml,
       url: "https://raw.githubusercontent.com/VirgilClyne/GetSomeFries/main/ruleset/HTTPDNS.Block.yaml",
       path: ./ruleset/httpdns_block.yaml,
     }
-  # 与 Surge 同源广告规则（mrs 二进制，加载快）
   awavenue_ads:
     {
       <<: *RulesetDomainMRS,
@@ -1169,65 +1174,68 @@ rule-providers:
       path: ./ruleset/reject_ip.txt,
     }
 
-  # ---------- AI ----------
-  # 与 Surge 共用 Rlues/claude.list（Surge 语法与 mihomo classical text 兼容，含 PROCESS-NAME / IP-ASN）
-  claude:
+  # ---------- 9 大自维护核心规则集（与 Surge 共用 Rlues/rule/*.list）----------
+  Direct:
     {
       <<: *RulesetClassical,
-      url: "https://raw.githubusercontent.com/WenJunDuan/Rlues/refs/heads/main/surge/rule/claude.list",
-      path: ./ruleset/claude.list,
+      url: "https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Direct.list",
+      path: ./ruleset/Direct.list,
     }
-  OpenAi:
-    {
-      <<: *RulesetYaml,
-      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/OpenAI/OpenAI.yaml",
-      path: ./ruleset/OpenAi.yaml,
-    }
-  Gemini:
-    {
-      <<: *RulesetYaml,
-      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Gemini/Gemini.yaml",
-      path: ./ruleset/Gemini.yaml,
-    }
-  Copilot:
-    {
-      <<: *RulesetYaml,
-      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Copilot/Copilot.yaml",
-      path: ./ruleset/Copilot.yaml,
-    }
-  apple_intelligence:
+  Proxy:
     {
       <<: *RulesetClassical,
-      url: "https://ruleset.skk.moe/Clash/non_ip/apple_intelligence.txt",
-      path: ./ruleset/apple_intelligence.txt,
+      url: "https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Proxy.list",
+      path: ./ruleset/Proxy.list,
     }
-  ai_non_ip:
+  AI:
     {
       <<: *RulesetClassical,
-      url: "https://ruleset.skk.moe/Clash/non_ip/ai.txt",
-      path: ./ruleset/ai_non_ip.txt,
+      url: "https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AI.list",
+      path: ./ruleset/AI.list,
     }
-  ai_ip:
+  Twitter:
     {
       <<: *RulesetClassical,
-      url: "https://ruleset.skk.moe/Clash/ip/ai.txt",
-      path: ./ruleset/ai_ip.txt,
+      url: "https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Twitter.list",
+      path: ./ruleset/Twitter.list,
+    }
+  Google:
+    {
+      <<: *RulesetClassical,
+      url: "https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Google.list",
+      path: ./ruleset/Google.list,
+    }
+  Telegram:
+    {
+      <<: *RulesetClassical,
+      url: "https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Telegram.list",
+      path: ./ruleset/Telegram.list,
+    }
+  AppleProxy:
+    {
+      <<: *RulesetClassical,
+      url: "https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AppleProxy.list",
+      path: ./ruleset/AppleProxy.list,
+    }
+  AppleDirect:
+    {
+      <<: *RulesetClassical,
+      url: "https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AppleDirect.list",
+      path: ./ruleset/AppleDirect.list,
+    }
+  Crypto:
+    {
+      <<: *RulesetClassical,
+      url: "https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Crypto.list",
+      path: ./ruleset/Crypto.list,
     }
 
-  # Ookla 测速
+  # ---------- 测速 / 社交 / 流媒体 / 开发 / 支付 / 游戏 ----------
   Speedtest:
     {
       <<: *RulesetYaml,
       url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Speedtest/Speedtest.yaml",
       path: ./ruleset/Speedtest.yaml,
-    }
-
-  # 社交媒体
-  Twitter:
-    {
-      <<: *RulesetYaml,
-      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Twitter/Twitter.yaml",
-      path: ./ruleset/Twitter.yaml,
     }
   Discord:
     {
@@ -1235,22 +1243,6 @@ rule-providers:
       url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Discord/Discord.yaml",
       path: ./ruleset/Discord.yaml,
     }
-
-  # 电报
-  telegram_non_ip:
-    {
-      <<: *RulesetClassical,
-      url: "https://ruleset.skk.moe/Clash/non_ip/telegram.txt",
-      path: ./ruleset/telegram_non_ip.txt,
-    }
-  telegram_ip:
-    {
-      <<: *RulesetClassical,
-      url: "https://ruleset.skk.moe/Clash/ip/telegram.txt",
-      path: ./ruleset/telegram_ip.txt,
-    }
-
-  # 流媒体
   Netflix:
     {
       <<: *RulesetYaml,
@@ -1275,6 +1267,12 @@ rule-providers:
       url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Bahamut/Bahamut.yaml",
       path: ./ruleset/Bahamut.yaml,
     }
+  TikTok:
+    {
+      <<: *RulesetYaml,
+      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/TikTok/TikTok.yaml",
+      path: ./ruleset/TikTok.yaml,
+    }
   stream_non_ip:
     {
       <<: *RulesetClassical,
@@ -1286,14 +1284,6 @@ rule-providers:
       <<: *RulesetClassical,
       url: "https://ruleset.skk.moe/Clash/ip/stream.txt",
       path: ./ruleset/stream_ip.txt,
-    }
-
-  # 服务商
-  Google:
-    {
-      <<: *RulesetYaml,
-      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Google/Google.yaml",
-      path: ./ruleset/Google.yaml,
     }
   Github:
     {
@@ -1307,20 +1297,18 @@ rule-providers:
       url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/PayPal/PayPal.yaml",
       path: ./ruleset/PayPal.yaml,
     }
+  SteamCN:
+    {
+      <<: *RulesetYaml,
+      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/SteamCN/SteamCN.yaml",
+      path: ./ruleset/SteamCN.yaml,
+    }
   Game:
     {
       <<: *RulesetYaml,
       url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Game/Game.yaml",
       path: ./ruleset/Game.yaml,
     }
-  Crypto:
-    {
-      <<: *RulesetYaml,
-      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Crypto/Crypto.yaml",
-      path: ./ruleset/Crypto.yaml,
-    }
-
-  # 微软 & 苹果
   microsoft_non_ip:
     {
       <<: *RulesetClassical,
@@ -1332,24 +1320,6 @@ rule-providers:
       <<: *RulesetClassical,
       url: "https://ruleset.skk.moe/Clash/non_ip/microsoft_cdn.txt",
       path: ./ruleset/microsoft_cdn_non_ip.txt,
-    }
-  apple_services:
-    {
-      <<: *RulesetClassical,
-      url: "https://ruleset.skk.moe/Clash/non_ip/apple_services.txt",
-      path: ./ruleset/apple_services.txt,
-    }
-  apple_cdn:
-    {
-      <<: *RulesetDomainText,
-      url: "https://ruleset.skk.moe/Clash/domainset/apple_cdn.txt",
-      path: ./ruleset/apple_cdn.txt,
-    }
-  apple_cn_non_ip:
-    {
-      <<: *RulesetClassical,
-      url: "https://ruleset.skk.moe/Clash/non_ip/apple_cn.txt",
-      path: ./ruleset/apple_cn_non_ip.txt,
     }
 
   # CDN & 下载
@@ -1426,7 +1396,7 @@ rule-providers:
 # 约定：除第 16 段外，所有 RULE-SET 带 no-resolve —— fake-ip 下连接只带域名，
 #       中段若有不带 no-resolve 的 IP 规则，每个未命中域名都会被提前解析（多一次 DNS + 延迟 + 泄漏面）
 rules:
-  # 🔌 ===== 1. Tailscale / 私网 / 基础设施 =====
+  # 🔌 ===== 1. Tailscale / 私网 / 局域网 =====
   - PROCESS-NAME-WILDCARD,*tailscale*,DIRECT
   - PROCESS-NAME-WILDCARD,*Tailscale*,DIRECT
   - IP-CIDR,100.100.100.100/32,DIRECT,no-resolve
@@ -1442,176 +1412,75 @@ rules:
   - RULE-SET,lan_non_ip,DIRECT
   - RULE-SET,lan_ip,DIRECT,no-resolve
 
-  # 🍎 ===== 1a. Apple 推送与授权直连（对齐 Surge 0.5 段）=====
-  - DOMAIN,ppq.apple.com,DIRECT
-  - DOMAIN-SUFFIX,itunes.apple.com,DIRECT
-  - DOMAIN-SUFFIX,apps.apple.com,DIRECT
-  - DOMAIN-SUFFIX,mzstatic.com,DIRECT
-  - DOMAIN-SUFFIX,push.apple.com,DIRECT
-
-  # 🚀 ===== 1b. Ookla / Speedtest（先于 QUIC 阻断）=====
-  - DOMAIN-SUFFIX,speedtest.net,speedtest
-  - DOMAIN-SUFFIX,speedtestcustom.com,speedtest
-  - DOMAIN-SUFFIX,ooklaserver.net,speedtest
-  - DOMAIN-SUFFIX,fast.com,speedtest
-  - DOMAIN-SUFFIX,speed.cloudflare.com,speedtest
-  - DOMAIN-KEYWORD,speedtest,speedtest
-  - DOMAIN-KEYWORD,ookla,speedtest
+  # 🚀 ===== 2. Ookla / Speedtest 与海外 QUIC / STUN 防漏 =====
   - RULE-SET,Speedtest,speedtest,no-resolve
-
-  # 🚫 ===== 1c. 阻断海外 QUIC ≈ Surge block-quic = all-proxy =====
   - AND,((DST-PORT,443),(NETWORK,UDP),(NOT,((GEOIP,CN,no-resolve)))),REJECT
+  - AND,((NETWORK,UDP),(DST-PORT,3478-3479,19302-19309),(NOT,((GEOIP,CN,no-resolve)))),🎯 节点选择
 
-  # 🛡️ ===== 2. 加密 DNS 出站（respect-rules 下 DNS 连接也按此匹配）=====
-  - DOMAIN-SUFFIX,alidns.com,DIRECT
-  - DOMAIN-SUFFIX,doh.pub,DIRECT
-  - DOMAIN-SUFFIX,dns.pub,DIRECT
-  - IP-CIDR,223.5.5.5/32,DIRECT,no-resolve
-  - IP-CIDR,223.6.6.6/32,DIRECT,no-resolve
-  - IP-CIDR,1.12.12.12/32,DIRECT,no-resolve
-  - IP-CIDR,120.53.53.53/32,DIRECT,no-resolve
-  - IP-CIDR,119.29.29.29/32,DIRECT,no-resolve
-  - IP-CIDR,180.76.76.76/32,DIRECT,no-resolve
-  - IP-CIDR,180.184.1.1/32,DIRECT,no-resolve
-
-  # 国际 DoH → 节点
-  - DOMAIN-SUFFIX,cloudflare-dns.com,🎯 节点选择
-  - DOMAIN,dns.google,🎯 节点选择
-  - IP-CIDR,1.1.1.1/32,🎯 节点选择,no-resolve
-  - IP-CIDR,1.0.0.1/32,🎯 节点选择,no-resolve
-  - IP-CIDR,8.8.8.8/32,🎯 节点选择,no-resolve
-  - IP-CIDR,8.8.4.4/32,🎯 节点选择,no-resolve
-  - IP-CIDR,9.9.9.9/32,🎯 节点选择,no-resolve
-
-  # 🛑 ===== 2.5 拦截（同 Surge 2.5 + Fries HTTPDNS）=====
+  # 🛑 ===== 3. 线上 HTTPDNS 防绕过与广告拦截 =====
   - RULE-SET,httpdns_block,REJECT,no-resolve
   - RULE-SET,awavenue_ads,REJECT
 
-  # 🏠 ===== 3. 用户自定义直连（置于进程分流之前，保护中转/国内域名不被进程规则抢走）=====
-  - IP-CIDR,47.80.24.122/32,DIRECT,no-resolve
-  - DOMAIN-SUFFIX,sub.store,DIRECT
-  - DOMAIN-SUFFIX,juejin.cn,DIRECT
-  - DOMAIN-SUFFIX,guoker.org,DIRECT
-  - DOMAIN-SUFFIX,gying.net,DIRECT
-  - DOMAIN-SUFFIX,selectgroup.click,DIRECT
-  - DOMAIN-SUFFIX,smardaten.com,DIRECT
-  - DOMAIN-SUFFIX,right.codes,DIRECT
-  - DOMAIN-SUFFIX,codex-for.me,DIRECT
-  - DOMAIN-SUFFIX,acemcp.heroman.wtf,DIRECT
-  - DOMAIN-SUFFIX,akarid.top,DIRECT
-  - DOMAIN-SUFFIX,pijxgx.cn,DIRECT
-  - DOMAIN-SUFFIX,ouonet.org,DIRECT
-  - DOMAIN-SUFFIX,gov.cn,DIRECT
-  - DOMAIN-SUFFIX,duolingo.cn,DIRECT
-  - DOMAIN-SUFFIX,ouonetwork.com,DIRECT
+  # 🏠 ===== 4. 核心固定直连与必走代理（置于进程分流之前，保护中转/网银/国内 DNS 不被抢走）=====
+  - RULE-SET,Direct,DIRECT,no-resolve
+  - RULE-SET,Proxy,🌍 全球加速,no-resolve
 
-  # 🌍 ===== 4. 用户自定义代理（完整合并 Surge 第 3.5 段）=====
-  - DOMAIN-SUFFIX,meslcloud.com,🌍 全球加速
-  - DOMAIN-SUFFIX,themoviedb.org,🌍 全球加速
-  - DOMAIN,artworks.thetvdb.com,🌍 全球加速
-  - DOMAIN-SUFFIX,tmdb.org,🌍 全球加速
-  - DOMAIN-SUFFIX,coze.com,🌍 全球加速
-  - DOMAIN-SUFFIX,linux.do,🌍 全球加速
-  - DOMAIN-SUFFIX,ldstatic.com,🌍 全球加速
-  - DOMAIN-SUFFIX,dgbmc.top,🌍 全球加速
-  - DOMAIN-SUFFIX,oseeue.com,🌍 全球加速
-  - DOMAIN-SUFFIX,marketplace.jetbrains.com,🌍 全球加速
-  - DOMAIN-SUFFIX,makerworld.com,🌍 全球加速
-  - DOMAIN-SUFFIX,openlist.team,🌍 全球加速
-  - DOMAIN-SUFFIX,qinzhiai.com,🌍 全球加速
-  - DOMAIN-SUFFIX,biubiusub001.top,🌍 全球加速
-  - DOMAIN-SUFFIX,pages.dev,🌍 全球加速
-  - DOMAIN-SUFFIX,vercel.app,🌍 全球加速
-  - DOMAIN-SUFFIX,indevs.in,🌍 全球加速
-  - DOMAIN-SUFFIX,cnqq.de,🌍 全球加速
-  - DOMAIN-SUFFIX,ecosia.org,🌍 全球加速
-
-  # 💻 ===== 5. 桌面端进程分流（对齐 Surge 0.2 段 include-children，使用 PROCESS-NAME-WILDCARD 覆盖 Helper 进程）=====
+  # 💻 ===== 5. 桌面端子进程分流（WILDCARD 覆盖 Helper 子进程）=====
   - PROCESS-NAME-WILDCARD,*claude*,🤖 人工智能
   - PROCESS-NAME-WILDCARD,*Claude*,🤖 人工智能
+  - PROCESS-NAME-WILDCARD,*ChatGPT*,🤖 人工智能
+  - PROCESS-NAME-WILDCARD,*Cursor*,🤖 人工智能
   - PROCESS-NAME-WILDCARD,*Antigravity*,🔍 谷歌服务
   - PROCESS-NAME-WILDCARD,*antigravity*,🔍 谷歌服务
   - PROCESS-NAME,codex,🤖 人工智能
   - PROCESS-NAME,codex.exe,🤖 人工智能
 
-  # 📱 ===== 6a. Grok / X 先于通用 AI 规则（对齐 Surge 𝕏 Grok服务）=====
-  - DOMAIN-SUFFIX,grok.com,📱 社交媒体
-  - DOMAIN-SUFFIX,x.ai,📱 社交媒体
-  - DOMAIN-SUFFIX,x.com,📱 社交媒体
-
-  # 🤖 ===== 6b. AI 服务 =====
-  - DOMAIN-SUFFIX,openrouter.ai,🤖 人工智能
-  - DOMAIN-SUFFIX,cici.com,🤖 人工智能
-  - DOMAIN-SUFFIX,trae.ai,🤖 人工智能
-  - DOMAIN-SUFFIX,perplexity.ai,🤖 人工智能
-  - DOMAIN-SUFFIX,poe.com,🤖 人工智能
-  - DOMAIN-SUFFIX,cursor.sh,🤖 人工智能
-  - DOMAIN-SUFFIX,cursor.com,🤖 人工智能
-  - DOMAIN-SUFFIX,suno.ai,🤖 人工智能
-  - DOMAIN-SUFFIX,midjourney.com,🤖 人工智能
-  - DOMAIN-SUFFIX,windsurf.com,🤖 人工智能
-  - DOMAIN-SUFFIX,codeium.com,🤖 人工智能
-  - DOMAIN-SUFFIX,v0.dev,🤖 人工智能
-  - DOMAIN-SUFFIX,bolt.new,🤖 人工智能
-  - DOMAIN-SUFFIX,lovable.dev,🤖 人工智能
-  - DOMAIN-SUFFIX,notebooklm.google.com,🔍 谷歌服务
-  - RULE-SET,claude,🤖 人工智能,no-resolve
-  - RULE-SET,Gemini,🔍 谷歌服务,no-resolve
-  - RULE-SET,apple_intelligence,🍎 苹果服务,no-resolve
-  - RULE-SET,OpenAi,🤖 人工智能,no-resolve
-  - RULE-SET,Copilot,🤖 人工智能,no-resolve
-  - RULE-SET,ai_non_ip,🤖 人工智能,no-resolve
-
-  # 📱 ===== 7. 社交媒体（X / Grok / Discord）=====
+  # 🤖 ===== 6. 核心自维护代理服务（AI / Twitter+Grok / Google+Gemini / Telegram）=====
+  - RULE-SET,AI,🤖 人工智能,no-resolve
   - RULE-SET,Twitter,📱 社交媒体,no-resolve
   - RULE-SET,Discord,📱 社交媒体,no-resolve
+  - RULE-SET,Google,🔍 谷歌服务,no-resolve
+  - RULE-SET,Telegram,✈️ 电报消息,no-resolve
 
-  # ✈️ ===== 8. 电报（IP 部分在第 16 段）=====
-  - RULE-SET,telegram_non_ip,✈️ 电报消息,no-resolve
+  # 🍎 ===== 7. Apple 服务二分（代理服务走苹果组，CDN 与基础服务固定直连）=====
+  - RULE-SET,AppleProxy,🍎 苹果服务,no-resolve
+  - RULE-SET,AppleDirect,DIRECT,no-resolve
 
-  # 🐙 ===== 9. GitHub =====
+  # 🐙 ===== 8. 微软与 GitHub =====
+  - RULE-SET,microsoft_cdn_non_ip,DIRECT,no-resolve
+  - RULE-SET,microsoft_non_ip,Ⓜ️ 微软服务,no-resolve
   - RULE-SET,Github,🌍 全球加速,no-resolve
 
-  # 🎬 ===== 10. 流媒体服务 =====
+  # 🎬 ===== 9. 流媒体服务 =====
+  - RULE-SET,TikTok,🎬 国际媒体,no-resolve
   - RULE-SET,YouTube,🎬 国际媒体,no-resolve
   - RULE-SET,YouTubeMusic,🎬 国际媒体,no-resolve
-  - RULE-SET,Bahamut,🎬 国际媒体,no-resolve
+  - RULE-SET,Bahamut,台湾策略,no-resolve
   - RULE-SET,Netflix,🎬 国际媒体,no-resolve
   - RULE-SET,stream_non_ip,🎬 国际媒体,no-resolve
 
-  # 🎮 ===== 11. 游戏 / 支付 / 加密货币 =====
+  # 🎮 ===== 10. 游戏 / 支付 / 加密货币自维护 =====
+  - RULE-SET,SteamCN,DIRECT,no-resolve
   - RULE-SET,Game,🎮 游戏平台,no-resolve
   - RULE-SET,PayPal,💳 PayPal,no-resolve
   - RULE-SET,Crypto,🪙 加密货币,no-resolve
 
-  # 🍎 ===== 12. 微软与苹果 =====
-  - RULE-SET,apple_cdn,DIRECT
-  - RULE-SET,apple_cn_non_ip,DIRECT,no-resolve
-  - RULE-SET,apple_services,🍎 苹果服务,no-resolve
-  - RULE-SET,microsoft_cdn_non_ip,DIRECT,no-resolve
-  - RULE-SET,microsoft_non_ip,Ⓜ️ 微软服务,no-resolve
-
-  # 🔍 ===== 13. 谷歌服务 =====
-  - RULE-SET,Google,🔍 谷歌服务,no-resolve
-
-  # 📦 ===== 14. 下载与 CDN =====
+  # 📦 ===== 11. 下载与通用海外 CDN =====
   - RULE-SET,cdn_domainset,🌍 全球加速
   - RULE-SET,cdn_non_ip,🌍 全球加速,no-resolve
   - RULE-SET,download_domainset,DIRECT
   - RULE-SET,download_non_ip,DIRECT,no-resolve
 
-  # 🌐 ===== 15. 境外兜底 → 国内直连（同 Surge 13/14）=====
+  # 🌐 ===== 12. 境外兜底 → 国内直连 =====
   - RULE-SET,global_non_ip,🌍 全球加速,no-resolve
   - RULE-SET,domestic_non_ip,DIRECT,no-resolve
   - RULE-SET,direct_non_ip,DIRECT,no-resolve
 
-  # 🔢 ===== 16. IP 类规则（集中末尾，允许解析）=====
-  - RULE-SET,ai_ip,🤖 人工智能
-  - RULE-SET,telegram_ip,✈️ 电报消息
-  - RULE-SET,stream_ip,🎬 国际媒体
-  - RULE-SET,reject_ip,REJECT-DROP
-  - RULE-SET,domestic_ip,DIRECT
-  - RULE-SET,china_ip,DIRECT
+  # 🔢 ===== 13. IP 类兜底规则（集中末尾）=====
+  - RULE-SET,stream_ip,🎬 国际媒体,no-resolve
+  - RULE-SET,reject_ip,REJECT-DROP,no-resolve
+  - RULE-SET,domestic_ip,DIRECT,no-resolve
+  - RULE-SET,china_ip,DIRECT,no-resolve
   - GEOIP,private,DIRECT,no-resolve
   - GEOIP,CN,🏠 国内流量
   - MATCH,🐟 兜底分流

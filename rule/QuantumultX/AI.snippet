@@ -1,0 +1,139 @@
+; AI 全量自维护规则（Anthropic Claude + OpenAI ChatGPT/Codex/Sora + 主流 AI 编程与平台）
+; 注：Gemini / Antigravity 归入 Google.list，Grok / xAI 归入 Twitter.list，国内大模型保持直连
+
+; > Anthropic / Claude 核心、Artifacts、AntSpace 与风控核验
+host-suffix, anthropic.com, proxy
+host-suffix, anthropic.team, proxy
+host-suffix, claude.ai, proxy
+host-suffix, claude.com, proxy
+host-suffix, claude.app, proxy
+host-suffix, claude.dev, proxy
+host-suffix, claude.new, proxy
+host-suffix, claude.site, proxy
+host-suffix, clau.de, proxy
+host-suffix, ant.dev, proxy
+host-suffix, antspace.dev, proxy
+host-suffix, chatbotclaude.com, proxy
+host-suffix, claudeacademy.com, proxy
+host-suffix, claudemcpclient.com, proxy
+host-suffix, claudemcpcontent.com, proxy
+host-suffix, claudepages.dev, proxy
+host-suffix, claudestudio.com, proxy
+host-suffix, claudeusercontent.com, proxy
+host, servd-anthropic-website.b-cdn.net, proxy
+host-suffix, anthropic.com.cdn.cloudflare.net, proxy
+host, anthropic-com.ghost.io, proxy
+host, claude.fedstart.com, proxy
+host, claude-staging.fedstart.com, proxy
+host-suffix, withpersona.com, proxy
+host-suffix, frompersona.com, proxy
+host-suffix, challenges.cloudflare.com, proxy
+host-suffix, sift.com, proxy
+host-suffix, siftscience.com, proxy
+host-suffix, usefathom.com, proxy
+ip-cidr, 160.79.104.0/21, proxy, no-resolve
+ip6-cidr, 2607:6bc0::/32, proxy, no-resolve
+ip-asn, 399358, proxy, no-resolve
+
+; > OpenAI / ChatGPT / Sora / Advanced Voice (LiveKit)
+host-suffix, openai.com, proxy
+host-suffix, chatgpt.com, proxy
+host-suffix, sora.com, proxy
+host-suffix, chat.com, proxy
+host-suffix, ai.com, proxy
+host-suffix, chatgpt.site, proxy
+host-suffix, chgpt.com, proxy
+host-suffix, oaistatic.com, proxy
+host-suffix, oaiusercontent.com, proxy
+host-suffix, livekit.cloud, proxy
+host, chat.openai.com.cdn.cloudflare.net, proxy
+host, openai.com.cdn.cloudflare.net, proxy
+host-suffix, openaiapi-site.azureedge.net, proxy
+host, openaiassets.blob.core.windows.net, proxy
+host, openaicom-api-bdcpf8c6d2e9atf6.z01.azurefd.net, proxy
+host, openaicomproductionae4b.blob.core.windows.net, proxy
+host, production-openaicom-storage.azureedge.net, proxy
+host-suffix, openaicom.imgix.net, proxy
+host-suffix, arkoselabs.com, proxy
+host-suffix, funcaptcha.com, proxy
+host-suffix, auth0.com, proxy
+host-suffix, statsig.com, proxy
+host-suffix, statsigapi.net, proxy
+host-suffix, featuregates.org, proxy
+host-suffix, featureassets.org, proxy
+host-suffix, prodregistryv2.org, proxy
+host-suffix, launchdarkly.com, proxy
+host-suffix, observeit.net, proxy
+host-suffix, intercom.io, proxy
+host-suffix, intercomcdn.com, proxy
+host-suffix, datadoghq.com, proxy
+host-suffix, sentry.io, proxy
+host-keyword, openai, proxy
+ip-cidr, 24.199.123.28/32, proxy, no-resolve
+ip-cidr, 64.23.132.171/32, proxy, no-resolve
+
+; > AI 编程、路由网关与主流海外大模型平台
+host-suffix, openrouter.ai, proxy
+host-suffix, cursor.com, proxy
+host-suffix, cursor.sh, proxy
+host-suffix, cursorapi.com, proxy
+host-suffix, windsurf.com, proxy
+host-suffix, codeium.com, proxy
+host-suffix, codeiumdata.com, proxy
+host-suffix, opencode.ai, proxy
+host, cloud.zed.dev, proxy
+host-suffix, jetbrains.ai, proxy
+host-suffix, githubcopilot.com, proxy
+host-suffix, copilot.microsoft.com, proxy
+host-suffix, v0.dev, proxy
+host-suffix, v0.app, proxy
+host-suffix, bolt.new, proxy
+host-suffix, lovable.dev, proxy
+host-suffix, replit.com, proxy
+host-suffix, devin.ai, proxy
+host-suffix, cognition.ai, proxy
+host-suffix, manus.im, proxy
+host, gateway.ai.cloudflare.com, proxy
+host-suffix, perplexity.ai, proxy
+host-suffix, pplx.ai, proxy
+host-suffix, poe.com, proxy
+host-suffix, meta.ai, proxy
+host-suffix, character.ai, proxy
+host-suffix, c.ai, proxy
+host-suffix, you.com, proxy
+host-suffix, mistral.ai, proxy
+host-suffix, cohere.com, proxy
+host-suffix, cohere.ai, proxy
+host-suffix, dify.ai, proxy
+host-suffix, cici.com, proxy
+host-suffix, trae.ai, proxy
+host-suffix, coze.com, proxy
+host-suffix, huggingface.co, proxy
+host-suffix, hf.co, proxy
+host-suffix, hf.space, proxy
+host-suffix, groq.com, proxy
+host-suffix, together.ai, proxy
+host-suffix, together.xyz, proxy
+host-suffix, replicate.com, proxy
+host-suffix, replicate.delivery, proxy
+host-suffix, fireworks.ai, proxy
+host-suffix, fal.ai, proxy
+host-suffix, fal.run, proxy
+host-suffix, baseten.co, proxy
+host-suffix, modal.com, proxy
+host-suffix, midjourney.com, proxy
+host-suffix, suno.com, proxy
+host-suffix, suno.ai, proxy
+host-suffix, udio.com, proxy
+host-suffix, elevenlabs.io, proxy
+host-suffix, runwayml.com, proxy
+host-suffix, lumalabs.ai, proxy
+host-suffix, pika.art, proxy
+host-suffix, heygen.com, proxy
+host-suffix, jasper.ai, proxy
+host-suffix, openart.ai, proxy
+host-suffix, clipdrop.co, proxy
+host-suffix, stability.ai, proxy
+host-suffix, civitai.com, proxy
+host-suffix, lmarena.ai, proxy
+host-suffix, lmsys.org, proxy

@@ -1,0 +1,45 @@
+; Apple 需代理服务（绑定「 苹果服务」策略组，默认走美国/代理节点，可自由切换）
+; 涵盖 Apple News、Apple Intelligence (PCC)、Siri 海外增强、iCloud 专用代理与 Apple TV+
+
+; > Apple News (美区新闻)
+host-suffix, apple.news, proxy
+host, news-edge.apple.com, proxy
+host, news-todayconfig-edge.apple.com, proxy
+host, news-events.apple.com, proxy
+host, news-sports-events.apple.com, proxy
+host, news-client.apple.com, proxy
+host, news-client-search.apple.com, proxy
+host, news-assets.apple.com, proxy
+host, news-app-events.apple.com, proxy
+
+; > Apple Intelligence 私有云计算与扩展
+host-suffix, apple-relay.cloudflare.com, proxy
+host-suffix, apple-relay.fastly-edge.com, proxy
+host, cp4.cloudflare.com, proxy
+host-suffix, apple-relay.apple.com, proxy
+host-suffix, apple-relay.mask.apple-dns.net, proxy
+host-suffix, apple-relay.akamaized.net, proxy
+
+; > Siri、听写与聚焦搜索增强
+host, guzzoni.apple.com, proxy
+host-suffix, smoot.apple.com, proxy
+host, api-siri-prod.apple.com, proxy
+
+; > iCloud 专用代理 (Private Relay)
+host, mask.icloud.com, proxy
+host, mask-h2.icloud.com, proxy
+host, mask-api.icloud.com, proxy
+host, mask-canary.icloud.com, proxy
+host, mask.apple-dns.net, proxy
+host, mask-api.fe2.apple-dns.net, proxy
+host, canary.mask.apple-dns.net, proxy
+
+; > Apple TV+ 与海外流媒体专有接口
+host, tv.apple.com, proxy
+host, play-edge.itunes.apple.com, proxy
+host, uts-api.itunes.apple.com, proxy
+host, hls-svod.itunes.apple.com, proxy
+host, np-edge.itunes.apple.com, proxy
+host, bookkeeper.itunes.apple.com, proxy
+host, testflight.apple.com, proxy
+host, beta.apple.com, proxy

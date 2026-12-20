@@ -10,33 +10,7 @@
 # 国内使用 DoH3 或 DoQ 搭配 HTTPS，境外使用两家 DoH。出口由主配置决定。
 
 [Host]
-# > Apple 服务、iCloud 与中继。*.icloud.com 同时覆盖共享网关及 iCloud 中继主机。
-news-edge.apple.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-news-todayconfig-edge.apple.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-news-events.apple.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-news-sports-events.apple.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-news-client.apple.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-news-client-search.apple.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-news-assets.apple.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-news-app-events.apple.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-apple-relay.cloudflare.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-*.apple-relay.cloudflare.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-apple-relay.fastly-edge.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-*.apple-relay.fastly-edge.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-cp4.cloudflare.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-apple-relay.apple.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-*.apple-relay.apple.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-apple-relay.mask.apple-dns.net = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-*.apple-relay.mask.apple-dns.net = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-apple-relay.akamaized.net = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-*.apple-relay.akamaized.net = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-guzzoni.apple.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-smoot.apple.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-*.smoot.apple.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-api-siri-prod.apple.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-mask.apple-dns.net = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-mask-api.fe2.apple-dns.net = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-canary.mask.apple-dns.net = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
+# > Apple 直连核心、认证推送、CDN 与普通 iCloud（需代理的 Apple News / Intelligence / Relay 由主配置 [Host] 走境外 DoH 防泄漏）
 captive.apple.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
 time.apple.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
 gspe1-ssl.ls.apple.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
@@ -48,6 +22,8 @@ cdn-apple.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
 *.cdn-apple.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
 aaplimg.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
 *.aaplimg.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
+mzstatic.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
+*.mzstatic.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
 pba.apple.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
 static.ess.apple.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
 icloud.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
@@ -64,35 +40,6 @@ apple-livephotoskit.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-
 *.apple-livephotoskit.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
 apzones.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
 *.apzones.com = server:h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query
-
-# > 境外服务的独立解析映射
-openrouter.ai = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-*.openrouter.ai = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-grok.com = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-*.grok.com = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-x.ai = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-*.x.ai = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-meslcloud.com = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-*.meslcloud.com = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-makerworld.com = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-*.makerworld.com = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-pages.dev = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-*.pages.dev = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-vercel.app = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-*.vercel.app = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-linux.do = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-*.linux.do = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-ecosia.org = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-*.ecosia.org = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-indevs.in = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-*.indevs.in = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-cnqq.de = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-*.cnqq.de = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-ldstatic.com = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-*.ldstatic.com = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-openlist.team = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-*.openlist.team = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
-marketplace.jetbrains.com = server:https://1.1.1.1/dns-query,https://8.8.8.8/dns-query
 
 # > Encrypted DNS 主机名静态映射（供任何以域名形式引用 DoH/DoT 的场景）
 dns.google = 8.8.8.8, 8.8.4.4

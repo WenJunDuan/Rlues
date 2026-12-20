@@ -1,0 +1,45 @@
+; 国内基础设施直连（国内加密 DNS、网银防风控与个人固定直连合并）
+
+; > 国内 DNS 服务器
+host-suffix, alidns.com, direct
+host-suffix, doh.pub, direct
+host-suffix, dns.pub, direct
+ip-cidr, 223.5.5.5/32, direct, no-resolve
+ip-cidr, 223.6.6.6/32, direct, no-resolve
+ip-cidr, 119.29.29.29/32, direct, no-resolve
+ip-cidr, 1.12.12.12/32, direct, no-resolve
+ip-cidr, 120.53.53.53/32, direct, no-resolve
+ip-cidr, 180.76.76.76/32, direct, no-resolve
+ip-cidr, 180.184.1.1/32, direct, no-resolve
+
+; > 银行金融与政务域名（防代理触发异地风控）
+host-suffix, gov.cn, direct
+host-suffix, 95516.com, direct
+host-suffix, abchina.com, direct
+host-suffix, abchina.com.cn, direct
+host-suffix, 95599.cn, direct
+host-suffix, icbc.com.cn, direct
+host-suffix, ccb.com, direct
+host-suffix, ccb.cn, direct
+host-suffix, boc.cn, direct
+host-suffix, cmbchina.com, direct
+host-suffix, psbc.com, direct
+host-suffix, bankcomm.com, direct
+host-suffix, pingan.com.cn, direct
+host-suffix, citicbank.com, direct
+host-suffix, cmbc.com.cn, direct
+host-suffix, cib.com.cn, direct
+host-suffix, spdb.com.cn, direct
+
+; > 个人常用固定直连
+ip-cidr, 47.80.24.122/32, direct, no-resolve
+host-suffix, sub.store, direct
+host-suffix, akarid.top, direct
+host-suffix, guoker.org, direct
+host-suffix, selectgroup.click, direct
+host-suffix, gying.net, direct
+host-suffix, ouonetwork.com, direct
+host-suffix, ouonet.org, direct
+host-suffix, juejin.cn, direct
+host-suffix, right.codes, direct
+host-suffix, codex-for.me, direct

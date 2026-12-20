@@ -1,0 +1,45 @@
+; Telegram 全量自维护规则（域名 + MTProto 数据中心 IP 段 + 官方 ASN）
+
+; > Telegram 域名与静态 CDN
+host-suffix, t.me, proxy
+host-suffix, tx.me, proxy
+host-suffix, tg.dev, proxy
+host-suffix, telegram.org, proxy
+host-suffix, telegram.me, proxy
+host-suffix, telegram.dog, proxy
+host-suffix, telegram.space, proxy
+host-suffix, telegram-cdn.org, proxy
+host-suffix, cdn-telegram.org, proxy
+host-suffix, tdesktop.com, proxy
+host-suffix, telegra.ph, proxy
+host-suffix, legra.ph, proxy
+host-suffix, graph.org, proxy
+host-suffix, telesco.pe, proxy
+host-suffix, telega.one, proxy
+host-suffix, comments.app, proxy
+host-suffix, contest.com, proxy
+host-suffix, quiz.directory, proxy
+host-suffix, usercontent.dev, proxy
+host-suffix, stel.com, proxy
+host-suffix, mbrx.app, proxy
+
+; > Telegram MTProto 数据中心 IP 段与官方 ASN
+ip-cidr, 91.105.192.0/23, proxy, no-resolve
+ip-cidr, 91.108.4.0/22, proxy, no-resolve
+ip-cidr, 91.108.8.0/21, proxy, no-resolve
+ip-cidr, 91.108.16.0/21, proxy, no-resolve
+ip-cidr, 91.108.56.0/22, proxy, no-resolve
+ip-cidr, 95.161.64.0/20, proxy, no-resolve
+ip-cidr, 109.239.140.0/24, proxy, no-resolve
+ip-cidr, 149.154.160.0/20, proxy, no-resolve
+ip-cidr, 185.76.151.0/24, proxy, no-resolve
+ip-cidr, 194.221.250.50/32, proxy, no-resolve
+ip6-cidr, 2001:67c:4e8::/48, proxy, no-resolve
+ip6-cidr, 2001:b28:f23c::/47, proxy, no-resolve
+ip6-cidr, 2001:b28:f23f::/48, proxy, no-resolve
+ip6-cidr, 2a0a:f280::/32, proxy, no-resolve
+ip-asn, 62041, proxy, no-resolve
+ip-asn, 62014, proxy, no-resolve
+ip-asn, 59930, proxy, no-resolve
+ip-asn, 44907, proxy, no-resolve
+ip-asn, 211157, proxy, no-resolve

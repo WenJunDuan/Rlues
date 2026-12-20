@@ -1,0 +1,45 @@
+# 国内基础设施直连（国内加密 DNS、网银防风控与个人固定直连合并）
+
+# > 国内 DNS 服务器
+DOMAIN-SUFFIX,alidns.com
+DOMAIN-SUFFIX,doh.pub
+DOMAIN-SUFFIX,dns.pub
+IP-CIDR,223.5.5.5/32,no-resolve
+IP-CIDR,223.6.6.6/32,no-resolve
+IP-CIDR,119.29.29.29/32,no-resolve
+IP-CIDR,1.12.12.12/32,no-resolve
+IP-CIDR,120.53.53.53/32,no-resolve
+IP-CIDR,180.76.76.76/32,no-resolve
+IP-CIDR,180.184.1.1/32,no-resolve
+
+# > 银行金融与政务域名（防代理触发异地风控）
+DOMAIN-SUFFIX,gov.cn
+DOMAIN-SUFFIX,95516.com
+DOMAIN-SUFFIX,abchina.com
+DOMAIN-SUFFIX,abchina.com.cn
+DOMAIN-SUFFIX,95599.cn
+DOMAIN-SUFFIX,icbc.com.cn
+DOMAIN-SUFFIX,ccb.com
+DOMAIN-SUFFIX,ccb.cn
+DOMAIN-SUFFIX,boc.cn
+DOMAIN-SUFFIX,cmbchina.com
+DOMAIN-SUFFIX,psbc.com
+DOMAIN-SUFFIX,bankcomm.com
+DOMAIN-SUFFIX,pingan.com.cn
+DOMAIN-SUFFIX,citicbank.com
+DOMAIN-SUFFIX,cmbc.com.cn
+DOMAIN-SUFFIX,cib.com.cn
+DOMAIN-SUFFIX,spdb.com.cn
+
+# > 个人常用固定直连
+IP-CIDR,47.80.24.122/32,no-resolve
+DOMAIN-SUFFIX,sub.store
+DOMAIN-SUFFIX,akarid.top
+DOMAIN-SUFFIX,guoker.org
+DOMAIN-SUFFIX,selectgroup.click
+DOMAIN-SUFFIX,gying.net
+DOMAIN-SUFFIX,ouonetwork.com
+DOMAIN-SUFFIX,ouonet.org
+DOMAIN-SUFFIX,juejin.cn
+DOMAIN-SUFFIX,right.codes
+DOMAIN-SUFFIX,codex-for.me

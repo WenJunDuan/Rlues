@@ -1,0 +1,30 @@
+# 境外加密 DNS 与个人高频必走代理域名合并
+
+# > 境外加密 DNS 服务器
+DOMAIN-SUFFIX,cloudflare-dns.com
+DOMAIN-SUFFIX,one.one.one.one
+DOMAIN,dns.google
+DOMAIN,dns.quad9.net
+IP-CIDR,1.1.1.1/32,no-resolve
+IP-CIDR,1.0.0.1/32,no-resolve
+IP-CIDR,8.8.8.8/32,no-resolve
+IP-CIDR,8.8.4.4/32,no-resolve
+IP-CIDR,9.9.9.9/32,no-resolve
+IP-CIDR,149.112.112.112/32,no-resolve
+
+# > 个人必走代理站点与开发托管
+DOMAIN-SUFFIX,meslcloud.com
+DOMAIN-SUFFIX,linux.do
+DOMAIN-SUFFIX,ldstatic.com
+DOMAIN-SUFFIX,openlist.team
+DOMAIN-SUFFIX,ecosia.org
+DOMAIN-SUFFIX,makerworld.com
+DOMAIN-SUFFIX,pages.dev
+DOMAIN-SUFFIX,vercel.app
+DOMAIN-SUFFIX,workers.dev
+DOMAIN-SUFFIX,indevs.in
+DOMAIN-SUFFIX,cnqq.de
+DOMAIN-SUFFIX,marketplace.jetbrains.com
+DOMAIN-SUFFIX,themoviedb.org
+DOMAIN-SUFFIX,tmdb.org
+DOMAIN-SUFFIX,thetvdb.com
