@@ -186,6 +186,13 @@ SelectAI:
     proxies:
       [🇺🇳 AI 节点, 美国策略, 日本策略, 狮城策略, 韩国策略, 欧盟策略, DIRECT],
   }
+SelectCR:
+  &SelectCR {
+    type: select,
+    url: "https://cp.cloudflare.com/generate_204",
+    proxies:
+      [日本策略, 台湾策略, 狮城策略, 韩国策略, 香港策略, 欧盟策略, 美国策略, 🎯 节点选择, DIRECT],
+  }
 SelectAP:
   &SelectAP {
     type: select,
@@ -584,7 +591,7 @@ proxy-groups:
     }
   - {
       name: 🪙 加密货币,
-      <<: *SelectDC,
+      <<: *SelectCR,
       icon: "https://raw.githubusercontent.com/Orz-3/mini/master/Alpha/Bitcloud.png",
     }
 
