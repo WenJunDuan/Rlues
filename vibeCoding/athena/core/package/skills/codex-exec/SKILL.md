@@ -16,13 +16,16 @@ description: 派外部 Codex 写代码或只读审查。
   printf '%s\n' "$body" | node "$skill/scripts/brief-lint.mjs" || exit 1
   rc=0
   printf '%s\n' "$body" "只跑本刀检查，不跑全量或 check:full。按 athena-session 的 writers.md 回报，基线 ${base}。" |
-  ATHENA_QUIET=1 codex exec -m gpt-6.2-sol -c model_reasoning_effort=high -s workspace-write \
+  ATHENA_QUIET=1 codex exec -m gpt-6.2-sol -c model_reasoning_effort=high -c project_doc_max_bytes=0 -s workspace-write \
     -C . --add-dir "$gitdir" --output-last-message "$out" - > "$out.log" 2>&1 || rc=$?
   echo "exit=$rc base=$base"
   git log --format=%H "$base..HEAD" && git status --short || exit 1
   exit "$rc"
 )
 ```
+
+
+写者命令一律带 `-c project_doc_max_bytes=0`：全局 `~/.codex/AGENTS.md` 是主会话协作约定（「先复述目标…写不出先问一句」「发布、推送先确认」），非交互的 `codex exec` 里会让 gpt-6.2-sol 复述后退出或拒绝发布（2026-12-21 实测：不带开关 4 次简单任务 1 次不动手、medium 漏提交；带开关 3/3 完成）。规则改由简报内联。
 
 ## 接回
 
