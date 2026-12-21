@@ -4,7 +4,7 @@
 
 | 平台 | 模板 | 导入前检查 |
 |---|---|---|
-| Surge | [iOS](SurgePro.conf) · [Mac](SurgeProMac.conf) · [Apple TV](SurgeProTV.conf) | 在「我的节点」填写订阅。家庭网段、Ponte、Tailscale 和 CA 证书留在设备上，按需配置[模块](../module/README.md)。 |
+| Surge | [iOS](SurgePro.conf) · [Mac](SurgeProMac.conf) · [Apple TV](SurgeProTV.conf) | 在「我的节点」填写订阅。Mac 和 iOS 已启用[家庭路由](#家庭路由)，导入前核对网段和 Ponte 设备名。Tailscale、证书和[模块](../module/README.md)按设备设置。 |
 | Loon | [loon.lcf](loon.lcf) | 填写 Remote Proxy，保留名称 Subscription 供筛选器引用。基础 HTTPDNS 拦截已放在远程规则。 |
 | Quantumult X | [quantumult_x.conf](quantumult_x.conf) | 在 server_remote 填写订阅，保留资源解析器以转换非原生规则。 |
 | Egern | [EgernPro.yaml](EgernPro.yaml) | 替换「我的节点」的外部订阅，家庭路由按需添加。 |
@@ -28,17 +28,20 @@ Apple、Google、Twitter/X 和 Telegram 采用上游基础表加仓库补充表�
 - Docker、GitLab、Notion、Dropbox 和 Wikipedia 的域名已合入 [Proxy](../rule/Proxy.list)。这些条目随仓库更新，详见[覆盖范围](../rule/README.md#合并规则的覆盖范围)。Stripe 主站、支付脚本和接口跟随 PayPal 组，使用前检查该组当前出口。
 - 参考 [Steve 的 Surge 配置](https://2020713.xyz/surge-config-share/)分开订阅、地区和服务。保留现有加密 DNS、Apple 分流与手动兜底。第三方规则会更新，遇到误分流时先查看实际命中的首条规则。
 
+## 家庭路由
+
+Mac 和 iOS 模板的 `[Rule]` 开头已启用以下分流。三条规则要放在通用 LAN 之前，避免家庭网段在外出时被提前直连。Apple TV 本机沿用 LAN 直连。
+
+| 目标网段 | 当前路由器 | 出口 |
+|---|---|---|
+| `192.168.31.0/24` | `192.168.31.1` | DIRECT |
+| `192.168.31.0/24` | 其他地址或蜂窝网络 | 通过 Ponte 设备 `TV-1010` |
+| `192.168.1.0/24` | 任意 | DIRECT，即使通用 LAN 表未加载也生效 |
+
+[ROUTER 匹配](https://manual.nssurge.com/rules/protocol-and-network.html)依据路由器 IP。其他网络使用相同网关时也会直连。使用不同家庭网络时，请先替换网关、目标网段和设备名。未使用 Ponte 的设备可移除这三行，沿用通用 LAN 分流。
+
 ## 本地设置
 
-仓库只维护公开模板。使用时在客户端填写订阅、家庭网络、控制密钥和证书。请勿把这些参数写回仓库。
-
-若需要通过 Surge Ponte 回家，在 Mac 和 iOS 的 `[Rule]` 通用 LAN 规则之前插入以下两行。把三个尖括号占位符替换为自己的 Wi-Fi 名称、网段和设备名。电视本机沿用 LAN 直连。
-
-```ini
-AND,((SUBNET,SSID:<家庭 Wi-Fi 名称>), (IP-CIDR,<家庭网段>,no-resolve)),DIRECT
-IP-CIDR,<家庭网段>,DEVICE:<Ponte 设备名>,no-resolve
-```
-
-[SSID 匹配](https://manual.nssurge.com/rules/protocol-and-network.html)区分大小写，同名 Wi-Fi 也会命中。若希望 Mac 仅在 Wi-Fi 为主接口时匹配，在 `[General]` 中将 [subnet-exp-wifi-always-match](https://manual.nssurge.com/profile/general.html#subnet-exp-wifi-always-match) 设为 `false`。
+订阅地址、控制密钥和证书私钥只在客户端填写。
 
 Loon 可选插件和脚本、Quantumult X 重写和附加脚本在公开版默认停用，启用前请审核来源和解密范围。不要直接用模板覆盖含登录态的设备配置。

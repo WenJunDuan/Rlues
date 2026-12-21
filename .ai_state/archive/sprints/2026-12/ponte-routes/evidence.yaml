@@ -1,0 +1,8 @@
+sprint: "ponte-routes"
+shipped: "2026-12-21T05:39:17.666Z"
+tree_sha: "4102a115cc6db9586b855e2ecdc7dab7a253f343"
+review: {run: "", verdict: ""}
+final: {id: "1ba72c32c584", command: "python3 -m unittest discover -s .ai_state/.runtime/personal-routing -p 'test_*.py'", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "Mac 和 iOS 模板在指定路由器下直连家庭网段，其他网络通过指定电视转发。第二个网段始终直接连接，其他局域网仍按通用规则处理。电视模板与 Mac 运行文件不变，三份模板可解析。验证: athena run --covers AC1 -- python3 -m unittest discover -s .ai_sta", evidence: ["0f55d396bf21"]}
+  - {id: AC2, text: "八份模板的本地规则订阅均有对应文件，Google、X 和 Telegram 的专用分流由上游与补充表共同覆盖。没有保留未使用的规则文件。验证: athena run --covers AC2 -- python3 -m unittest discover -s .ai_state/.runtime/release-59", evidence: ["6bb7a896363e","6658f8b35d0c","1ba72c32c584"]}

@@ -101,3 +101,4 @@
 | sprints/domain-coverage/ | archive/sprints/2026-12/domain-coverage/ |
 | sprints/service-coverage/ | archive/sprints/2026-12/service-coverage/ |
 | sprints/personal-routing/ | archive/sprints/2026-12/personal-routing/ |
+| sprints/ponte-routes/ | archive/sprints/2026-12/ponte-routes/ |
