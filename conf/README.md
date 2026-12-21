@@ -30,15 +30,16 @@ Apple、Google、Twitter/X 和 Telegram 采用上游基础表加仓库补充表�
 
 ## 家庭路由
 
-Mac 和 iOS 模板的 `[Rule]` 开头已启用以下分流。三条规则要放在通用 LAN 之前，避免家庭网段在外出时被提前直连。Apple TV 本机沿用 LAN 直连。
+Mac 和 iOS 模板的 `[Rule]` 开头已启用以下两条规则。它们优先于通用 LAN，避免家庭网段在外出时被提前直连。Apple TV 本机沿用 LAN 直连。
 
 | 目标网段 | 当前路由器 | 出口 |
 |---|---|---|
 | `192.168.31.0/24` | `192.168.31.1` | DIRECT |
 | `192.168.31.0/24` | 其他地址或蜂窝网络 | 通过 Ponte 设备 `TV-1010` |
-| `192.168.1.0/24` | 任意 | DIRECT，即使通用 LAN 表未加载也生效 |
 
-[ROUTER 匹配](https://manual.nssurge.com/rules/protocol-and-network.html)依据路由器 IP。其他网络使用相同网关时也会直连。使用不同家庭网络时，请先替换网关、目标网段和设备名。未使用 Ponte 的设备可移除这三行，沿用通用 LAN 分流。
+其他局域网沿用 [Sukka 的 LAN 表](https://ruleset.skk.moe/List/ip/lan.conf)。其中 `192.168.0.0/16` 已覆盖 `192.168.1.0/24`，无需单独添加直连规则。
+
+[ROUTER 匹配](https://manual.nssurge.com/rules/protocol-and-network.html)依据路由器 IP。其他网络使用相同网关时也会直连。使用不同家庭网络时，请先替换网关、目标网段和设备名。未使用 Ponte 的设备可移除这两条规则，沿用通用 LAN 分流。
 
 ## 本地设置
 

@@ -6,7 +6,7 @@ stage: ""
 sprint: ""
 roadmap: "2026-11-29-rules-evolution"
 next_action: ""
-route: ["2026-12-21 shipped ponte-routes","2026-12-21 Quick ponte-routes","2026-12-21 shipped personal-routing"]
+route: ["2026-12-21 shipped lan-fallback","2026-12-21 Quick lan-fallback","2026-12-21 shipped ponte-routes"]
 parallel_writers: 1
 exemptions: []
 flags: {}

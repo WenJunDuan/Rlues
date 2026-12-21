@@ -1,0 +1,7 @@
+sprint: "lan-fallback"
+shipped: "2026-12-21T05:47:11.411Z"
+tree_sha: "2698cfab540fc082f16f3e879b1f506a9732e55d"
+review: {run: "", verdict: ""}
+final: {id: "865a2a23e488", command: "python3 -m unittest discover -s .ai_state/.runtime/lan-fallback -p test_lan.py", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "Mac 和 iOS 的第二个网段由现有 LAN 表的上级网段匹配并直连，无重复本地条目。家庭网段在指定路由器下仍直连，其他网络仍通过 Ponte。三份 Surge 模板解析通过，电视模板与 Mac 现用配置不变。验证: athena run --covers AC1 -- python3 -m unittest dis", evidence: ["865a2a23e488"]}
