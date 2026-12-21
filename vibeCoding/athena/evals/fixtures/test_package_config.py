@@ -62,7 +62,7 @@ class ClaudeSettings(unittest.TestCase):
 
     def test_fable_advisor_can_fetch_feature_flags(self):
         settings = cc()
-        self.assertEqual((settings['model'], settings['advisorModel']), ('opus', 'fable'))
+        self.assertEqual((settings['model'], settings['advisorModel']), ('claude-opus-5-6', 'fable'))
         blockers = {'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC', 'CLAUDE_CODE_DISABLE_FEATURE_FLAGS',
                     'DISABLE_GROWTHBOOK', 'DISABLE_TELEMETRY', 'DO_NOT_TRACK', 'CLAUDE_CODE_DISABLE_ADVISOR_TOOL'}
         self.assertFalse(blockers.intersection(settings['env']))

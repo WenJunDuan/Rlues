@@ -83,6 +83,22 @@ test('AC2 跨界删除、强推、数据库删除、脏树硬重置拒绝并给�
   assert.equal(shell(cwd, 'git reset --hard', '/').code, 2);
 });
 
+test('G-059 其他工作树里已忽略的缓存目录可删，源码与含跟踪文件的目录仍拒', t => {
+  const { removalError } = require('../../gate/rules/shell-policy.cjs');
+  const other = repo(t);
+  const root = repo(t);
+  // /tmp 与 os.tmpdir() 本身就放行，指到别处才测得到跨工作树判定
+  t.mock.method(os, 'tmpdir', () => root);
+  fs.writeFileSync(path.join(other, '.gitignore'), '__pycache__/\n.cache/\ndist/\n');
+  for (const dir of ['__pycache__', '.cache', 'dist', 'src']) {
+    fs.mkdirSync(path.join(other, dir));
+    fs.writeFileSync(path.join(other, dir, 'f'), 'x');
+  }
+  execFileSync('git', ['add', '-f', '.cache/f'], { cwd: other });
+  assert.equal(removalError(root, [path.join(other, '__pycache__')], root), null);
+  for (const dir of ['.cache', 'dist', 'src']) assert.match(removalError(root, [path.join(other, dir)], root), /rm -rf/, dir);
+});
+
 test('AC3 会话中途告警但允许，收尾、单文件、文本不误报', t => {
   const cwd = repo(t);
   for (const command of ['bun run check:slice', 'node tools/affected-tests.mjs --run', 'npx vitest run tests/guards --maxWorkers=2',

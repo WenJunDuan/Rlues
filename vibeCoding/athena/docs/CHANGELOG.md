@@ -2,6 +2,8 @@
 
 ## 10.8.2 — Codex 前端技能包与 1M 压缩窗口
 
+- CC 模板默认模型锁定为 `claude-opus-5-6`。已有安装保留用户自己的 `model`。
+- H5 放行 git 已忽略且不含跟踪文件的缓存目录（`__pycache__`、`.cache` 等）清理（G-059），源码与安装副本对齐。
 - CC 模板设 `autoCompactWindow: 1000000`，对所有模型生效，超过模型上限时按模型上限。官方默认 `auto` 在 1M 模型上约 400K 就压缩；改后约 967K 才压缩，长会话用量更高。
 - CX 模板启用 OpenAI 官方插件 `build-web-apps@openai-curated`（2026-12-18 核对，0.1.2）。只登记启用项，不把内容复制进仓库。已有 `config.toml` 的用户用 `codex plugin add` 安装。
 - plugins.md 写明分工：React / shadcn 用该插件的技能，浏览器验证仍走 playwright。

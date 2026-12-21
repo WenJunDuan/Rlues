@@ -4,12 +4,23 @@ const path = require('path');
 const { git, inside, realExisting } = require('../lib/context.cjs');
 const { writerError } = require('./h4-isolation.cjs');
 
+const CACHE_DIRS = new Set(['__pycache__', '.cache', '.pytest_cache', '.mypy_cache', '.ruff_cache', '.turbo', '.vite']);
+
+/** G-059: a git-ignored cache directory of any worktree, holding no tracked file, is safe to delete from any session. */
+function ignoredCache(dest) {
+  if (!CACHE_DIRS.has(path.basename(dest))) return false;
+  const parent = path.dirname(dest);
+  const top = git(parent, ['rev-parse', '--show-toplevel']);
+  if (!top || realExisting(top) === realExisting(os.homedir()) || !inside(dest, top)) return false;
+  return git(parent, ['check-ignore', '--', dest]) !== null && git(parent, ['ls-files', '--', dest]) === '';
+}
+
 function removalError(dir, targets, root) {
   const roots = [root, '/tmp', os.tmpdir()].filter(Boolean).map(realExisting);
   for (const value of targets) {
     const dest = realExisting(path.resolve(dir, value));
     if (/^~|[$`{}*?\[]|(?:^|\/)\.\.(?:\/|$)/.test(value) ||
-        roots.includes(dest) || !roots.some(base => inside(dest, base))) {
+        roots.includes(dest) || !(roots.some(base => inside(dest, base)) || ignoredCache(dest))) {
       return 'rm -rf 只允许当前 worktree 或临时目录内的明确子路径：' + value;
     }
   }

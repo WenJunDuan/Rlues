@@ -60,7 +60,7 @@ athena doctor                            # 必须输出 doctor: no drift
 
 ### Claude Code Advisor
 
-CC 模板使用 `model: "opus"` 和 `advisorModel: "fable"`，同时保留 Sonnet 作为主模型不可用时的备选。Fable Advisor 需要 [Fable 访问权限](https://code.claude.com/docs/en/advisor.md#requirements)，部分套餐还需用户通过 `/model fable` 同意用量计费，然后切回 Opus。顾问调用会消耗用量。
+CC 模板使用 `model: "claude-opus-5-6"`（锁定 Opus 5.6，不随 `opus` 别名变化）和 `advisorModel: "fable"`，同时保留 Sonnet 作为主模型不可用时的备选。Fable Advisor 需要 [Fable 访问权限](https://code.claude.com/docs/en/advisor.md#requirements)，部分套餐还需用户通过 `/model fable` 同意用量计费，然后切回 Opus。顾问调用会消耗用量。
 
 已有安装按表中的规则合并。若要采用新模板，在个人 `~/.claude/settings.json` 中核对主模型和顾问，手动将 `Bash(athena *)` 与 `PowerShell(athena *)` 加入 `permissions.allow`，并按个人偏好删除旧的 Git `ask` 条目。对需要获取功能标志的供应商，使用 Advisor 前还需从配置和环境中取消 `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`、`DISABLE_TELEMETRY` 等[会阻断标志获取的设置](https://code.claude.com/docs/en/env-vars.md#features-that-need-feature-flag-fetching)。模板以 `DISABLE_ERROR_REPORTING=1` 单独关闭错误报告，使用指标按客户端默认设置处理。
 
