@@ -34,4 +34,17 @@ vibeCoding/old/04-athena-8.9-9.9.9/scripts/.vv*.py
 vibeCoding/dist/
 
 # Local profiles, device settings and the original iCloud files.
-/conf/private/
+/conf/private
+/surge/conf
+
+# Locally installed iRingo bundles stay on this device.
+/module/LocationService.*.bundle.js
+/surge/module/LocationService.*.bundle.js
+
+# Local verification tools and caches for proxy configurations.
+/module/**/tests/
+/module/**/*.py
+/module/**/.pytest_cache/
+/conf/**/tests/
+/conf/**/*.py
+/conf/**/.pytest_cache/

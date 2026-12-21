@@ -4,8 +4,8 @@ Surge iOS module. It forces Claude account APIs to return `session_expired`, the
 
 ## Files
 
-- `Claude.CookieCleaner.sgmodule` (`surge/module/`): Surge module to import on iPhone
-- `claude_cookie.js` (`surge/script/ClaudeCookieCleaner/`): Script used by the module
+- `Claude.CookieCleaner.sgmodule` (`module/`): Surge module to import on iPhone
+- `claude_cookie.js` (`module/script/ClaudeCookieCleaner/`): Script used by the module
 - `README.md`: Usage notes
 
 ## Online URLs
@@ -13,13 +13,13 @@ Surge iOS module. It forces Claude account APIs to return `session_expired`, the
 Module Raw URL:
 
 ```text
-https://raw.githubusercontent.com/WenJunDuan/Rlues/main/surge/module/Claude.CookieCleaner.sgmodule
+https://raw.githubusercontent.com/WenJunDuan/Rlues/main/module/Claude.CookieCleaner.sgmodule
 ```
 
 Script Raw URL:
 
 ```ini
-https://raw.githubusercontent.com/WenJunDuan/Rlues/main/surge/script/ClaudeCookieCleaner/claude_cookie.js
+https://raw.githubusercontent.com/WenJunDuan/Rlues/main/module/script/ClaudeCookieCleaner/claude_cookie.js
 ```
 
 ## Use On iPhone
@@ -28,7 +28,7 @@ https://raw.githubusercontent.com/WenJunDuan/Rlues/main/surge/script/ClaudeCooki
 2. Paste the module Raw URL.
 
 ```text
-https://raw.githubusercontent.com/WenJunDuan/Rlues/main/surge/module/Claude.CookieCleaner.sgmodule
+https://raw.githubusercontent.com/WenJunDuan/Rlues/main/module/Claude.CookieCleaner.sgmodule
 ```
 
 3. Enable the module.

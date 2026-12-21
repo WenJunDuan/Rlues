@@ -4,12 +4,12 @@
 
 | 平台 | 模板 | 导入前检查 |
 |---|---|---|
-| Surge | [iOS](SurgePro.conf) · [Mac](SurgeProMac.conf) · [Apple TV](SurgeProTV.conf) | 在「我的节点」填写订阅。家庭网段、Ponte、Tailscale 和 CA 证书留在设备上，按需配置[模块](../surge/README.md)。 |
+| Surge | [iOS](SurgePro.conf) · [Mac](SurgeProMac.conf) · [Apple TV](SurgeProTV.conf) | 在「我的节点」填写订阅。家庭网段、Ponte、Tailscale 和 CA 证书留在设备上，按需配置[模块](../module/README.md)。 |
 | Loon | [loon.lcf](loon.lcf) | 填写 Remote Proxy，保留名称 Subscription 供筛选器引用。基础 HTTPDNS 拦截已放在远程规则。 |
 | Quantumult X | [quantumult_x.conf](quantumult_x.conf) | 在 server_remote 填写订阅，保留资源解析器以转换非原生规则。 |
 | Egern | [EgernPro.yaml](EgernPro.yaml) | 替换「我的节点」的外部订阅，家庭路由按需添加。 |
 | Stash | [StashPro.yaml](StashPro.yaml) | 替换 Airport 的 URL。Tailnet 默认为直连，内置 Tailscale 节点需自行配置。 |
-| Mihomo | [MihomoPro.yaml](MihomoPro.yaml) | 替换 Airport 的 URL。局域网共享和控制器默认关闭。启用控制器前设置独立随机密钥。[原订阅路径](../clash/mihomo_sparkle.yaml)提供相同内容。 |
+| Mihomo | [MihomoPro.yaml](MihomoPro.yaml) | 替换 Airport 的 URL。局域网共享和控制器默认关闭。启用控制器前设置独立随机密钥。 |
 
 ## 怎么选出口
 
