@@ -1,7 +1,13 @@
-# Surge 三端分流
+# 多客户端网络配置
 
-三端按 DNS、局域网与 Ponte、拦截、自定义网站、AI 的顺序匹配。DNS 和 LAN 的 IP 集用 no-resolve。服务规则先于通用 CDN、通用代理、国内直连和 IP 兜底。Mac 的进程例外仍使用各自的本机或云端设置。
+| 目录 | 用途 |
+|---|---|
+| [conf](../../conf/README.md) | 八份公开模板与已有公开证书。Git 忽略的 `conf/private/` 存放带订阅、家庭路由和设备参数的工作副本及迁移原件。 |
+| [rule](../../rule/README.md) | 多客户端共用的分流列表与 Quantumult X 片段。沿用原订阅路径。 |
+| [module](../../module/README.md) | Surge 模块和配套脚本。固定提交的脚本地址继续指向该提交中的路径。 |
 
-[通用补充规则](../../rule/README.md) 由 rule 目录维护。News 走美国组，Siri 和专用代理跟随常用分流的苹果服务。两者排在 ExtrmDirect 之前，避免普通 iCloud 直连覆盖专用代理。ExtrmDirect 已合并推送、授权和下载，在媒体前匹配，避免流媒体规则接管 iTunes。旧 AppleCore 地址仅供兼容。Quantumult X 对应列表与通用规则同步。
+Surge 优先处理家庭网段例外和通用局域网，再匹配拦截、专用服务及兜底规则。私有 Mac 与 iOS 配置仅在指定家庭 Wi-Fi 下直连家庭网段，其他网络通过 Ponte 转给电视。电视本机直连该网段。Loon 和 Egern 的远程出口为已有的 Tailscale 节点。公共模板不带家庭网络标识。
 
-[模块部署](../../surge/README.md) 中 Fries.DNS 管理单独的 Host 映射，News 和定位模块处理脚本。定位脚本在线加载。Mac 的 General、News 和定位通过本地链接加载，DNS 走安装的订阅。Mac 运行配置与 iCloud 模板有独立证书和进程规则。iOS 向 TV 部署时应包括 DNS 模块。私人配置及验证工具不公开。
+AppleProxy 和 AppleDirect 先于通用媒体匹配，普通 iCloud 与下载服务保持直连。常用开发和协作域名见 Proxy，具体顺序见规则目录。
+
+Mac 通过本地符号链接加载 General、News 和定位模块，通过订阅加载 DNS 模块。Mac 运行配置独立维护本机证书、进程规则和开关。移动仓库工作副本不会自动更新生效配置。目录迁移发布后，使用旧模块和旧 Mihomo 地址的客户端需要更新订阅路径。

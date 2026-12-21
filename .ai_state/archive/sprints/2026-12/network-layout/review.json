@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "run": "63c18991-ac21-4d32-b586-2437f9fae5ff",
+  "scope": "implementation",
+  "base_commit": "f3d9525",
+  "tree_sha": "789479fd14ff8c814a7d57b5241762101796f360",
+  "ignore": [],
+  "packet_sha": "c907269840adf768f623f734ad187a211cba2870133ce0e7f761d2f8e2f44fed",
+  "ac_sha": "2436361e72b14f29dac7e1d26fbd6f02ca61835057bfe83baab208cfcd7e3e1e",
+  "output_sha": "fa04a7b2931174f974df6b404334a627cfedf03e4854c5c5f723e9a2262da219",
+  "verdict": "PASS",
+  "findings": [],
+  "reviewer": {
+    "platform": "cx",
+    "agent_id": "/root/layout_review",
+    "family": "openai"
+  },
+  "accepted_at": "2026-12-21T04:49:55.534Z"
+}

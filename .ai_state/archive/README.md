@@ -97,3 +97,4 @@
 | sprints/surge-order/ | archive/sprints/2026-12/surge-order/ |
 | sprints/dns-privacy/ | archive/sprints/2026-12/dns-privacy/ |
 | sprints/conf-routing/ | archive/sprints/2026-12/conf-routing/ |
+| sprints/network-layout/ | archive/sprints/2026-12/network-layout/ |
