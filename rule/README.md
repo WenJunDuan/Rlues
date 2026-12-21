@@ -1,16 +1,32 @@
 # 分流规则与订阅来源
 
-八份[客户端模板](../conf/README.md)各自订阅上游基础表。仓库保留 9 份通用列表及对应的 Quantumult X 片段，其中 Google、Twitter、Telegram 只补充上游没有覆盖的内容。
+八份[客户端模板](../conf/README.md)各自订阅上游基础表。仓库保留 9 份通用列表及对应的 Quantumult X 片段。日常维护集中在 Direct、AI、Proxy 的固定选路和例外。
 
-**迁移顺序**　正在使用旧配置的设备应先按新模板加入下面五份基础表，并确认下载成功，再更新仓库的三份同名补充表。只刷新旧订阅会缺少基础规则。自定义设备配置还需同步模板中相应的加密 DNS 引用。
+**迁移顺序**　旧配置请先按本端模板加好下表的外部订阅与加密 DNS 引用，确认加载成功后再刷新 Google、Twitter、Telegram、AppleDirect。只刷新这四份仓库列表会漏掉已移交上游的规则。Loon 引用 7 份基础表，其他模板各引用 8 份。
 
 | 服务 | 上游基础表（以 Surge 为例） | 仓库补充 |
 |---|---|---|
+| Apple | Sukka [中国大陆](https://ruleset.skk.moe/List/non_ip/apple_cn.conf)、[通用服务](https://ruleset.skk.moe/List/non_ip/apple_services.conf)、[CDN](https://ruleset.skk.moe/List/domainset/apple_cdn.conf) | AppleProxy 先匹配专用服务，AppleDirect 补独立域名和 CDN 别名。Loon 沿用前两表和本地补充 |
 | Telegram | Sukka [域名](https://ruleset.skk.moe/List/non_ip/telegram.conf)、[IP](https://ruleset.skk.moe/List/ip/telegram.conf)、[ASN](https://ruleset.skk.moe/List/ip/telegram_asn.conf) | 额外客户端、下载域名和一个既有网段 |
 | Google | blackmatrix7 [Google](https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Google/Google.list) | Gemini、AI Studio、Antigravity、开发工具和更新域名 |
 | Twitter / X | blackmatrix7 [Twitter](https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Twitter/Twitter.list) | xAI、Grok 相关域名、两个网段及一个 ASN |
 
-[Sukka 发布目录](https://ruleset.skk.moe/)提供 Telegram 专表。Google 和 X 使用独立的服务表，避免把通用代理表中的其他流量一并分到这两个组。上游 Google 表包含关键词匹配，YouTube 及媒体规则应排在它之前。部分共享域名可优先匹配巴哈姆特、广告拦截或直连修正规则。
+[Sukka 发布目录](https://ruleset.skk.moe/)提供 Apple、Telegram、微软、流媒体等规则。Google 和 X 采用 blackmatrix7 的独立服务表，避免把通用代理表中的其他流量一并分到这两个组。上游 Google 表包含关键词匹配，YouTube 及媒体规则应排在它之前。部分共享域名优先匹配巴哈姆特、广告拦截或直连修正规则。
+
+## 什么时候补规则
+
+先看客户端实际命中的首条规则。一般网站交给通用 CDN、境外和国内规则，剩余流量再按 CN 和最终策略处理。遇到误拦、选错出口或需要专用策略组时，优先补准确的主机名。支付宝、常用高校镜像和 Cloudflare 官网已有通用表覆盖。
+
+对照 [Steve 的模板](https://2020713.xyz/surge-config-share/)及其 [Unbreak 列表](https://raw.githubusercontent.com/zxfccmm4/Profiles/refs/heads/main/Surge/Ruleset/Unbreak.list)，保留以下例外。
+
+| 场景 | 处理 |
+|---|---|
+| 腾讯视频 | 在启用 AWAvenue 的六份模板中仅放行 `vi.l.qq.com`。TV 使用国内表，Quantumult X 已有修正规则。其他播放接口沿用上游 |
+| Google 下载 | `dl.google.com`、`dl.l.google.com` 和 `update.googleapis.com` 直连。翻译、Gemini 等仍走谷歌服务 |
+| AI 专用服务 | Gamma、Dia、Cursor CDN 和 [Copilot 的两个补全接口](https://docs.github.com/en/copilot/reference/copilot-allowlist-reference) 走人工智能。其余 GitHub 流量沿用原策略 |
+| MEGA | 三个域名后缀走代理，避免 Mihomo 的通用下载表先将其分到直连 |
+
+微软、Reddit 和 Apple 专用接口保留原有分组。未引入作者的固定地区偏好、通用统计放行和额外 UDP 拦截。
 
 ## 仓库列表
 
@@ -18,12 +34,12 @@
 |---|---|---|
 | [Direct.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Direct.list) | 国内加密 DNS IP、各大银行、国服游戏与固定直连域名 → `DIRECT` | [Direct.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/Direct.snippet) |
 | [Proxy.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Proxy.list) | 境外加密 DNS IP、协作站点、开发容器及软件包源 → `节点选择` | [Proxy.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/Proxy.snippet) |
-| [AI.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AI.list) | Anthropic Claude + OpenAI ChatGPT/Codex/Sora + Cursor/OpenRouter/Perplexity 等海外 AI 全家桶 → `人工智能` | [AI.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/AI.snippet) |
+| [AI.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AI.list) | Claude、ChatGPT、Codex、Cursor、Copilot 等专用服务 → `人工智能` | [AI.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/AI.snippet) |
 | [Twitter.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Twitter.list) | 补充 X / Grok 域名、IP 和 ASN → `Grok服务` | [Twitter.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/Twitter.snippet) |
 | [Google.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Google.list) | 补充 Google 与 Gemini 服务 → `谷歌服务` | [Google.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/Google.snippet) |
 | [Telegram.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Telegram.list) | 补充客户端、下载域名和 IP → `电报服务` | [Telegram.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/Telegram.snippet) |
 | [AppleProxy.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AppleProxy.list) | Apple 需代理服务（News、Apple Intelligence PCC、Siri 海外增强、Private Relay、Apple TV+） → `苹果服务`（默认美国节点，可自行切区） | [AppleProxy.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/AppleProxy.snippet) |
-| [AppleDirect.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AppleDirect.list) | Apple CDN + 大陆域名 + 账号认证/推送/App Store/系统更新 + 普通 iCloud → `全球直连` | [AppleDirect.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/AppleDirect.snippet) |
+| [AppleDirect.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AppleDirect.list) | 补充普通 iTunes、大陆域名、独立 CDN 和第三方别名 → `全球直连` | [AppleDirect.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/AppleDirect.snippet) |
 | [Crypto.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Crypto.list) | 加密货币与 Web3 全量规则（主流 CEX App/CDN、Perp/Spot DEX、链上终端、DeFi/跨链桥、钱包/RPC/安全仿真、公链/浏览器、Polymarket 等） → `加密货币` | [Crypto.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/Crypto.snippet) |
 
 ## 分流顺序与 DNS
@@ -33,7 +49,7 @@
 | 优先匹配 | 随后匹配 | 作用 |
 |---|---|---|
 | Direct、SteamCN | Blizzard、Riot、Steam | 国服和国内下载保持直连 |
-| AppleProxy、AppleDirect | 通用流媒体 | 专用接口走苹果组，普通 iTunes 与 CDN 保持直连 |
+| AppleProxy、Apple 大陆与 CDN、AppleDirect | 通用流媒体 → Apple 通用表 | 普通 iTunes 直连，`linear.tv.apple.com` 和 `ocvideo.apple.com` 由媒体表选路 |
 | Speedtest、TikTok、YouTube | 通用媒体、Google | 测速和地区选择独立生效 |
 | OneDrive、Xbox 专用域名 | 微软通用服务 | 云盘走代理，Xbox 走游戏组，共享登录保留微软策略 |
 

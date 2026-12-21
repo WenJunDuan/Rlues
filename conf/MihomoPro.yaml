@@ -1266,6 +1266,24 @@ rule-providers:
       url: "https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AppleProxy.list",
       path: ./ruleset/AppleProxy.list,
     }
+  AppleCN:
+    {
+      <<: *RulesetClassical,
+      url: "https://ruleset.skk.moe/Clash/non_ip/apple_cn.txt",
+      path: ./ruleset/AppleCN.txt,
+    }
+  AppleServices:
+    {
+      <<: *RulesetClassical,
+      url: "https://ruleset.skk.moe/Clash/non_ip/apple_services.txt",
+      path: ./ruleset/AppleServices.txt,
+    }
+  AppleCDN:
+    {
+      <<: *RulesetDomainText,
+      url: "https://ruleset.skk.moe/Clash/domainset/apple_cdn.txt",
+      path: ./ruleset/AppleCDN.txt,
+    }
   AppleDirect:
     {
       <<: *RulesetClassical,
@@ -1552,6 +1570,8 @@ rules:
 
   # 🛑 ===== 3. 线上 HTTPDNS 防绕过与广告拦截 =====
   - RULE-SET,httpdns_block,REJECT,no-resolve
+  # 保留腾讯视频的播放接口
+  - DOMAIN,vi.l.qq.com,DIRECT
   - RULE-SET,awavenue_ads,REJECT
 
   # 🏠 ===== 4. 核心固定直连与必走代理（置于进程分流之前，保护中转/网银/国内 DNS 不被抢走）=====
@@ -1584,6 +1604,8 @@ rules:
   - RULE-SET,Line,💬 社交平台,no-resolve
 
   - RULE-SET,AppleProxy,🍎 苹果服务,no-resolve
+  - RULE-SET,AppleCN,DIRECT,no-resolve
+  - RULE-SET,AppleCDN,DIRECT
   - RULE-SET,AppleDirect,DIRECT,no-resolve
   # 🎬 ===== 7. 国际流媒体与独立 TikTok（置于 Google 之前，统一 YouTube 缩略图与视频流）=====
   - RULE-SET,Bahamut,台湾策略,no-resolve
@@ -1593,6 +1615,8 @@ rules:
   - RULE-SET,Netflix,🎬 国际媒体,no-resolve
   - RULE-SET,Spotify,🎬 国际媒体,no-resolve
   - RULE-SET,stream_non_ip,🎬 国际媒体,no-resolve
+  # Apple 通用表放在媒体之后，保留 Apple TV 的媒体分流
+  - RULE-SET,AppleServices,DIRECT,no-resolve
 
   # 🍎 ===== 8. Google 与 Gemini =====
   - RULE-SET,GoogleBase,🔍 谷歌服务,no-resolve

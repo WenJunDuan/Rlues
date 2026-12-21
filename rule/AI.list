@@ -1,4 +1,4 @@
-# AI 全量自维护规则（Anthropic Claude + OpenAI ChatGPT/Codex/Sora + 主流 AI 编程与平台）
+# AI 专用分流规则（Anthropic Claude + OpenAI ChatGPT/Codex/Sora + 主流 AI 编程与平台）
 # 注：Gemini / Antigravity 归入 Google.list，Grok / xAI 归入 Twitter.list，国内大模型保持直连
 
 # > 桌面端 AI 进程
@@ -146,3 +146,12 @@ DOMAIN-SUFFIX,stability.ai
 DOMAIN-SUFFIX,civitai.com
 DOMAIN-SUFFIX,lmarena.ai
 DOMAIN-SUFFIX,lmsys.org
+
+# > Gamma、Dia 和 Cursor 资源
+DOMAIN-SUFFIX,gamma.app
+DOMAIN-SUFFIX,diabrowser.engineering
+DOMAIN-SUFFIX,cursor-cdn.com
+
+# > Copilot 补全接口先于 GitHub 通用规则
+DOMAIN,copilot-proxy.githubusercontent.com
+DOMAIN,origin-tracker.githubusercontent.com

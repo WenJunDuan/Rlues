@@ -187,6 +187,8 @@ DOMAIN-SUFFIX,ts.net,ts-home
 DOMAIN-SUFFIX,tailscale.com,DIRECT
 DOMAIN-SUFFIX,tailscale.io,DIRECT
 DOMAIN-WILDCARD,xbox.*.microsoft.com,🌐 全球直连
+# > 腾讯视频播放接口优先于广告拦截
+DOMAIN,vi.l.qq.com,🌐 全球直连
 # > Xbox 专用域名优先，共享账号登录仍走微软服务
 DOMAIN-SUFFIX,xbox.com,△ ○ ⛌ □ 游戏平台
 DOMAIN-SUFFIX,xboxlive.com,△ ○ ⛌ □ 游戏平台
@@ -236,6 +238,7 @@ https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/
 https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/Whatsapp/Whatsapp.list, policy=💬 社交平台, tag=WhatsApp, enabled=true
 https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/Line/Line.list, policy=💬 社交平台, tag=Line, enabled=true
 https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AppleProxy.list, policy= 苹果服务, tag=Apple代理服务, enabled=true
+https://ruleset.skk.moe/List/non_ip/apple_cn.conf, policy=🌐 全球直连, tag=Apple 中国 Sukka, enabled=true
 https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AppleDirect.list, policy=🌐 全球直连, tag=Apple直连与CDN, enabled=true
 # > 国际流媒体与 TikTok（置于 Google 之前，统一 YouTube 缩略图与视频流）
 https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/Bahamut/Bahamut.list, policy=🇨🇳 台湾节点, tag=巴哈姆特, enabled=true
@@ -244,6 +247,8 @@ https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/
 https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/Netflix/Netflix.list, policy=▶ 国外媒体, tag=Netflix, enabled=true
 https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/Spotify/Spotify.list, policy=▶ 国外媒体, tag=Spotify, enabled=true
 https://ruleset.skk.moe/List/non_ip/stream.conf, policy=▶ 国外媒体, tag=流媒体-Sukka, enabled=true
+# Apple 通用表放在媒体之后，保留 Apple TV 的媒体分流
+https://ruleset.skk.moe/List/non_ip/apple_services.conf, policy=🌐 全球直连, tag=Apple 服务 Sukka, enabled=true
 # > Google 与 Gemini
 https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/Google/Google.list, policy=ɢ 谷歌服务, tag=Google blackmatrix7, enabled=true
 https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Google.list, policy=ɢ 谷歌服务, tag=Google 补充, enabled=true

@@ -53,3 +53,8 @@ DOMAIN-SUFFIX,ouonet.org
 DOMAIN-SUFFIX,juejin.cn
 DOMAIN-SUFFIX,right.codes
 DOMAIN-SUFFIX,codex-for.me
+
+# > Google 下载和更新先于 Google 通用表，其他 API 沿用谷歌服务
+DOMAIN,dl.google.com
+DOMAIN,dl.l.google.com
+DOMAIN,update.googleapis.com

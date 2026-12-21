@@ -83,6 +83,11 @@ peiluyou.com = server:syslib // 迅雷路由
 _hotspot_.m2m = server:syslib // M2M routers at MiFi Hotspot
 hotspot.cslwifi.com = server:syslib // csl Wi-Fi
 
+# > Google 更新与下载
+dl.google.com = server:https://doh.pub/dns-query,https://223.6.6.6/dns-query
+dl.l.google.com = server:https://doh.pub/dns-query,https://223.6.6.6/dns-query
+update.googleapis.com = server:https://doh.pub/dns-query,https://223.6.6.6/dns-query
+
 # > 阿里巴巴
 *.alibaba.cn = server:quic://223.5.5.5,https://223.6.6.6/dns-query // 阿里巴巴
 *.alibaba.com.cn = server:quic://223.5.5.5,https://223.6.6.6/dns-query // 阿里巴巴

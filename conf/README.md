@@ -13,9 +13,16 @@
 
 ## 更新现有配置
 
-Google、Twitter/X、Telegram 改为上游基础表加仓库补充表。旧配置请先按照[订阅来源与顺序](../rule/README.md)加入五份上游表，再更新三份同名补充表。各平台格式不同，请以本端模板为准。原有策略组和 YouTube 分流保持不变。
+Apple、Google、Twitter/X 和 Telegram 采用上游基础表加仓库补充表。旧配置请先按照[订阅来源与顺序](../rule/README.md)加入本端基础表和相应 DNS 引用，确认加载成功后再刷新仓库列表。AppleProxy 和 AppleDirect 优先于流媒体，Apple 通用表放在流媒体之后。YouTube 要排在 Google 之前。
 
 ## 怎么选出口
+
+普通网站由通用规则处理。剩余流量先判断国内 IP，再交给最终策略。若希望未分类的境外流量走代理，可在「手动选择」中选「节点选择」。客户端可能保留上次的选择。
+
+| 模板 | CN 命中 | 最终策略及模板首选 |
+|---|---|---|
+| Surge 三端、Egern、Loon、Quantumult X、Stash | 全球直连或 DIRECT | 手动选择，首选直连 |
+| Mihomo | 国内流量，首选 DIRECT | 兜底分流，首选节点选择 |
 
 - 测速时选直连测本地宽带，选代理测该出口。国际媒体、TikTok、社交和游戏可独立选区。国服例外与 SteamCN 先于国际游戏，Apple 专用接口与直连例外先于通用媒体，OneDrive 先于微软通用规则。
 - Docker、GitLab、Notion、Dropbox 和 Wikipedia 的域名已合入 [Proxy](../rule/Proxy.list)。这些条目随仓库更新，详见[覆盖范围](../rule/README.md#合并规则的覆盖范围)。Stripe 主站、支付脚本和接口跟随 PayPal 组，使用前检查该组当前出口。

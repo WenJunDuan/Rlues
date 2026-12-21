@@ -12,3 +12,5 @@
 {"sprint":"network-layout","run":"63c18991-ac21-4d32-b586-2437f9fae5ff","verdict":"PASS","findings":0,"tokens":null,"at":"2026-12-21T04:49:55.534Z"}
 {"sprint":"domain-coverage","run":"f2e0a4f7-5478-4381-be23-361d16bb38c4","verdict":"PASS","findings":0,"tokens":null,"at":"2026-12-21T04:58:19.656Z"}
 {"sprint":"service-coverage","run":"e6070621-42ae-486d-af7f-8fc22010c21c","verdict":"PASS","findings":0,"tokens":null,"at":"2026-12-21T05:12:49.928Z"}
+{"sprint":"personal-routing","run":"d7ba1b07-e78b-4243-8dd4-bef94b3cc961","verdict":"REWORK","findings":1,"tokens":null,"at":"2026-12-21T05:28:00.348Z"}
+{"sprint":"personal-routing","run":"e9585c98-4c65-477b-a804-3c88bc173718","verdict":"PASS","findings":0,"tokens":null,"at":"2026-12-21T05:29:47.276Z"}

@@ -6,7 +6,7 @@ stage: ""
 sprint: ""
 roadmap: "2026-11-29-rules-evolution"
 next_action: ""
-route: ["2026-12-21 shipped service-coverage","2026-12-21 Bugfix service-coverage","2026-12-21 shipped domain-coverage"]
+route: ["2026-12-21 shipped personal-routing","2026-12-21 Feature personal-routing","2026-12-21 shipped service-coverage"]
 parallel_writers: 1
 exemptions: []
 flags: {}

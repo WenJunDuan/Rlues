@@ -1,4 +1,4 @@
-; AI 全量自维护规则（Anthropic Claude + OpenAI ChatGPT/Codex/Sora + 主流 AI 编程与平台）
+; AI 专用分流规则（Anthropic Claude + OpenAI ChatGPT/Codex/Sora + 主流 AI 编程与平台）
 ; 注：Gemini / Antigravity 归入 Google.list，Grok / xAI 归入 Twitter.list，国内大模型保持直连
 
 ; > Anthropic / Claude 核心、Artifacts、AntSpace 与风控核验
@@ -138,3 +138,12 @@ host-suffix, stability.ai, proxy
 host-suffix, civitai.com, proxy
 host-suffix, lmarena.ai, proxy
 host-suffix, lmsys.org, proxy
+
+; > Gamma、Dia 和 Cursor 资源
+host-suffix, gamma.app, proxy
+host-suffix, diabrowser.engineering, proxy
+host-suffix, cursor-cdn.com, proxy
+
+; > Copilot 补全接口先于 GitHub 通用规则
+host, copilot-proxy.githubusercontent.com, proxy
+host, origin-tracker.githubusercontent.com, proxy

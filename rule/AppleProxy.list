@@ -33,6 +33,8 @@ DOMAIN,mask-api.icloud.com
 DOMAIN,mask-canary.icloud.com
 DOMAIN,mask.apple-dns.net
 DOMAIN,mask-api.fe2.apple-dns.net
+DOMAIN,mask-api.fe.apple-dns.net
+DOMAIN,mask-t.apple-dns.net
 DOMAIN,canary.mask.apple-dns.net
 
 # > Apple TV+ 与海外流媒体专有接口

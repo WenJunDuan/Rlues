@@ -101,3 +101,8 @@ DOMAIN-SUFFIX,marketplace.jetbrains.com
 DOMAIN-SUFFIX,themoviedb.org
 DOMAIN-SUFFIX,tmdb.org
 DOMAIN-SUFFIX,thetvdb.com
+
+# > MEGA 先于通用下载直连，避免不同客户端选择不同出口
+DOMAIN-SUFFIX,mega.nz
+DOMAIN-SUFFIX,mega.co.nz
+DOMAIN-SUFFIX,mega.io

@@ -1,40 +1,9 @@
-; Apple CDN 与基础服务全球直连（置于 AppleProxy.list 之后，保障下载满速与账号/iCloud 稳定直连）
-; 已剔除 guzzoni / smoot / iadsdk 等与 Apple Intelligence 或广告冲突的域名
-
-; > Apple 账号认证、推送、校时与定位核心
-host, captive.apple.com, direct
-host, time.apple.com, direct
-host, ppq.apple.com, direct
-host, idmsa.apple.com, direct
-host, gsa.apple.com, direct
-host, account.apple.com, direct
-host, appleid.apple.com, direct
-host, pba.apple.com, direct
-host, pba0.apple.com, direct
-host, certs.apple.com, direct
-host, crl.apple.com, direct
-host, ocsp.apple.com, direct
-host, ocsp2.apple.com, direct
-host, valid.apple.com, direct
-host-suffix, push.apple.com, direct
-host-suffix, ess.apple.com, direct
-host, gspe1-ssl.ls.apple.com, direct
-host, gspe21-ssl.ls.apple.com, direct
-host, gspe35-ssl.ls.apple.com, direct
-host, gs-loc.apple.com, direct
-host, gs-loc-cn.apple.com, direct
-
-; > 普通 iCloud、CloudKit 与中国大陆专属域名
-host-suffix, icloud.com, direct
-host-suffix, icloud.com.cn, direct
-host-suffix, icloud.apple.com, direct
-host-suffix, icloud-content.com, direct
-host-suffix, apple-cloudkit.com, direct
+; Apple 直连补充。AppleProxy 优先，普通 iTunes 先于媒体表，Apple 通用表最后匹配。
+; 保留 iTunes 后缀，兼顾未单独订阅 Apple CDN 的客户端。
+host-suffix, itunes.apple.com, direct
 host-suffix, apple-livephotoskit.com, direct
 host-suffix, apzones.com, direct
 host-suffix, apple.cn, direct
-host-suffix, apple.com.cn, direct
-host-suffix, cn.apple.com, direct
 host-suffix, appstoreapple.cn, direct
 host-suffix, apple-appstore.cn, direct
 host-suffix, appleappstore.cn, direct
@@ -43,81 +12,9 @@ host-suffix, applestore.com.cn, direct
 host-suffix, apple-store.cn, direct
 host-suffix, applepaycash.cn, direct
 host-suffix, applepaycash.com.cn, direct
-host, appleintelligencefeedback.care.apple.com, direct
-host-suffix, cn.ls.apple.com, direct
-host-suffix, cn-ssl.ls.apple.com, direct
-host, gsp4-cn.ls.apple.com, direct
-host, gsp5-cn.ls.apple.com, direct
-host, gsp11-cn.ls.apple.com, direct
-host, gsp12-cn.ls.apple.com, direct
-host, gsp13-cn.ls.apple.com, direct
-host, gspe19-cn.ls.apple.com, direct
-host, gsp10-ssl-cn.ls.apple.com, direct
-
-; > App Store、系统更新、地图天气与国内边缘 CDN
-host-suffix, cdn-apple.com, direct
-host-suffix, aaplimg.com, direct
 host-suffix, mzstatic.com, direct
-host-suffix, apple-mapkit.com, direct
-host-suffix, itunes.apple.com, direct
-host-suffix, apps.apple.com, direct
-host-suffix, store.apple.com, direct
-host-suffix, www.apple.com, direct
-host-suffix, support.apple.com, direct
-host-suffix, music.apple.com, direct
-host-suffix, appldnld.apple.com, direct
-host-suffix, mesu.apple.com, direct
-host-suffix, oscdn.apple.com, direct
-host-suffix, swcdn.apple.com, direct
-host-suffix, swdist.apple.com, direct
-host-suffix, swscan.apple.com, direct
-host-suffix, swcatalog.apple.com, direct
-host-suffix, xp.apple.com, direct
-host-suffix, cds.apple.com, direct
-host-suffix, cdsassets.apple.com, direct
-host-suffix, configuration.apple.com, direct
-host-suffix, clientflow.apple.com, direct
-host-suffix, cstat.apple.com, direct
-host-suffix, ipcdn.apple.com, direct
-host-suffix, dejavu.apple.com, direct
-host-suffix, sylvan.apple.com, direct
-host-suffix, pancake.apple.com, direct
-host-suffix, sequoia.apple.com, direct
-host-suffix, swallow.apple.com, direct
-host-suffix, iphone-ld.apple.com, direct
-host-suffix, init-kt.apple.com, direct
-host-suffix, init-p01md.apple.com, direct
-host-suffix, cl1.apple.com, direct
-host-suffix, cl2.apple.com, direct
-host-suffix, cl3.apple.com, direct
-host-suffix, cl4.apple.com, direct
-host-suffix, cl5.apple.com, direct
-host-suffix, cl2-cn.apple.com, direct
-host-suffix, cl4-cn.apple.com, direct
-host-suffix, seed.siri.apple.com, direct
-host-suffix, probe.siri.apple.com, direct
-host-suffix, seed-sequoia.siri.apple.com, direct
-host-suffix, seed-swallow.siri.apple.com, direct
-host-suffix, weatherkit.apple.com, direct
-host-suffix, weather-data.apple.com, direct
-host-suffix, weather-map.apple.com, direct
-host-suffix, weather-map2.apple.com, direct
-host-suffix, stocks-sparkline.apple.com, direct
-host-suffix, amp-api.media.apple.com, direct
-host-suffix, static.gc.apple.com, direct
-host-suffix, experiments.apple.com, direct
-host-suffix, itunesconnect.apple.com, direct
-host-suffix, adcdownload.apple.com, direct
-host-suffix, devimages-cdn.apple.com, direct
-host-suffix, devstreaming-cdn.apple.com, direct
-host-suffix, download.developer.apple.com, direct
-host-suffix, smp-device-content.apple.com, direct
-host-suffix, sh-pod2-smp-device.apple.com, direct
-host-suffix, tj-pod1-smp-device.apple.com, direct
-host-suffix, cn-smp-paymentservices.apple.com, direct
 host-suffix, apple-support.akadns.net, direct
 host-suffix, origin-apple.com.akadns.net, direct
-host-suffix, push-apple.com.akadns.net, direct
 host-suffix, ls-apple.com.akadns.net, direct
 host-suffix, itunes-apple.com.akadns.net, direct
 host-suffix, apple.com.edgekey.net, direct

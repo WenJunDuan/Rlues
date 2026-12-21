@@ -589,6 +589,30 @@ rule-providers:
     path: ./ruleset/AppleProxy.list
     interval: 86400
 
+  AppleCN:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://ruleset.skk.moe/Clash/non_ip/apple_cn.txt"
+    path: ./ruleset/AppleCN.txt
+    interval: 86400
+
+  AppleServices:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://ruleset.skk.moe/Clash/non_ip/apple_services.txt"
+    path: ./ruleset/AppleServices.txt
+    interval: 86400
+
+  AppleCDN:
+    type: http
+    behavior: domain
+    format: text
+    url: "https://ruleset.skk.moe/Clash/domainset/apple_cdn.txt"
+    path: ./ruleset/AppleCDN.txt
+    interval: 86400
+
   AppleDirect:
     type: http
     behavior: classical
@@ -924,6 +948,8 @@ rules:
   # ===== 2. 测速工具、线上 HTTPDNS 防绕过、广告拦截与 QUIC 阻断 =====
   - RULE-SET,speedtest,↯ 测速工具,no-resolve
   - RULE-SET,httpdns-block,REJECT,no-resolve
+  # 保留腾讯视频的播放接口
+  - DOMAIN,vi.l.qq.com,DIRECT
   - RULE-SET,awavenue-ads,REJECT
   - SCRIPT,quic,REJECT
 
@@ -947,6 +973,8 @@ rules:
   - RULE-SET,line,💬 社交平台,no-resolve
 
   - RULE-SET,AppleProxy, 苹果服务
+  - RULE-SET,AppleCN,DIRECT,no-resolve
+  - RULE-SET,AppleCDN,DIRECT
   - RULE-SET,AppleDirect,DIRECT
   # ===== 5. 国际流媒体与 TikTok（置于 Google 之前，统一 YouTube 缩略图与视频流）=====
   - RULE-SET,bahamut,🇨🇳 台湾节点,no-resolve
@@ -955,6 +983,8 @@ rules:
   - RULE-SET,netflix,▶ 国外媒体,no-resolve
   - RULE-SET,spotify,▶ 国外媒体,no-resolve
   - RULE-SET,stream-non-ip,▶ 国外媒体
+  # Apple 通用表放在媒体之后，保留 Apple TV 的媒体分流
+  - RULE-SET,AppleServices,DIRECT,no-resolve
 
   # ===== 6. Google 与 Gemini =====
   - RULE-SET,GoogleBase,ɢ 谷歌服务,no-resolve

@@ -1,12 +1,12 @@
 # Surge 模块与脚本中心
 
-本目录维护 Surge 模块及配套脚本。跨端分流见 [rule](../rule/README.md)，其中 Google、Twitter 和 Telegram 需同时订阅上游基础表与仓库补充表。
+本目录维护 Surge 模块及配套脚本。跨端分流见 [rule](../rule/README.md)，其中 Apple、Google、Twitter 和 Telegram 需同时订阅上游基础表与仓库补充表。
 
 ## 模块清单
 
 目录迁移发布前，请继续使用现有订阅。发布后，原先订阅路径包含 `surge/module/` 的用户需将订阅地址改为下表对应的 `module/` 链接。只刷新旧订阅无法切换路径。
 
-iOS、Mac 和 Apple TV 上同一功能仅启用一个模块版本。三端主配置的 `[Host]` 维护与分流对应的规则集，独立域名加密 DNS 映射集中在 `Fries.DNS.sgmodule`（阿里 DoH3/DoQ + 阿里 DoH 防 429）。
+iOS、Mac 和 Apple TV 上同一功能仅启用一个模块版本。三端主配置的 `[Host]` 维护与分流对应的规则集，独立域名加密 DNS 映射集中在 `Fries.DNS.sgmodule`。Google 三个直连下载和更新主机使用国内 DoH，其他服务沿用原解析配置。
 
 | 模块 | 停用旧版 | 用途 |
 | --- | --- | --- |

@@ -1,0 +1,9 @@
+sprint: "personal-routing"
+shipped: "2026-12-21T05:29:52.421Z"
+tree_sha: "de25f91f5449f450cdeb7106fdaff52145cd3b77"
+review: {run: "e9585c98-4c65-477b-a804-3c88bc173718", verdict: "PASS"}
+final: {id: "ddef53f5da50", command: "python3 -m unittest discover -s .ai_state/.runtime/personal-routing -p test_clients.py", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "三份自维护表保留已有固定选路。新增规则仅纠正 Google 下载、MEGA 下载的出口，补上 Gamma、Dia、Cursor 与 Copilot 的专用分组。国内支付、开发镜像与普通海外站点沿用上游、CN 和兜底。通用规则与 Quantumult X 的域名一致且无重复。验证: athena run --covers", evidence: ["ebfbf59004a0"]}
+  - {id: AC2, text: "八份模板使用 Sukka 维护的 Apple 通用和大陆基础表，原有 Apple 直连范围和美区 News、Siri、Relay、TV 等服务分工保持，已有 Google、微软、流媒体和电报订阅可用。验证: athena run --covers AC2 -- python3 -m unittest discover ", evidence: ["e2af901fd22b"]}
+  - {id: AC3, text: "八份模板首条域名匹配保护腾讯视频播放、下载及重要服务例外。未分类流量按现有 CN 与最终策略处理，保持加密 DNS 和设备安全设置，应用的模板能通过本机可用的解析检查，个人文件不进入仓库。验证: athena run --covers AC3 -- python3 -m unittest discover -s .ai", evidence: ["ddef53f5da50"]}
