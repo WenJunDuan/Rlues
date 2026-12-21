@@ -20,5 +20,5 @@ iOS、Mac 和 Apple TV 上同一功能仅启用一个模块版本。三端主配
 ## 本地同步与端口约定
 
 - Mac 通过 `~/Library/Application Support/Surge/Profiles/` 的符号链接加载 `Fries.General`、`News` 和 `LocationService` 模块，`Fries.DNS` 使用在线订阅。
-- 三端公开模板与其他客户端配置统一在 [conf](../conf/README.md)。完整工作副本在 Git 忽略的 `conf/private/`。Mac 运行配置另含本机证书、登录态和手动开关，更新前先合并设备差异。
+- 三端公开模板与其他客户端配置统一在 [conf](../conf/README.md)。订阅和家庭参数直接在客户端填写。Mac 运行配置另含本机证书、登录态和手动开关，更新前先合并设备差异。
 - Mac 的 Surge Tailscale 使用 UDP `41642`，系统/iOS Tailscale 使用 UDP `41641`。

@@ -12,19 +12,31 @@ IP-CIDR,8.8.4.4/32,no-resolve
 IP-CIDR,9.9.9.9/32,no-resolve
 IP-CIDR,149.112.112.112/32,no-resolve
 
-# > 软件包、容器与协作服务
+# > Docker、GitLab、Notion、Dropbox 和维基相关站点
+# 共享云服务只列指定主机或原规则指定的子域。
 DOMAIN-SUFFIX,docker.com
 DOMAIN-SUFFIX,docker.io
 DOMAIN-SUFFIX,dockerhub.com
 DOMAIN-SUFFIX,compose-spec.io
+DOMAIN,d1q6f0aelx0por.cloudfront.net
+DOMAIN,d2wy8f7a9ursnm.cloudfront.net
+DOMAIN,d36jcksde1wxzq.cloudfront.net
+DOMAIN-SUFFIX,dhi.io
+DOMAIN,docker-pinata-support.s3.amazonaws.com
 DOMAIN-SUFFIX,gitlab.com
 DOMAIN-SUFFIX,gitlab.net
 DOMAIN-SUFFIX,gitlab-static.net
+DOMAIN-SUFFIX,gitlab-assets.oss-cn-hongkong.aliyuncs.com
+DOMAIN-SUFFIX,gitter-static.net
+DOMAIN-SUFFIX,gitter.im
 DOMAIN-SUFFIX,notion.so
 DOMAIN-SUFFIX,notion.com
 DOMAIN-SUFFIX,notion.site
 DOMAIN-SUFFIX,notion.new
 DOMAIN-SUFFIX,notion-static.com
+DOMAIN,http-inputs-notion.splunkcloud.com
+DOMAIN-SUFFIX,notion-custom.com
+DOMAIN-SUFFIX,notionusercontent.com
 DOMAIN-SUFFIX,dropbox.com
 DOMAIN-SUFFIX,dropboxapi.com
 DOMAIN-SUFFIX,dropboxstatic.com
@@ -32,11 +44,35 @@ DOMAIN-SUFFIX,dropboxusercontent.com
 DOMAIN-SUFFIX,dropbox-dns.com
 DOMAIN-SUFFIX,db.tt
 DOMAIN-SUFFIX,getdropbox.com
+DOMAIN-SUFFIX,dropbox.tech
+DOMAIN-SUFFIX,dropbox.zendesk.com
+DOMAIN-SUFFIX,dropboxbusiness.com
+DOMAIN-SUFFIX,dropboxcaptcha.com
+DOMAIN-SUFFIX,dropboxforum.com
+DOMAIN-SUFFIX,dropboxforums.com
+DOMAIN-SUFFIX,dropboxinsiders.com
+DOMAIN-SUFFIX,dropboxmail.com
+DOMAIN-SUFFIX,dropboxpartners.com
+DOMAIN-SUFFIX,paper-attachments.s3.amazonaws.com
+DOMAIN-SUFFIX,addtodropbox.com
+DOMAIN-SUFFIX,dropboxexperiment.com
+DOMAIN-SUFFIX,dropboxlegal.com
+DOMAIN-SUFFIX,dropboxteam.com
+DOMAIN,dropbox-api.arkoselabs.com
 DOMAIN-SUFFIX,wikipedia.org
 DOMAIN-SUFFIX,wikimedia.org
 DOMAIN-SUFFIX,wikidata.org
 DOMAIN-SUFFIX,mediawiki.org
 DOMAIN-SUFFIX,wiktionary.org
+DOMAIN-SUFFIX,wikibooks.org
+DOMAIN-SUFFIX,wikileaks.org
+DOMAIN-SUFFIX,wikinews.org
+DOMAIN-SUFFIX,wikiquote.org
+DOMAIN-SUFFIX,wikisource.org
+DOMAIN-SUFFIX,wikiversity.org
+DOMAIN-SUFFIX,wikivoyage.org
+
+# > 其他软件包与协作服务
 DOMAIN-SUFFIX,figma.com
 DOMAIN-SUFFIX,linear.app
 DOMAIN-SUFFIX,ghcr.io

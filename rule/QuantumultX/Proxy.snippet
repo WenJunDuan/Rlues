@@ -12,19 +12,31 @@ ip-cidr, 8.8.4.4/32, proxy, no-resolve
 ip-cidr, 9.9.9.9/32, proxy, no-resolve
 ip-cidr, 149.112.112.112/32, proxy, no-resolve
 
-; > 软件包、容器与协作服务
+; > Docker、GitLab、Notion、Dropbox 和维基相关站点
+; 共享云服务只列指定主机或原规则指定的子域。
 host-suffix, docker.com, proxy
 host-suffix, docker.io, proxy
 host-suffix, dockerhub.com, proxy
 host-suffix, compose-spec.io, proxy
+host, d1q6f0aelx0por.cloudfront.net, proxy
+host, d2wy8f7a9ursnm.cloudfront.net, proxy
+host, d36jcksde1wxzq.cloudfront.net, proxy
+host-suffix, dhi.io, proxy
+host, docker-pinata-support.s3.amazonaws.com, proxy
 host-suffix, gitlab.com, proxy
 host-suffix, gitlab.net, proxy
 host-suffix, gitlab-static.net, proxy
+host-suffix, gitlab-assets.oss-cn-hongkong.aliyuncs.com, proxy
+host-suffix, gitter-static.net, proxy
+host-suffix, gitter.im, proxy
 host-suffix, notion.so, proxy
 host-suffix, notion.com, proxy
 host-suffix, notion.site, proxy
 host-suffix, notion.new, proxy
 host-suffix, notion-static.com, proxy
+host, http-inputs-notion.splunkcloud.com, proxy
+host-suffix, notion-custom.com, proxy
+host-suffix, notionusercontent.com, proxy
 host-suffix, dropbox.com, proxy
 host-suffix, dropboxapi.com, proxy
 host-suffix, dropboxstatic.com, proxy
@@ -32,11 +44,35 @@ host-suffix, dropboxusercontent.com, proxy
 host-suffix, dropbox-dns.com, proxy
 host-suffix, db.tt, proxy
 host-suffix, getdropbox.com, proxy
+host-suffix, dropbox.tech, proxy
+host-suffix, dropbox.zendesk.com, proxy
+host-suffix, dropboxbusiness.com, proxy
+host-suffix, dropboxcaptcha.com, proxy
+host-suffix, dropboxforum.com, proxy
+host-suffix, dropboxforums.com, proxy
+host-suffix, dropboxinsiders.com, proxy
+host-suffix, dropboxmail.com, proxy
+host-suffix, dropboxpartners.com, proxy
+host-suffix, paper-attachments.s3.amazonaws.com, proxy
+host-suffix, addtodropbox.com, proxy
+host-suffix, dropboxexperiment.com, proxy
+host-suffix, dropboxlegal.com, proxy
+host-suffix, dropboxteam.com, proxy
+host, dropbox-api.arkoselabs.com, proxy
 host-suffix, wikipedia.org, proxy
 host-suffix, wikimedia.org, proxy
 host-suffix, wikidata.org, proxy
 host-suffix, mediawiki.org, proxy
 host-suffix, wiktionary.org, proxy
+host-suffix, wikibooks.org, proxy
+host-suffix, wikileaks.org, proxy
+host-suffix, wikinews.org, proxy
+host-suffix, wikiquote.org, proxy
+host-suffix, wikisource.org, proxy
+host-suffix, wikiversity.org, proxy
+host-suffix, wikivoyage.org, proxy
+
+; > 其他软件包与协作服务
 host-suffix, figma.com, proxy
 host-suffix, linear.app, proxy
 host-suffix, ghcr.io, proxy

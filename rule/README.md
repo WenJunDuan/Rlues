@@ -25,4 +25,20 @@
 | Speedtest、TikTok、YouTube | 通用媒体、Google | 测速和地区选择独立生效 |
 | OneDrive、Xbox 专用域名 | 微软通用服务 | 云盘走代理，Xbox 走游戏组，共享登录保留微软策略 |
 
-常用开发和协作域名并入 Proxy，Quantumult X 的原生片段保持相同域名。Surge、Egern 和 Mihomo 分别用 Host、dns.forward 和 nameserver-policy 指定境外核心服务的加密解析。系统引导解析、局域网与应用自带 DNS 仍需按设备核验。
+Quantumult X 的原生片段与通用列表保持相同域名。Surge、Egern 和 Mihomo 分别用 Host、dns.forward 和 nameserver-policy 指定境外核心服务的加密解析。系统引导解析、局域网与应用自带 DNS 仍需按设备核验。
+
+## 合并规则的覆盖范围
+
+[Proxy.list](Proxy.list) 和 [Proxy.snippet](QuantumultX/Proxy.snippet) 已收录下列五份规则在 2026-12-21 核对时的 48 条域名记录。上游新增条目需要另行比对。客户端仍按规则顺序匹配，优先级更高的广告拦截继续生效。
+
+| 原列表 | 合并初期已覆盖 | 本次补齐 | 合并后覆盖 |
+|---|---:|---:|---:|
+| [Docker](https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Docker/Docker.list) | 4 | 3 | 7 |
+| [GitLab](https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/GitLab/GitLab.list) | 3 | 3 | 6 |
+| [Notion](https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Notion/Notion.list) | 5 | 1 | 6 |
+| [Dropbox](https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Dropbox/Dropbox.list) | 7 | 10 | 17 |
+| [Wikipedia](https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Wikipedia/Wikipedia.list) | 5 | 7 | 12 |
+
+额外根据 [Docker](https://docs.docker.com/desktop/enterprise/allow-list/)、[Notion](https://www.notion.com/help/allowlist-ip) 和 [Dropbox](https://help.dropbox.com/security/official-domains) 的域名清单补充 9 条专用记录。共享云平台只对指定主机或子域选路。[OpenAI 的网络清单](https://help.openai.com/en/articles/9247338-network-recommendations-for-chatgpt-errors-on-web-and-apps)中的 `oaistatsig.com` 由 AI 规则接管。
+
+[Stripe 原表](https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Stripe/Stripe.list) 使用关键词匹配。八份模板只将 `stripe.com`、`stripe.network`、`stripecdn.com`、`stripeassets.com` 及其子域交给 PayPal。复查时对照 [Stripe 官方清单](https://docs.stripe.com/ips)，避免把无关域名及共用验证码服务一并交给支付组。

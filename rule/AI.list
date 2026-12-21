@@ -53,6 +53,7 @@ DOMAIN-SUFFIX,chatgpt.site
 DOMAIN-SUFFIX,chgpt.com
 DOMAIN-SUFFIX,oaistatic.com
 DOMAIN-SUFFIX,oaiusercontent.com
+DOMAIN-SUFFIX,oaistatsig.com
 DOMAIN-SUFFIX,livekit.cloud
 DOMAIN,chat.openai.com.cdn.cloudflare.net
 DOMAIN,openai.com.cdn.cloudflare.net

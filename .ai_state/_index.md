@@ -6,7 +6,7 @@ stage: ""
 sprint: ""
 roadmap: "2026-11-29-rules-evolution"
 next_action: ""
-route: ["2026-12-21 shipped network-layout","2026-12-21 Refactor network-layout","2026-12-21 shipped conf-routing"]
+route: ["2026-12-21 shipped domain-coverage","2026-12-21 Bugfix domain-coverage","2026-12-21 shipped network-layout"]
 parallel_writers: 1
 exemptions: []
 flags: {}

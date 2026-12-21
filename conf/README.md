@@ -14,9 +14,20 @@
 ## 怎么选出口
 
 - 测速时选直连测本地宽带，选代理测该出口。国际媒体、TikTok、社交和游戏可独立选区。国服例外与 SteamCN 先于国际游戏，Apple 专用接口与直连例外先于通用媒体，OneDrive 先于微软通用规则。
-- Docker、GitLab、Notion、Dropbox 和维基百科的常用域名合入 [Proxy](../rule/Proxy.list)。未列出的域名仍按后续规则匹配。Stripe 主站、支付脚本和接口跟随 PayPal 组，使用前检查该组当前出口。
+- Docker、GitLab、Notion、Dropbox 和 Wikipedia 的域名已合入 [Proxy](../rule/Proxy.list)。这些条目随仓库更新，详见[覆盖范围](../rule/README.md#合并规则的覆盖范围)。Stripe 主站、支付脚本和接口跟随 PayPal 组，使用前检查该组当前出口。
 - 参考 [Steve 的 Surge 配置](https://2020713.xyz/surge-config-share/)分开订阅、地区和服务。保留现有加密 DNS、Apple 分流与手动兜底。第三方规则会更新，遇到误分流时先查看实际命中的首条规则。
 
 ## 本地设置
 
-完整工作副本放在 `conf/private/`，Git 会忽略该目录。请勿把订阅、家庭路由、控制密钥或证书写回公开模板。Loon 可选插件和脚本、Quantumult X 重写和附加脚本在公开版默认停用，启用前请审核来源和解密范围。不要直接用模板覆盖含登录态的设备配置。
+仓库只维护公开模板。使用时在客户端填写订阅、家庭网络、控制密钥和证书。请勿把这些参数写回仓库。
+
+若需要通过 Surge Ponte 回家，在 Mac 和 iOS 的 `[Rule]` 通用 LAN 规则之前插入以下两行。把三个尖括号占位符替换为自己的 Wi-Fi 名称、网段和设备名。电视本机沿用 LAN 直连。
+
+```ini
+AND,((SUBNET,SSID:<家庭 Wi-Fi 名称>), (IP-CIDR,<家庭网段>,no-resolve)),DIRECT
+IP-CIDR,<家庭网段>,DEVICE:<Ponte 设备名>,no-resolve
+```
+
+[SSID 匹配](https://manual.nssurge.com/rules/protocol-and-network.html)区分大小写，同名 Wi-Fi 也会命中。若希望 Mac 仅在 Wi-Fi 为主接口时匹配，在 `[General]` 中将 [subnet-exp-wifi-always-match](https://manual.nssurge.com/profile/general.html#subnet-exp-wifi-always-match) 设为 `false`。
+
+Loon 可选插件和脚本、Quantumult X 重写和附加脚本在公开版默认停用，启用前请审核来源和解密范围。不要直接用模板覆盖含登录态的设备配置。

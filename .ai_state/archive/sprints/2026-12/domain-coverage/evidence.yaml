@@ -1,0 +1,9 @@
+sprint: "domain-coverage"
+shipped: "2026-12-21T04:58:20.439Z"
+tree_sha: "b37a44100d1ef9e6ae4b7ff76adc65e91a3c68b0"
+review: {run: "f2e0a4f7-5478-4381-be23-361d16bb38c4", verdict: "PASS"}
+final: {id: "88688775ccec", command: "python3 -m unittest discover -s .ai_state/.runtime/domain-coverage -p test_profiles.py", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "五份域名表中的精确主机和后缀都能匹配合并后的代理列表。由服务方确认的额外专用域名能命中相应策略，保持 Stripe 的四条限定后缀与 PayPal 策略，避免扩到共享云后缀。验证: athena run --covers AC1 -- python3 -m unittest discover -s .ai_state/", evidence: ["609a0692c043"]}
+  - {id: AC2, text: "八份模板按各自规则顺序匹配补充域名，九对自维护列表与 Quantumult X 域名一致，不增加远程订阅，不恢复已移除的社交域名。验证: athena run --covers AC2 -- python3 -m unittest discover -s .ai_state/.runtime/domain-covera", evidence: ["85a7a50a9df7"]}
+  - {id: AC3, text: "私有工作副本及两组备份均已移除，不生成替代备份。公开模板和文档支持手动填写，Mac 运行配置独立且保持原样。验证: athena run --covers AC3 -- python3 -m unittest discover -s .ai_state/.runtime/domain-coverage -p test_", evidence: ["88688775ccec"]}

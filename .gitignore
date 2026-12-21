@@ -33,7 +33,7 @@ vibeCoding/old/04-athena-8.9-9.9.9/scripts/.vv*.py
 # athena-10-1 S1: build output (vibeCoding/athena/build.mjs); release snapshots decided at S9
 vibeCoding/dist/
 
-# Local profiles, device settings and the original iCloud files.
+# Guard against accidentally committing local profiles or device settings.
 /conf/private
 /surge/conf
 
