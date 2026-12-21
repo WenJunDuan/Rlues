@@ -4,7 +4,7 @@
 
 ## 模块清单
 
-iOS、Mac 和 Apple TV 上同一功能仅启用一个模块版本。三端主配置的 `[Host]` 维护与分流对应的规则集和社交域名，其他独立域名加密 DNS 映射集中在 `Fries.DNS.sgmodule`（阿里 DoH3/DoQ + 阿里 DoH 防 429）。
+iOS、Mac 和 Apple TV 上同一功能仅启用一个模块版本。三端主配置的 `[Host]` 维护与分流对应的规则集，独立域名加密 DNS 映射集中在 `Fries.DNS.sgmodule`（阿里 DoH3/DoQ + 阿里 DoH 防 429）。
 
 | 模块 | 停用旧版 | 用途 |
 | --- | --- | --- |

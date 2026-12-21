@@ -463,10 +463,6 @@ dns:
       - "https://1.1.1.1/dns-query#🎯 节点选择"
       - "https://8.8.8.8/dns-query#🎯 节点选择"
 
-    "+.threads.com,+.threads.net,+.bsky.app,+.bsky.social":
-      - "https://1.1.1.1/dns-query#🎯 节点选择"
-      - "https://8.8.8.8/dns-query#🎯 节点选择"
-
     # 国内 / 私有：阿里加密 DNS（直连防 429）
     "geosite:cn,private":
       - quic://223.5.5.5
@@ -1545,10 +1541,6 @@ rules:
   - RULE-SET,AI,🤖 人工智能,no-resolve
   - RULE-SET,Twitter,📱 X与Grok,no-resolve
   - RULE-SET,Telegram,✈️ 电报消息,no-resolve
-  - DOMAIN-SUFFIX,threads.com,💬 社交平台
-  - DOMAIN-SUFFIX,threads.net,💬 社交平台
-  - DOMAIN-SUFFIX,bsky.app,💬 社交平台
-  - DOMAIN-SUFFIX,bsky.social,💬 社交平台
   - RULE-SET,Discord,💬 社交平台,no-resolve
   - RULE-SET,Reddit,💬 社交平台,no-resolve
   - RULE-SET,Instagram,💬 社交平台,no-resolve

@@ -191,11 +191,7 @@ DOMAIN-WILDCARD,xbox.*.microsoft.com,🌐 全球直连
 DOMAIN-SUFFIX,xbox.com,△ ○ ⛌ □ 游戏平台
 DOMAIN-SUFFIX,xboxlive.com,△ ○ ⛌ □ 游戏平台
 DOMAIN-SUFFIX,xboxservices.com,△ ○ ⛌ □ 游戏平台
-# > 社交和支付域名
-DOMAIN-SUFFIX,threads.com,💬 社交平台
-DOMAIN-SUFFIX,threads.net,💬 社交平台
-DOMAIN-SUFFIX,bsky.app,💬 社交平台
-DOMAIN-SUFFIX,bsky.social,💬 社交平台
+# > 支付域名
 DOMAIN-SUFFIX,stripe.com,₿ PayPal
 DOMAIN-SUFFIX,stripe.network,₿ PayPal
 DOMAIN-SUFFIX,stripecdn.com,₿ PayPal

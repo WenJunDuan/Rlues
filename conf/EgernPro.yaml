@@ -78,18 +78,6 @@ dns:
   - proxy_rule_set:
       match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Line/Line.list
       value: secure
-  - domain_suffix:
-      match: threads.com
-      value: secure
-  - domain_suffix:
-      match: threads.net
-      value: secure
-  - domain_suffix:
-      match: bsky.app
-      value: secure
-  - domain_suffix:
-      match: bsky.social
-      value: secure
   - proxy_rule_set:
       match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Bahamut/Bahamut.list
       value: secure
@@ -472,18 +460,6 @@ rules:
     match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Telegram.list
     policy: ᯓ➤ 电报服务
     no_resolve: true
-- domain_suffix:
-    match: threads.com
-    policy: 💬 社交平台
-- domain_suffix:
-    match: threads.net
-    policy: 💬 社交平台
-- domain_suffix:
-    match: bsky.app
-    policy: 💬 社交平台
-- domain_suffix:
-    match: bsky.social
-    policy: 💬 社交平台
 - rule_set:
     match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Discord/Discord.list
     policy: 💬 社交平台
