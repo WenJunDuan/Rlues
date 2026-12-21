@@ -193,7 +193,17 @@ SelectCR:
     type: select,
     url: "https://cp.cloudflare.com/generate_204",
     proxies:
-      [日本策略, 台湾策略, 狮城策略, 韩国策略, 香港策略, 欧盟策略, 美国策略, 🎯 节点选择, DIRECT],
+      [
+        日本策略,
+        台湾策略,
+        狮城策略,
+        韩国策略,
+        香港策略,
+        欧盟策略,
+        美国策略,
+        🎯 节点选择,
+        DIRECT,
+      ],
   }
 SelectAP:
   &SelectAP {
@@ -493,7 +503,7 @@ dns:
 proxy-providers:
   Airport:
     type: http
-    url: "https://example.invalid/subscription"
+    url: "http://192.168.31.2:3331/Hglld6HeaFxUIGg4DOjcpXrjBHk76W2iGMfh5aTK/download/collection/multAirport?target=ClashMeta"
     path: ./proxy_providers/airport.yaml
     interval: 3600
     proxy: DIRECT
@@ -633,7 +643,7 @@ proxy-groups:
       url: "https://cp.cloudflare.com/generate_204",
       include-all: true,
       filter: *FilterAI,
-      empty-fallback: REJECT,  # 无专用节点时，请在人工智能组手动选区
+      empty-fallback: REJECT, # 无专用节点时，请在人工智能组手动选区
       icon: "https://raw.githubusercontent.com/Orz-3/mini/master/Color/UN.png",
     }
 

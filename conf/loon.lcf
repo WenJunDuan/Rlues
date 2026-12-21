@@ -131,7 +131,7 @@ bytedance.com = server:"h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query"
 ts-home = tailscale,hostname=loon-iphone,accept-routes=true,accept-dns=true,magic-dns=true,exit-node=none
 
 [Remote Proxy]
-Subscription = https://example.invalid/subscription,parser-enabled=true,udp=true,enabled=true
+Subscription = http://192.168.31.2:3331/Hglld6HeaFxUIGg4DOjcpXrjBHk76W2iGMfh5aTK/download/collection/multAirport?target=Loon,parser-enabled=true,udp=true,enabled=true
 
 [Remote Filter]
 # 过滤掉流量/官网/已弃用等提示节点，并把 US-Frontier 归入专属 AI 筛选器（对齐 Surge）

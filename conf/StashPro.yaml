@@ -26,56 +26,56 @@ sniffer:
     http:
       ports: [80, 8080-8880]
   skip-domain:
-    - '+.push.apple.com'
-    - '+.icloud.com'
-    - '+.ts.net'
-    - '+.tailscale.com'
+    - "+.push.apple.com"
+    - "+.icloud.com"
+    - "+.ts.net"
+    - "+.tailscale.com"
 
 # ==========================================
 # HTTP 引擎 (MitM / 重写 / 脚本)
 # ==========================================
 http:
   force-http-engine:
-    - '*:80'
-    - '*:4480'
-    - '*:9102'
+    - "*:80"
+    - "*:4480"
+    - "*:9102"
 
-  ca: ''
-  ca-passphrase: ''
+  ca: ""
+  ca-passphrase: ""
 
   mitm:
-    - '-icloud.com'
-    - '-*.icloud.com'
-    - '-icloud.com.cn'
-    - '-*.icloud.com.cn'
-    - '-*.icloud-content.com'
-    - '-*.apple-cloudkit.com'
-    - '-*.apzones.com'
-    - '-idmsa.apple.com'
-    - '-gsa.apple.com'
-    - '-account.apple.com'
-    - '-appleid.apple.com'
-    - '-apple-relay.cloudflare.com'
-    - '-*.apple-relay.cloudflare.com'
-    - '-apple-relay.fastly-edge.com'
-    - '-*.apple-relay.fastly-edge.com'
-    - '-cp4.cloudflare.com'
-    - '-apple-relay.apple.com'
-    - '-*.apple-relay.apple.com'
-    - '-guzzoni.apple.com'
-    - '-*.smoot.apple.com'
-    - '-mask.icloud.com'
-    - '-mask-h2.icloud.com'
-    - '-abchina.com'
-    - '-*.abchina.com'
-    - '-*.95599.cn'
-    - '-*.icbc.com.cn'
-    - '-*.ccb.com'
-    - '-*.boc.cn'
-    - '-*.cmbchina.com'
-    - 'weather-data.apple.com'
-    - '*.githubusercontent.com'
-    - 'boxjs.com'
+    - "-icloud.com"
+    - "-*.icloud.com"
+    - "-icloud.com.cn"
+    - "-*.icloud.com.cn"
+    - "-*.icloud-content.com"
+    - "-*.apple-cloudkit.com"
+    - "-*.apzones.com"
+    - "-idmsa.apple.com"
+    - "-gsa.apple.com"
+    - "-account.apple.com"
+    - "-appleid.apple.com"
+    - "-apple-relay.cloudflare.com"
+    - "-*.apple-relay.cloudflare.com"
+    - "-apple-relay.fastly-edge.com"
+    - "-*.apple-relay.fastly-edge.com"
+    - "-cp4.cloudflare.com"
+    - "-apple-relay.apple.com"
+    - "-*.apple-relay.apple.com"
+    - "-guzzoni.apple.com"
+    - "-*.smoot.apple.com"
+    - "-mask.icloud.com"
+    - "-mask-h2.icloud.com"
+    - "-abchina.com"
+    - "-*.abchina.com"
+    - "-*.95599.cn"
+    - "-*.icbc.com.cn"
+    - "-*.ccb.com"
+    - "-*.boc.cn"
+    - "-*.cmbchina.com"
+    - "weather-data.apple.com"
+    - "*.githubusercontent.com"
+    - "boxjs.com"
 
 # ==========================================
 # 脚本快捷规则
@@ -104,108 +104,108 @@ dns:
     - https://223.6.6.6/dns-query
 
   nameserver-policy:
-    '+.home.arpa': system
-    '+.ts.net': system
-    'router.synology.com': system
-    'router.asus.com': system
-    'routerlogin.net': system
-    'tplogin.cn': system
-    'tplinkwifi.net': system
-    'miwifi.com': system
-    'www.miwifi.com': system
+    "+.home.arpa": system
+    "+.ts.net": system
+    "router.synology.com": system
+    "router.asus.com": system
+    "routerlogin.net": system
+    "tplogin.cn": system
+    "tplinkwifi.net": system
+    "miwifi.com": system
+    "www.miwifi.com": system
     # 普通 iCloud 与 Apple CDN 直连域名（需代理的 Apple News / Intelligence 跟随规则走代理远端解析）
-    '+.icloud.com': https://223.5.5.5/dns-query
-    '+.icloud.com.cn': https://223.5.5.5/dns-query
-    '+.icloud-content.com': https://223.5.5.5/dns-query
-    '+.apple-cloudkit.com': https://223.5.5.5/dns-query
-    '+.cdn-apple.com': https://223.5.5.5/dns-query
-    '+.aaplimg.com': https://223.5.5.5/dns-query
-    '+.mzstatic.com': https://223.5.5.5/dns-query
+    "+.icloud.com": https://223.5.5.5/dns-query
+    "+.icloud.com.cn": https://223.5.5.5/dns-query
+    "+.icloud-content.com": https://223.5.5.5/dns-query
+    "+.apple-cloudkit.com": https://223.5.5.5/dns-query
+    "+.cdn-apple.com": https://223.5.5.5/dns-query
+    "+.aaplimg.com": https://223.5.5.5/dns-query
+    "+.mzstatic.com": https://223.5.5.5/dns-query
     # 国内大厂加密上游
-    '+.taobao.com': quic://223.5.5.5:853
-    '+.tmall.com': quic://223.5.5.5:853
-    '+.alipay.com': quic://223.5.5.5:853
-    '+.alicdn.com': quic://223.5.5.5:853
-    '+.aliyun.com': quic://223.5.5.5:853
-    '+.qq.com': https://223.5.5.5/dns-query
-    '+.tencent.com': https://223.5.5.5/dns-query
-    '+.weixin.com': https://223.5.5.5/dns-query
-    '+.wechat.com': https://223.5.5.5/dns-query
-    '+.myqcloud.com': https://223.5.5.5/dns-query
-    '+.baidu.com': https://223.5.5.5/dns-query
-    '+.bdstatic.com': https://223.5.5.5/dns-query
-    '+.douyin.com': https://223.5.5.5/dns-query
-    '+.bytedance.com': https://223.5.5.5/dns-query
-    '+.snssdk.com': https://223.5.5.5/dns-query
-    '+.feishu.cn': https://223.5.5.5/dns-query
+    "+.taobao.com": quic://223.5.5.5:853
+    "+.tmall.com": quic://223.5.5.5:853
+    "+.alipay.com": quic://223.5.5.5:853
+    "+.alicdn.com": quic://223.5.5.5:853
+    "+.aliyun.com": quic://223.5.5.5:853
+    "+.qq.com": https://223.5.5.5/dns-query
+    "+.tencent.com": https://223.5.5.5/dns-query
+    "+.weixin.com": https://223.5.5.5/dns-query
+    "+.wechat.com": https://223.5.5.5/dns-query
+    "+.myqcloud.com": https://223.5.5.5/dns-query
+    "+.baidu.com": https://223.5.5.5/dns-query
+    "+.bdstatic.com": https://223.5.5.5/dns-query
+    "+.douyin.com": https://223.5.5.5/dns-query
+    "+.bytedance.com": https://223.5.5.5/dns-query
+    "+.snssdk.com": https://223.5.5.5/dns-query
+    "+.feishu.cn": https://223.5.5.5/dns-query
 
   fake-ip-filter:
-    - '*.lan'
-    - '*.local'
-    - '*.arpa'
-    - '*.home.arpa'
-    - '*.direct'
-    - '*.ts.net'
-    - '*.tailscale.com'
-    - 'captive.apple.com'
-    - '*.push.apple.com'
-    - '+.stun.*.*'
-    - '+.stun.*.*.*'
-    - '+.stun.*.*.*.*'
-    - '*.srv.nintendo.net'
-    - '+.stun.playstation.net'
-    - 'xbox.*.microsoft.com'
-    - '*.xboxlive.com'
-    - '*.battlenet.com.cn'
-    - '*.battlenet.com'
-    - '*.blzstatic.cn'
-    - '*.battle.net'
-    - '*.logon.battlenet.com.cn'
-    - '*.logon.battle.net'
-    - 'msftconnecttest.com'
-    - 'msftncsi.com'
-    - '*.msftconnecttest.com'
-    - '*.msftncsi.com'
-    - 'pool.ntp.org'
-    - '*.pool.ntp.org'
-    - '*.ntp.org.cn'
-    - 'time.apple.com'
-    - 'localhost.ptlogin2.qq.com'
-    - 'music.163.com'
-    - '*.music.163.com'
-    - '*.126.net'
-    - 'y.qq.com'
-    - '*.y.qq.com'
-    - '*.music.migu.cn'
-    - '*.mcdn.bilivideo.cn'
-    - '*.cmpassport.com'
-    - 'id6.me'
-    - '*.jegotrip.com.cn'
-    - '*.icitymobile.mobi'
-    - '*.pingan.com.cn'
-    - 'abchina.com'
-    - '*.abchina.com'
-    - 'abchina.com.cn'
-    - '*.abchina.com.cn'
-    - '95599.cn'
-    - '*.95599.cn'
-    - 'icbc.com.cn'
-    - '*.icbc.com.cn'
-    - 'ccb.com'
-    - '*.ccb.com'
-    - 'ccb.cn'
-    - '*.ccb.cn'
-    - 'boc.cn'
-    - '*.boc.cn'
-    - 'cmbchina.com'
-    - '*.cmbchina.com'
+    - "*.lan"
+    - "*.local"
+    - "*.arpa"
+    - "*.home.arpa"
+    - "*.direct"
+    - "*.ts.net"
+    - "*.tailscale.com"
+    - "captive.apple.com"
+    - "*.push.apple.com"
+    - "+.stun.*.*"
+    - "+.stun.*.*.*"
+    - "+.stun.*.*.*.*"
+    - "*.srv.nintendo.net"
+    - "+.stun.playstation.net"
+    - "xbox.*.microsoft.com"
+    - "*.xboxlive.com"
+    - "*.battlenet.com.cn"
+    - "*.battlenet.com"
+    - "*.blzstatic.cn"
+    - "*.battle.net"
+    - "*.logon.battlenet.com.cn"
+    - "*.logon.battle.net"
+    - "msftconnecttest.com"
+    - "msftncsi.com"
+    - "*.msftconnecttest.com"
+    - "*.msftncsi.com"
+    - "pool.ntp.org"
+    - "*.pool.ntp.org"
+    - "*.ntp.org.cn"
+    - "time.apple.com"
+    - "localhost.ptlogin2.qq.com"
+    - "music.163.com"
+    - "*.music.163.com"
+    - "*.126.net"
+    - "y.qq.com"
+    - "*.y.qq.com"
+    - "*.music.migu.cn"
+    - "*.mcdn.bilivideo.cn"
+    - "*.cmpassport.com"
+    - "id6.me"
+    - "*.jegotrip.com.cn"
+    - "*.icitymobile.mobi"
+    - "*.pingan.com.cn"
+    - "abchina.com"
+    - "*.abchina.com"
+    - "abchina.com.cn"
+    - "*.abchina.com.cn"
+    - "95599.cn"
+    - "*.95599.cn"
+    - "icbc.com.cn"
+    - "*.icbc.com.cn"
+    - "ccb.com"
+    - "*.ccb.com"
+    - "ccb.cn"
+    - "*.ccb.cn"
+    - "boc.cn"
+    - "*.boc.cn"
+    - "cmbchina.com"
+    - "*.cmbchina.com"
 
 # ==========================================
 # 远程代理集 (订阅)
 # ==========================================
 proxy-providers:
   Airport:
-    url: "https://example.invalid/subscription"
+    url: "http://192.168.31.2:3331/Hglld6HeaFxUIGg4DOjcpXrjBHk76W2iGMfh5aTK/download/collection/multAirport?target=Stash"
     interval: 3600
     health-check:
       enable: true
@@ -405,7 +405,7 @@ proxy-groups:
     type: url-test
     icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Auto.png
     use: [Airport]
-    filter: '(?i)^(?!.*(流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*$'
+    filter: "(?i)^(?!.*(流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*$"
     url: https://cp.cloudflare.com/generate_204
     interval: 300
     tolerance: 50
@@ -415,14 +415,14 @@ proxy-groups:
     type: select
     icon: https://raw.githubusercontent.com/Orz-3/mini/master/Color/UN.png
     use: [Airport]
-    filter: '(?i)^(?!.*(流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*US-Frontier'
+    filter: "(?i)^(?!.*(流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*US-Frontier"
     proxies: [🇺🇸 美国节点]
 
   - name: 🇭🇰 香港节点
     type: url-test
     icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Hong_Kong.png
     use: [Airport]
-    filter: '(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇭🇰|香港|Hong ?Kong|(?<![A-Za-z])HKG?(?![A-Za-z]))'
+    filter: "(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇭🇰|香港|Hong ?Kong|(?<![A-Za-z])HKG?(?![A-Za-z]))"
     url: https://cp.cloudflare.com/generate_204
     interval: 300
     tolerance: 50
@@ -432,7 +432,7 @@ proxy-groups:
     type: url-test
     icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/United_States.png
     use: [Airport]
-    filter: '(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇺🇸|美国|United States|America|(?<![A-Za-z])USA?(?![A-Za-z]))'
+    filter: "(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇺🇸|美国|United States|America|(?<![A-Za-z])USA?(?![A-Za-z]))"
     url: https://cp.cloudflare.com/generate_204
     interval: 300
     tolerance: 50
@@ -442,7 +442,7 @@ proxy-groups:
     type: url-test
     icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Japan.png
     use: [Airport]
-    filter: '(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇯🇵|日本|Japan|Tokyo|Osaka|东京|大阪|(?<![A-Za-z])JPN?(?![A-Za-z]))'
+    filter: "(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇯🇵|日本|Japan|Tokyo|Osaka|东京|大阪|(?<![A-Za-z])JPN?(?![A-Za-z]))"
     url: https://cp.cloudflare.com/generate_204
     interval: 300
     tolerance: 50
@@ -452,7 +452,7 @@ proxy-groups:
     type: url-test
     icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Korea.png
     use: [Airport]
-    filter: '(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇰🇷|韩国|韓國|韓国|南韩|南韓|South[ -]?Korea|Korea|Seoul|首尔|首爾|(?<![A-Za-z])(KR|KOR|ICN)(?![A-Za-z]))'
+    filter: "(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇰🇷|韩国|韓國|韓国|南韩|南韓|South[ -]?Korea|Korea|Seoul|首尔|首爾|(?<![A-Za-z])(KR|KOR|ICN)(?![A-Za-z]))"
     url: https://cp.cloudflare.com/generate_204
     interval: 300
     tolerance: 50
@@ -462,7 +462,7 @@ proxy-groups:
     type: url-test
     icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Taiwan.png
     use: [Airport]
-    filter: '(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇹🇼|台湾|臺灣|台灣|Taiwan|Taipei|Taichung|Tainan|Kaohsiung|Hsinchu|Taoyuan|台北|台中|台南|高雄|新竹|桃园|桃園|彰化|(?<![A-Za-z])(TWN?|TPE|TSA|KHH|RMQ|TNN)(?![A-Za-z]))'
+    filter: "(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇹🇼|台湾|臺灣|台灣|Taiwan|Taipei|Taichung|Tainan|Kaohsiung|Hsinchu|Taoyuan|台北|台中|台南|高雄|新竹|桃园|桃園|彰化|(?<![A-Za-z])(TWN?|TPE|TSA|KHH|RMQ|TNN)(?![A-Za-z]))"
     url: https://cp.cloudflare.com/generate_204
     interval: 300
     tolerance: 50
@@ -472,7 +472,7 @@ proxy-groups:
     type: url-test
     icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Singapore.png
     use: [Airport]
-    filter: '(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇸🇬|新加坡|Singapore|狮城|(?<![A-Za-z])SGP?(?![A-Za-z]))'
+    filter: "(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇸🇬|新加坡|Singapore|狮城|(?<![A-Za-z])SGP?(?![A-Za-z]))"
     url: https://cp.cloudflare.com/generate_204
     interval: 300
     tolerance: 50
@@ -482,7 +482,7 @@ proxy-groups:
     type: url-test
     icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/World_Map.png
     use: [Airport]
-    filter: '(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire))(?!.*(🇭🇰|香港|Hong ?Kong|(?<![A-Za-z])HKG?(?![A-Za-z])|🇺🇸|美国|United States|America|(?<![A-Za-z])USA?(?![A-Za-z])|🇯🇵|日本|Japan|Tokyo|Osaka|东京|大阪|(?<![A-Za-z])JPN?(?![A-Za-z])|🇹🇼|台湾|臺灣|台灣|Taiwan|Taipei|Taichung|Tainan|Kaohsiung|Hsinchu|Taoyuan|台北|台中|台南|高雄|新竹|桃园|桃園|彰化|(?<![A-Za-z])(TWN?|TPE|TSA|KHH|RMQ|TNN)(?![A-Za-z])|🇸🇬|新加坡|Singapore|狮城|(?<![A-Za-z])SGP?(?![A-Za-z])|🇰🇷|韩国|韓國|韓国|南韩|南韓|South[ -]?Korea|Korea|Seoul|首尔|首爾|(?<![A-Za-z])(KR|KOR|ICN)(?![A-Za-z]))).*$'
+    filter: "(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire))(?!.*(🇭🇰|香港|Hong ?Kong|(?<![A-Za-z])HKG?(?![A-Za-z])|🇺🇸|美国|United States|America|(?<![A-Za-z])USA?(?![A-Za-z])|🇯🇵|日本|Japan|Tokyo|Osaka|东京|大阪|(?<![A-Za-z])JPN?(?![A-Za-z])|🇹🇼|台湾|臺灣|台灣|Taiwan|Taipei|Taichung|Tainan|Kaohsiung|Hsinchu|Taoyuan|台北|台中|台南|高雄|新竹|桃园|桃園|彰化|(?<![A-Za-z])(TWN?|TPE|TSA|KHH|RMQ|TNN)(?![A-Za-z])|🇸🇬|新加坡|Singapore|狮城|(?<![A-Za-z])SGP?(?![A-Za-z])|🇰🇷|韩国|韓國|韓国|南韩|南韓|South[ -]?Korea|Korea|Seoul|首尔|首爾|(?<![A-Za-z])(KR|KOR|ICN)(?![A-Za-z]))).*$"
     url: https://cp.cloudflare.com/generate_204
     interval: 300
     tolerance: 50

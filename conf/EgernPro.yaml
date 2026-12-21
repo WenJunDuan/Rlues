@@ -2,720 +2,720 @@ ipv6: false
 allow_external_connections: false
 block_quic: true
 hijack_dns:
-- '*:53'
+  - "*:53"
 geoip_db_url: https://raw.githubusercontent.com/NobyDa/geoip/release/Private-GeoIP-CN.mmdb
 proxy_latency_test_url: https://cp.cloudflare.com/generate_204
 direct_latency_test_url: http://connectivitycheck.platform.hicloud.com/generate_204
 udp_latency_test_url: www.apple.com@1.1.1.1
 vif_excluded_routes:
-- 224.0.0.0/4
-- 255.255.255.255/32
-- 169.254.0.0/16
+  - 224.0.0.0/4
+  - 255.255.255.255/32
+  - 169.254.0.0/16
 dns:
   upstreams:
     default:
-    - h3://223.5.5.5/dns-query
-    - https://223.6.6.6/dns-query
+      - h3://223.5.5.5/dns-query
+      - https://223.6.6.6/dns-query
     secure:
-    - https://1.1.1.1/dns-query
-    - https://8.8.8.8/dns-query
+      - https://1.1.1.1/dns-query
+      - https://8.8.8.8/dns-query
   forward:
-  - domain_wildcard:
-      match: router.synology.com
-      value: system
-  - domain_wildcard:
-      match: router.asus.com
-      value: system
-  - domain_wildcard:
-      match: routerlogin.net
-      value: system
-  - domain_wildcard:
-      match: tplogin.cn
-      value: system
-  - domain_wildcard:
-      match: miwifi.com
-      value: system
-  - domain_wildcard:
-      match: '*.home.arpa'
-      value: system
-  # 境外代理规则集优先走境外加密 DoH（置于 Apple 直连后缀之前，防止 Apple News / Intelligence 泄漏至国内 DNS）
-  - proxy_rule_set:
-      match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Proxy.list
-      value: secure
-  - proxy_rule_set:
-      match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AI.list
-      value: secure
-  - proxy_rule_set:
-      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Twitter/Twitter.list
-      value: secure
-  - proxy_rule_set:
-      match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Twitter.list
-      value: secure
-  - proxy_rule_set:
-      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Google/Google.list
-      value: secure
-  - proxy_rule_set:
-      match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Google.list
-      value: secure
-  - proxy_rule_set:
-      match: https://ruleset.skk.moe/List/non_ip/telegram.conf
-      value: secure
-  - proxy_rule_set:
-      match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Telegram.list
-      value: secure
-  - proxy_rule_set:
-      match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AppleProxy.list
-      value: secure
-  - proxy_rule_set:
-      match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Crypto.list
-      value: secure
-  - proxy_rule_set:
-      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Discord/Discord.list
-      value: secure
-  - proxy_rule_set:
-      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Reddit/Reddit.list
-      value: secure
-  - proxy_rule_set:
-      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Instagram/Instagram.list
-      value: secure
-  - proxy_rule_set:
-      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Facebook/Facebook.list
-      value: secure
-  - proxy_rule_set:
-      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Whatsapp/Whatsapp.list
-      value: secure
-  - proxy_rule_set:
-      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Line/Line.list
-      value: secure
-  - proxy_rule_set:
-      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Bahamut/Bahamut.list
-      value: secure
-  - proxy_rule_set:
-      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/TikTok/TikTok.list
-      value: secure
-  - proxy_rule_set:
-      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/YouTube/YouTube.list
-      value: secure
-  - proxy_rule_set:
-      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Netflix/Netflix.list
-      value: secure
-  - proxy_rule_set:
-      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Spotify/Spotify.list
-      value: secure
-  - proxy_rule_set:
-      match: https://ruleset.skk.moe/List/non_ip/stream.conf
-      value: secure
-  - proxy_rule_set:
-      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/OneDrive/OneDrive.list
-      value: secure
-  - proxy_rule_set:
-      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/GitHub/GitHub.list
-      value: secure
-  - proxy_rule_set:
-      match: https://ruleset.skk.moe/List/domainset/cdn.conf
-      value: secure
-  - proxy_rule_set:
-      match: https://ruleset.skk.moe/List/non_ip/cdn.conf
-      value: secure
-  - proxy_rule_set:
-      match: https://ruleset.skk.moe/List/non_ip/global.conf
-      value: secure
-  # 普通 iCloud 与 Apple CDN 直连域名使用阿里加密 DNS
-  - domain_suffix:
-      match: icloud.com
-      value: default
-  - domain_suffix:
-      match: icloud.com.cn
-      value: default
-  - domain_suffix:
-      match: icloud-content.com
-      value: default
-  - domain_suffix:
-      match: apple-cloudkit.com
-      value: default
-  - domain_suffix:
-      match: cdn-apple.com
-      value: default
-  - domain_suffix:
-      match: aaplimg.com
-      value: default
-  - domain_suffix:
-      match: mzstatic.com
-      value: default
-  - domain_wildcard:
-      match: '*'
-      value: default
+    - domain_wildcard:
+        match: router.synology.com
+        value: system
+    - domain_wildcard:
+        match: router.asus.com
+        value: system
+    - domain_wildcard:
+        match: routerlogin.net
+        value: system
+    - domain_wildcard:
+        match: tplogin.cn
+        value: system
+    - domain_wildcard:
+        match: miwifi.com
+        value: system
+    - domain_wildcard:
+        match: "*.home.arpa"
+        value: system
+    # 境外代理规则集优先走境外加密 DoH（置于 Apple 直连后缀之前，防止 Apple News / Intelligence 泄漏至国内 DNS）
+    - proxy_rule_set:
+        match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Proxy.list
+        value: secure
+    - proxy_rule_set:
+        match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AI.list
+        value: secure
+    - proxy_rule_set:
+        match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Twitter/Twitter.list
+        value: secure
+    - proxy_rule_set:
+        match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Twitter.list
+        value: secure
+    - proxy_rule_set:
+        match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Google/Google.list
+        value: secure
+    - proxy_rule_set:
+        match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Google.list
+        value: secure
+    - proxy_rule_set:
+        match: https://ruleset.skk.moe/List/non_ip/telegram.conf
+        value: secure
+    - proxy_rule_set:
+        match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Telegram.list
+        value: secure
+    - proxy_rule_set:
+        match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AppleProxy.list
+        value: secure
+    - proxy_rule_set:
+        match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Crypto.list
+        value: secure
+    - proxy_rule_set:
+        match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Discord/Discord.list
+        value: secure
+    - proxy_rule_set:
+        match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Reddit/Reddit.list
+        value: secure
+    - proxy_rule_set:
+        match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Instagram/Instagram.list
+        value: secure
+    - proxy_rule_set:
+        match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Facebook/Facebook.list
+        value: secure
+    - proxy_rule_set:
+        match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Whatsapp/Whatsapp.list
+        value: secure
+    - proxy_rule_set:
+        match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Line/Line.list
+        value: secure
+    - proxy_rule_set:
+        match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Bahamut/Bahamut.list
+        value: secure
+    - proxy_rule_set:
+        match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/TikTok/TikTok.list
+        value: secure
+    - proxy_rule_set:
+        match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/YouTube/YouTube.list
+        value: secure
+    - proxy_rule_set:
+        match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Netflix/Netflix.list
+        value: secure
+    - proxy_rule_set:
+        match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Spotify/Spotify.list
+        value: secure
+    - proxy_rule_set:
+        match: https://ruleset.skk.moe/List/non_ip/stream.conf
+        value: secure
+    - proxy_rule_set:
+        match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/OneDrive/OneDrive.list
+        value: secure
+    - proxy_rule_set:
+        match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/GitHub/GitHub.list
+        value: secure
+    - proxy_rule_set:
+        match: https://ruleset.skk.moe/List/domainset/cdn.conf
+        value: secure
+    - proxy_rule_set:
+        match: https://ruleset.skk.moe/List/non_ip/cdn.conf
+        value: secure
+    - proxy_rule_set:
+        match: https://ruleset.skk.moe/List/non_ip/global.conf
+        value: secure
+    # 普通 iCloud 与 Apple CDN 直连域名使用阿里加密 DNS
+    - domain_suffix:
+        match: icloud.com
+        value: default
+    - domain_suffix:
+        match: icloud.com.cn
+        value: default
+    - domain_suffix:
+        match: icloud-content.com
+        value: default
+    - domain_suffix:
+        match: apple-cloudkit.com
+        value: default
+    - domain_suffix:
+        match: cdn-apple.com
+        value: default
+    - domain_suffix:
+        match: aaplimg.com
+        value: default
+    - domain_suffix:
+        match: mzstatic.com
+        value: default
+    - domain_wildcard:
+        match: "*"
+        value: default
   bootstrap:
-  - 223.5.5.5
-  - 119.29.29.29
+    - 223.5.5.5
+    - 119.29.29.29
 bypass_tunnel_proxy:
-- 169.254.0.0/16
-- 224.0.0.0/3
-- '*.local'
-- captive.apple.com
-- '*.home.arpa'
+  - 169.254.0.0/16
+  - 224.0.0.0/3
+  - "*.local"
+  - captive.apple.com
+  - "*.home.arpa"
 real_ip_domains:
-- '*.arpa'
-- '*.srv.nintendo.net'
-- '*.stun.playstation.net'
-- xbox.*.microsoft.com
-- '*.xboxlive.com'
-- '*.battlenet.com.cn'
-- '*.battlenet.com'
-- '*.blzstatic.cn'
-- '*.battle.net'
-- '*.logon.battlenet.com.cn'
-- '*.logon.battle.net'
-- msftconnecttest.com
-- msftncsi.com
-- '*.msftconnecttest.com'
-- '*.msftncsi.com'
-- '*.push.apple.com'
-- abchina.com
-- '*.abchina.com'
-- abchina.com.cn
-- '*.abchina.com.cn'
-- 95599.cn
-- '*.95599.cn'
-- icbc.com.cn
-- '*.icbc.com.cn'
-- ccb.com
-- '*.ccb.com'
-- ccb.cn
-- '*.ccb.cn'
-- boc.cn
-- '*.boc.cn'
-- cmbchina.com
-- '*.cmbchina.com'
+  - "*.arpa"
+  - "*.srv.nintendo.net"
+  - "*.stun.playstation.net"
+  - xbox.*.microsoft.com
+  - "*.xboxlive.com"
+  - "*.battlenet.com.cn"
+  - "*.battlenet.com"
+  - "*.blzstatic.cn"
+  - "*.battle.net"
+  - "*.logon.battlenet.com.cn"
+  - "*.logon.battle.net"
+  - msftconnecttest.com
+  - msftncsi.com
+  - "*.msftconnecttest.com"
+  - "*.msftncsi.com"
+  - "*.push.apple.com"
+  - abchina.com
+  - "*.abchina.com"
+  - abchina.com.cn
+  - "*.abchina.com.cn"
+  - 95599.cn
+  - "*.95599.cn"
+  - icbc.com.cn
+  - "*.icbc.com.cn"
+  - ccb.com
+  - "*.ccb.com"
+  - ccb.cn
+  - "*.ccb.cn"
+  - boc.cn
+  - "*.boc.cn"
+  - cmbchina.com
+  - "*.cmbchina.com"
 raw_tcp_hosts:
   includes:
-  - abchina.com
-  - '*.abchina.com'
-  - abchina.com.cn
-  - '*.abchina.com.cn'
-  - 95599.cn
-  - '*.95599.cn'
-  - icbc.com.cn
-  - '*.icbc.com.cn'
-  - ccb.com
-  - '*.ccb.com'
-  - ccb.cn
-  - '*.ccb.cn'
-  - boc.cn
-  - '*.boc.cn'
-  - cmbchina.com
-  - '*.cmbchina.com'
+    - abchina.com
+    - "*.abchina.com"
+    - abchina.com.cn
+    - "*.abchina.com.cn"
+    - 95599.cn
+    - "*.95599.cn"
+    - icbc.com.cn
+    - "*.icbc.com.cn"
+    - ccb.com
+    - "*.ccb.com"
+    - ccb.cn
+    - "*.ccb.cn"
+    - boc.cn
+    - "*.boc.cn"
+    - cmbchina.com
+    - "*.cmbchina.com"
 policy_groups:
-- select:
-    name: 🌐 全球直连
-    policies:
-    - DIRECT
-    hidden: true
-- select:
-    name: 🜸 节点选择
-    policies:
-    - 🚀 我的节点
-    - 🇭🇰 香港节点
-    - 🇺🇸 美国节点
-    - 🇯🇵 日本节点
-    - 🇰🇷 韩国节点
-    - 🇨🇳 台湾节点
-    - 🇸🇬 新加坡节点
-    - 🗺️ 其它区域
-    flatten: true
-- select:
-    name: ✺ 人工智能
-    policies:
-    - 🇺🇳 AI 节点
-    - 🇺🇸 美国节点
-    - 🇯🇵 日本节点
-    - 🇰🇷 韩国节点
-    - 🗺️ 其它区域
-- select:
-    name: 𝕏 Grok服务
-    policies:
-    - 🇺🇸 美国节点
-    - 🇯🇵 日本节点
-    - 🇭🇰 香港节点
-    - 🇨🇳 台湾节点
-    - 🇸🇬 新加坡节点
-    - 🇺🇳 AI 节点
-- select:
-    name: ɢ 谷歌服务
-    policies:
-    - 🜸 节点选择
-    - 🇺🇸 美国节点
-    - 🇯🇵 日本节点
-    - 🇸🇬 新加坡节点
-    - 🇨🇳 台湾节点
-    - 🗺️ 其它区域
-    - 🇺🇳 AI 节点
-- select:
-    name: ⊞ 微软服务
-    policies:
-    - 🌐 全球直连
-    - 🇭🇰 香港节点
-    - 🇺🇸 美国节点
-    - 🇯🇵 日本节点
-- select:
-    name:  苹果服务
-    policies:
-    - 🇺🇸 美国节点
-    - 🇺🇳 AI 节点
-    - 🇯🇵 日本节点
-    - 🇭🇰 香港节点
-    - 🇸🇬 新加坡节点
-    - 🌐 全球直连
-- select:
-    name: ꚠ TikTok
-    policies:
-    - 🜸 节点选择
-    - 🇺🇸 美国节点
-    - 🇯🇵 日本节点
-    - 🇸🇬 新加坡节点
-    - 🇨🇳 台湾节点
-    - 🌐 全球直连
-- select:
-    name: ▶ 国外媒体
-    policies:
-    - 🜸 节点选择
-    - 🇭🇰 香港节点
-    - 🇺🇸 美国节点
-    - 🇯🇵 日本节点
-    - 🇸🇬 新加坡节点
-    - 🇨🇳 台湾节点
-    - 🗺️ 其它区域
-- select:
-    name: ᯓ➤ 电报服务
-    policies:
-    - 🜸 节点选择
-    - 🇺🇸 美国节点
-    - 🇯🇵 日本节点
-    - 🇸🇬 新加坡节点
-    - 🗺️ 其它区域
-- select:
-    name: 💬 社交平台
-    policies:
-    - 🜸 节点选择
-    - 🇭🇰 香港节点
-    - 🇯🇵 日本节点
-    - 🇸🇬 新加坡节点
-    - 🇨🇳 台湾节点
-    - 🇺🇸 美国节点
-    - 🇰🇷 韩国节点
-    - 🗺️ 其它区域
-- select:
-    name: ₿ PayPal
-    policies:
-    - 🌐 全球直连
-    - 🜸 节点选择
-    - 🇺🇸 美国节点
-    - 🇯🇵 日本节点
-    - 🇸🇬 新加坡节点
-- select:
-    name: ₿ 加密货币
-    policies:
-    - 🇯🇵 日本节点
-    - 🇨🇳 台湾节点
-    - 🇸🇬 新加坡节点
-    - 🇰🇷 韩国节点
-    - 🇭🇰 香港节点
-    - 🇺🇸 美国节点
-    - 🗺️ 其它区域
-    - 🌐 全球直连
-- select:
-    name: △ ○ ⛌ □ 游戏平台
-    policies:
-    - 🌐 全球直连
-    - 🜸 节点选择
-    - 🇭🇰 香港节点
-    - 🇺🇸 美国节点
-    - 🇯🇵 日本节点
-    - 🇸🇬 新加坡节点
-    - 🗺️ 其它区域
-- select:
-    name: ↯ 测速工具
-    policies:
-    - 🌐 全球直连
-    - 🜸 节点选择
-    - 🇭🇰 香港节点
-    - 🇯🇵 日本节点
-    - 🇸🇬 新加坡节点
-    - 🇨🇳 台湾节点
-    - 🇺🇸 美国节点
-    - 🇰🇷 韩国节点
-    - 🗺️ 其它区域
-- select:
-    name: ᨒ ོ ☼ 手动选择
-    policies:
-    - 🌐 全球直连
-    - 🜸 节点选择
-    - 🇺🇳 AI 节点
-    - 🇭🇰 香港节点
-    - 🇺🇸 美国节点
-    - 🇯🇵 日本节点
-    - 🇰🇷 韩国节点
-    - 🇨🇳 台湾节点
-    - 🇸🇬 新加坡节点
-    - 🗺️ 其它区域
-    - REJECT
-- external:
-    name: 🚀 我的节点
-    type: smart
-    urls:
-    - https://example.invalid/subscription
-    filter: ^(?!.*(流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*$
-    update_interval: 86400
-    hidden: true
-- select:
-    name: 🇺🇳 AI 节点
-    policies:
-    - 🚀 我的节点
-    flatten: true
-    filter: (?i)US-Frontier
-    hidden: false
-- smart:
-    name: 🇭🇰 香港节点
-    policies:
-    - 🚀 我的节点
-    flatten: true
-    filter: (?i)^(?!.*US-Frontier).*(🇭🇰|香港|Hong ?Kong|\bHKG?\b)
-    hidden: false
-- smart:
-    name: 🇺🇸 美国节点
-    policies:
-    - 🚀 我的节点
-    flatten: true
-    filter: (?i)^(?!.*US-Frontier).*(🇺🇸|美国|United States|America|\bUSA?\b)
-    hidden: false
-- smart:
-    name: 🇯🇵 日本节点
-    policies:
-    - 🚀 我的节点
-    flatten: true
-    filter: (?i)^(?!.*US-Frontier).*(🇯🇵|日本|Japan|Tokyo|Osaka|东京|大阪|\bJPN?\b)
-    hidden: false
-- smart:
-    name: 🇰🇷 韩国节点
-    policies:
-    - 🚀 我的节点
-    flatten: true
-    filter: (?i)^(?!.*US-Frontier).*(🇰🇷|韩国|韓國|韓国|南韩|南韓|South[ -]?Korea|Korea|Seoul|首尔|首爾|\bKR\b|\bKOR\b|\bICN\b)
-    hidden: false
-- smart:
-    name: 🇨🇳 台湾节点
-    policies:
-    - 🚀 我的节点
-    flatten: true
-    filter: (?i)^(?!.*US-Frontier).*(🇹🇼|台湾|臺灣|台灣|Taiwan|Taipei|Taichung|Tainan|Kaohsiung|Hsinchu|Taoyuan|台北|台中|台南|高雄|新竹|桃园|桃園|彰化|\bTWN?\b|\bTPE\b|\bTSA\b|\bKHH\b|\bRMQ\b|\bTNN\b)
-    hidden: false
-- smart:
-    name: 🇸🇬 新加坡节点
-    policies:
-    - 🚀 我的节点
-    flatten: true
-    filter: (?i)^(?!.*US-Frontier).*(🇸🇬|新加坡|Singapore|狮城|\bSGP?\b)
-    hidden: false
-- smart:
-    name: 🗺️ 其它区域
-    policies:
-    - 🚀 我的节点
-    flatten: true
-    filter: (?i)^(?!.*US-Frontier)(?!.*(?:(🇭🇰|香港|Hong ?Kong|\bHKG?\b)|(🇺🇸|美国|United States|America|\bUSA?\b)|(🇯🇵|日本|Japan|Tokyo|Osaka|东京|大阪|\bJPN?\b)|(🇹🇼|台湾|臺灣|台灣|Taiwan|Taipei|Taichung|Tainan|Kaohsiung|Hsinchu|Taoyuan|台北|台中|台南|高雄|新竹|桃园|桃園|彰化|\bTWN?\b|\bTPE\b|\bTSA\b|\bKHH\b|\bRMQ\b|\bTNN\b)|(🇸🇬|新加坡|Singapore|狮城|\bSGP?\b)|(🇰🇷|韩国|韓國|韓国|南韩|南韓|South[ -]?Korea|Korea|Seoul|首尔|首爾|\bKR\b|\bKOR\b|\bICN\b))).*$
-    hidden: false
+  - select:
+      name: 🌐 全球直连
+      policies:
+        - DIRECT
+      hidden: true
+  - select:
+      name: 🜸 节点选择
+      policies:
+        - 🚀 我的节点
+        - 🇭🇰 香港节点
+        - 🇺🇸 美国节点
+        - 🇯🇵 日本节点
+        - 🇰🇷 韩国节点
+        - 🇨🇳 台湾节点
+        - 🇸🇬 新加坡节点
+        - 🗺️ 其它区域
+      flatten: true
+  - select:
+      name: ✺ 人工智能
+      policies:
+        - 🇺🇳 AI 节点
+        - 🇺🇸 美国节点
+        - 🇯🇵 日本节点
+        - 🇰🇷 韩国节点
+        - 🗺️ 其它区域
+  - select:
+      name: 𝕏 Grok服务
+      policies:
+        - 🇺🇸 美国节点
+        - 🇯🇵 日本节点
+        - 🇭🇰 香港节点
+        - 🇨🇳 台湾节点
+        - 🇸🇬 新加坡节点
+        - 🇺🇳 AI 节点
+  - select:
+      name: ɢ 谷歌服务
+      policies:
+        - 🜸 节点选择
+        - 🇺🇸 美国节点
+        - 🇯🇵 日本节点
+        - 🇸🇬 新加坡节点
+        - 🇨🇳 台湾节点
+        - 🗺️ 其它区域
+        - 🇺🇳 AI 节点
+  - select:
+      name: ⊞ 微软服务
+      policies:
+        - 🌐 全球直连
+        - 🇭🇰 香港节点
+        - 🇺🇸 美国节点
+        - 🇯🇵 日本节点
+  - select:
+      name:  苹果服务
+      policies:
+        - 🇺🇸 美国节点
+        - 🇺🇳 AI 节点
+        - 🇯🇵 日本节点
+        - 🇭🇰 香港节点
+        - 🇸🇬 新加坡节点
+        - 🌐 全球直连
+  - select:
+      name: ꚠ TikTok
+      policies:
+        - 🜸 节点选择
+        - 🇺🇸 美国节点
+        - 🇯🇵 日本节点
+        - 🇸🇬 新加坡节点
+        - 🇨🇳 台湾节点
+        - 🌐 全球直连
+  - select:
+      name: ▶ 国外媒体
+      policies:
+        - 🜸 节点选择
+        - 🇭🇰 香港节点
+        - 🇺🇸 美国节点
+        - 🇯🇵 日本节点
+        - 🇸🇬 新加坡节点
+        - 🇨🇳 台湾节点
+        - 🗺️ 其它区域
+  - select:
+      name: ᯓ➤ 电报服务
+      policies:
+        - 🜸 节点选择
+        - 🇺🇸 美国节点
+        - 🇯🇵 日本节点
+        - 🇸🇬 新加坡节点
+        - 🗺️ 其它区域
+  - select:
+      name: 💬 社交平台
+      policies:
+        - 🜸 节点选择
+        - 🇭🇰 香港节点
+        - 🇯🇵 日本节点
+        - 🇸🇬 新加坡节点
+        - 🇨🇳 台湾节点
+        - 🇺🇸 美国节点
+        - 🇰🇷 韩国节点
+        - 🗺️ 其它区域
+  - select:
+      name: ₿ PayPal
+      policies:
+        - 🌐 全球直连
+        - 🜸 节点选择
+        - 🇺🇸 美国节点
+        - 🇯🇵 日本节点
+        - 🇸🇬 新加坡节点
+  - select:
+      name: ₿ 加密货币
+      policies:
+        - 🇯🇵 日本节点
+        - 🇨🇳 台湾节点
+        - 🇸🇬 新加坡节点
+        - 🇰🇷 韩国节点
+        - 🇭🇰 香港节点
+        - 🇺🇸 美国节点
+        - 🗺️ 其它区域
+        - 🌐 全球直连
+  - select:
+      name: △ ○ ⛌ □ 游戏平台
+      policies:
+        - 🌐 全球直连
+        - 🜸 节点选择
+        - 🇭🇰 香港节点
+        - 🇺🇸 美国节点
+        - 🇯🇵 日本节点
+        - 🇸🇬 新加坡节点
+        - 🗺️ 其它区域
+  - select:
+      name: ↯ 测速工具
+      policies:
+        - 🌐 全球直连
+        - 🜸 节点选择
+        - 🇭🇰 香港节点
+        - 🇯🇵 日本节点
+        - 🇸🇬 新加坡节点
+        - 🇨🇳 台湾节点
+        - 🇺🇸 美国节点
+        - 🇰🇷 韩国节点
+        - 🗺️ 其它区域
+  - select:
+      name: ᨒ ོ ☼ 手动选择
+      policies:
+        - 🌐 全球直连
+        - 🜸 节点选择
+        - 🇺🇳 AI 节点
+        - 🇭🇰 香港节点
+        - 🇺🇸 美国节点
+        - 🇯🇵 日本节点
+        - 🇰🇷 韩国节点
+        - 🇨🇳 台湾节点
+        - 🇸🇬 新加坡节点
+        - 🗺️ 其它区域
+        - REJECT
+  - external:
+      name: 🚀 我的节点
+      type: smart
+      urls:
+        - http://192.168.31.2:3331/Hglld6HeaFxUIGg4DOjcpXrjBHk76W2iGMfh5aTK/download/collection/multAirport?target=Egern
+      filter: ^(?!.*(流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*$
+      update_interval: 86400
+      hidden: true
+  - select:
+      name: 🇺🇳 AI 节点
+      policies:
+        - 🚀 我的节点
+      flatten: true
+      filter: (?i)US-Frontier
+      hidden: false
+  - smart:
+      name: 🇭🇰 香港节点
+      policies:
+        - 🚀 我的节点
+      flatten: true
+      filter: (?i)^(?!.*US-Frontier).*(🇭🇰|香港|Hong ?Kong|\bHKG?\b)
+      hidden: false
+  - smart:
+      name: 🇺🇸 美国节点
+      policies:
+        - 🚀 我的节点
+      flatten: true
+      filter: (?i)^(?!.*US-Frontier).*(🇺🇸|美国|United States|America|\bUSA?\b)
+      hidden: false
+  - smart:
+      name: 🇯🇵 日本节点
+      policies:
+        - 🚀 我的节点
+      flatten: true
+      filter: (?i)^(?!.*US-Frontier).*(🇯🇵|日本|Japan|Tokyo|Osaka|东京|大阪|\bJPN?\b)
+      hidden: false
+  - smart:
+      name: 🇰🇷 韩国节点
+      policies:
+        - 🚀 我的节点
+      flatten: true
+      filter: (?i)^(?!.*US-Frontier).*(🇰🇷|韩国|韓國|韓国|南韩|南韓|South[ -]?Korea|Korea|Seoul|首尔|首爾|\bKR\b|\bKOR\b|\bICN\b)
+      hidden: false
+  - smart:
+      name: 🇨🇳 台湾节点
+      policies:
+        - 🚀 我的节点
+      flatten: true
+      filter: (?i)^(?!.*US-Frontier).*(🇹🇼|台湾|臺灣|台灣|Taiwan|Taipei|Taichung|Tainan|Kaohsiung|Hsinchu|Taoyuan|台北|台中|台南|高雄|新竹|桃园|桃園|彰化|\bTWN?\b|\bTPE\b|\bTSA\b|\bKHH\b|\bRMQ\b|\bTNN\b)
+      hidden: false
+  - smart:
+      name: 🇸🇬 新加坡节点
+      policies:
+        - 🚀 我的节点
+      flatten: true
+      filter: (?i)^(?!.*US-Frontier).*(🇸🇬|新加坡|Singapore|狮城|\bSGP?\b)
+      hidden: false
+  - smart:
+      name: 🗺️ 其它区域
+      policies:
+        - 🚀 我的节点
+      flatten: true
+      filter: (?i)^(?!.*US-Frontier)(?!.*(?:(🇭🇰|香港|Hong ?Kong|\bHKG?\b)|(🇺🇸|美国|United States|America|\bUSA?\b)|(🇯🇵|日本|Japan|Tokyo|Osaka|东京|大阪|\bJPN?\b)|(🇹🇼|台湾|臺灣|台灣|Taiwan|Taipei|Taichung|Tainan|Kaohsiung|Hsinchu|Taoyuan|台北|台中|台南|高雄|新竹|桃园|桃園|彰化|\bTWN?\b|\bTPE\b|\bTSA\b|\bKHH\b|\bRMQ\b|\bTNN\b)|(🇸🇬|新加坡|Singapore|狮城|\bSGP?\b)|(🇰🇷|韩国|韓國|韓国|南韩|南韓|South[ -]?Korea|Korea|Seoul|首尔|首爾|\bKR\b|\bKOR\b|\bICN\b))).*$
+      hidden: false
 rules:
-# > 局域网
-- rule_set:
-    match: https://ruleset.skk.moe/List/non_ip/lan.conf
-    policy: DIRECT
-- rule_set:
-    match: https://ruleset.skk.moe/List/ip/lan.conf
-    policy: DIRECT
-    no_resolve: true
-# > 腾讯视频播放接口优先于广告拦截
-- domain:
-    match: vi.l.qq.com
-    policy: 🌐 全球直连
-# > 线上 HTTPDNS 防绕过与广告拦截
-- rule_set:
-    match: https://raw.githubusercontent.com/VirgilClyne/GetSomeFries/main/ruleset/HTTPDNS.Block.list
-    policy: REJECT
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Surge-RULE-SET.list
-    policy: REJECT
-    no_resolve: true
-# > 国内 DNS、网银与个人固定直连
-- rule_set:
-    match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Direct.list
-    policy: DIRECT
-    no_resolve: true
-# > 境外 DNS 与个人必走代理
-- rule_set:
-    match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Proxy.list
-    policy: 🜸 节点选择
-    no_resolve: true
-# > 测速工具（独立策略组）
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Speedtest/Speedtest.list
-    policy: ↯ 测速工具
-    no_resolve: true
-# > AI、Twitter/Grok、Telegram 与海外社交通讯
-- rule_set:
-    match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AI.list
-    policy: ✺ 人工智能
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Twitter/Twitter.list
-    policy: 𝕏 Grok服务
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Twitter.list
-    policy: 𝕏 Grok服务
-    no_resolve: true
-- rule_set:
-    match: https://ruleset.skk.moe/List/non_ip/telegram.conf
-    policy: ᯓ➤ 电报服务
-    no_resolve: true
-- rule_set:
-    match: https://ruleset.skk.moe/List/ip/telegram.conf
-    policy: ᯓ➤ 电报服务
-    no_resolve: true
-- rule_set:
-    match: https://ruleset.skk.moe/List/ip/telegram_asn.conf
-    policy: ᯓ➤ 电报服务
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Telegram.list
-    policy: ᯓ➤ 电报服务
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Discord/Discord.list
-    policy: 💬 社交平台
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Reddit/Reddit.list
-    policy: 💬 社交平台
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Instagram/Instagram.list
-    policy: 💬 社交平台
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Facebook/Facebook.list
-    policy: 💬 社交平台
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Whatsapp/Whatsapp.list
-    policy: 💬 社交平台
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Line/Line.list
-    policy: 💬 社交平台
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AppleProxy.list
-    policy:  苹果服务
-- rule_set:
-    match: https://ruleset.skk.moe/List/non_ip/apple_cn.conf
-    policy: 🌐 全球直连
-    no_resolve: true
-- rule_set:
-    match: https://ruleset.skk.moe/List/domainset/apple_cdn.conf
-    policy: 🌐 全球直连
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AppleDirect.list
-    policy: 🌐 全球直连
-# > 国际流媒体与 TikTok（置于 Google 之前，统一 YouTube 缩略图与视频流）
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Bahamut/Bahamut.list
-    policy: 🇨🇳 台湾节点
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/TikTok/TikTok.list
-    policy: ꚠ TikTok
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/YouTube/YouTube.list
-    policy: ▶ 国外媒体
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Netflix/Netflix.list
-    policy: ▶ 国外媒体
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Spotify/Spotify.list
-    policy: ▶ 国外媒体
-    no_resolve: true
-- rule_set:
-    match: https://ruleset.skk.moe/List/non_ip/stream.conf
-    policy: ▶ 国外媒体
-# Apple 通用表放在媒体之后，保留 Apple TV 的媒体分流
-- rule_set:
-    match: https://ruleset.skk.moe/List/non_ip/apple_services.conf
-    policy: 🌐 全球直连
-    no_resolve: true
-# > Google 与 Gemini
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Google/Google.list
-    policy: ɢ 谷歌服务
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Google.list
-    policy: ɢ 谷歌服务
-    no_resolve: true
-# > 海外 WebRTC / STUN 防漏真 IP
-- and:
-    match:
-    - protocol:
-        match: STUN
-    - not:
-        match:
-          geoip:
-            match: CN
-            no_resolve: true
-    policy: 🜸 节点选择
-# > Xbox 专用域名优先，共享账号登录仍走微软服务
-- domain_suffix:
-    match: xbox.com
-    policy: △ ○ ⛌ □ 游戏平台
-- domain_suffix:
-    match: xboxlive.com
-    policy: △ ○ ⛌ □ 游戏平台
-- domain_suffix:
-    match: xboxservices.com
-    policy: △ ○ ⛌ □ 游戏平台
-# > OneDrive、微软服务与 GitHub
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/OneDrive/OneDrive.list
-    policy: 🜸 节点选择
-    no_resolve: true
-- rule_set:
-    match: https://ruleset.skk.moe/List/non_ip/microsoft_cdn.conf
-    policy: 🌐 全球直连
-- rule_set:
-    match: https://ruleset.skk.moe/List/non_ip/microsoft.conf
-    policy: ⊞ 微软服务
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/GitHub/GitHub.list
-    policy: 🜸 节点选择
-    no_resolve: true
-# > 国际支付与加密货币
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/PayPal/PayPal.list
-    policy: ₿ PayPal
-    no_resolve: true
-- domain_suffix:
-    match: stripe.com
-    policy: ₿ PayPal
-- domain_suffix:
-    match: stripe.network
-    policy: ₿ PayPal
-- domain_suffix:
-    match: stripecdn.com
-    policy: ₿ PayPal
-- domain_suffix:
-    match: stripeassets.com
-    policy: ₿ PayPal
-- rule_set:
-    match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Crypto.list
-    policy: ₿ 加密货币
-    no_resolve: true
-# > 游戏平台
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/SteamCN/SteamCN.list
-    policy: 🌐 全球直连
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Epic/Epic.list
-    policy: △ ○ ⛌ □ 游戏平台
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Sony/Sony.list
-    policy: △ ○ ⛌ □ 游戏平台
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Steam/Steam.list
-    policy: △ ○ ⛌ □ 游戏平台
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Nintendo/Nintendo.list
-    policy: △ ○ ⛌ □ 游戏平台
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Xbox/Xbox.list
-    policy: △ ○ ⛌ □ 游戏平台
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Blizzard/Blizzard.list
-    policy: △ ○ ⛌ □ 游戏平台
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/EA/EA.list
-    policy: △ ○ ⛌ □ 游戏平台
-    no_resolve: true
-- rule_set:
-    match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Riot/Riot.list
-    policy: △ ○ ⛌ □ 游戏平台
-    no_resolve: true
-# > 通用海外 CDN 与代理
-- rule_set:
-    match: https://ruleset.skk.moe/List/domainset/cdn.conf
-    policy: 🜸 节点选择
-- rule_set:
-    match: https://ruleset.skk.moe/List/non_ip/cdn.conf
-    policy: 🜸 节点选择
-- rule_set:
-    match: https://ruleset.skk.moe/List/non_ip/global.conf
-    policy: 🜸 节点选择
-# > 国内直连与 IP 兜底
-- rule_set:
-    match: https://ruleset.skk.moe/List/non_ip/domestic.conf
-    policy: 🌐 全球直连
-- rule_set:
-    match: https://ruleset.skk.moe/List/non_ip/direct.conf
-    policy: 🌐 全球直连
-- rule_set:
-    match: https://ruleset.skk.moe/List/ip/stream.conf
-    policy: ▶ 国外媒体
-    no_resolve: true
-- rule_set:
-    match: https://ruleset.skk.moe/List/ip/domestic.conf
-    policy: 🌐 全球直连
-    no_resolve: true
-- rule_set:
-    match: https://ruleset.skk.moe/List/ip/reject.conf
-    policy: REJECT-DROP
-    no_resolve: true
-- rule_set:
-    match: https://ruleset.skk.moe/List/ip/china_ip.conf
-    policy: 🌐 全球直连
-    no_resolve: true
-- geoip:
-    match: CN
-    policy: 🌐 全球直连
-# > 最终兜底
-- default:
-    policy: ᨒ ོ ☼ 手动选择
+  # > 局域网
+  - rule_set:
+      match: https://ruleset.skk.moe/List/non_ip/lan.conf
+      policy: DIRECT
+  - rule_set:
+      match: https://ruleset.skk.moe/List/ip/lan.conf
+      policy: DIRECT
+      no_resolve: true
+  # > 腾讯视频播放接口优先于广告拦截
+  - domain:
+      match: vi.l.qq.com
+      policy: 🌐 全球直连
+  # > 线上 HTTPDNS 防绕过与广告拦截
+  - rule_set:
+      match: https://raw.githubusercontent.com/VirgilClyne/GetSomeFries/main/ruleset/HTTPDNS.Block.list
+      policy: REJECT
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Surge-RULE-SET.list
+      policy: REJECT
+      no_resolve: true
+  # > 国内 DNS、网银与个人固定直连
+  - rule_set:
+      match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Direct.list
+      policy: DIRECT
+      no_resolve: true
+  # > 境外 DNS 与个人必走代理
+  - rule_set:
+      match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Proxy.list
+      policy: 🜸 节点选择
+      no_resolve: true
+  # > 测速工具（独立策略组）
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Speedtest/Speedtest.list
+      policy: ↯ 测速工具
+      no_resolve: true
+  # > AI、Twitter/Grok、Telegram 与海外社交通讯
+  - rule_set:
+      match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AI.list
+      policy: ✺ 人工智能
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Twitter/Twitter.list
+      policy: 𝕏 Grok服务
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Twitter.list
+      policy: 𝕏 Grok服务
+      no_resolve: true
+  - rule_set:
+      match: https://ruleset.skk.moe/List/non_ip/telegram.conf
+      policy: ᯓ➤ 电报服务
+      no_resolve: true
+  - rule_set:
+      match: https://ruleset.skk.moe/List/ip/telegram.conf
+      policy: ᯓ➤ 电报服务
+      no_resolve: true
+  - rule_set:
+      match: https://ruleset.skk.moe/List/ip/telegram_asn.conf
+      policy: ᯓ➤ 电报服务
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Telegram.list
+      policy: ᯓ➤ 电报服务
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Discord/Discord.list
+      policy: 💬 社交平台
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Reddit/Reddit.list
+      policy: 💬 社交平台
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Instagram/Instagram.list
+      policy: 💬 社交平台
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Facebook/Facebook.list
+      policy: 💬 社交平台
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Whatsapp/Whatsapp.list
+      policy: 💬 社交平台
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Line/Line.list
+      policy: 💬 社交平台
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AppleProxy.list
+      policy:  苹果服务
+  - rule_set:
+      match: https://ruleset.skk.moe/List/non_ip/apple_cn.conf
+      policy: 🌐 全球直连
+      no_resolve: true
+  - rule_set:
+      match: https://ruleset.skk.moe/List/domainset/apple_cdn.conf
+      policy: 🌐 全球直连
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AppleDirect.list
+      policy: 🌐 全球直连
+  # > 国际流媒体与 TikTok（置于 Google 之前，统一 YouTube 缩略图与视频流）
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Bahamut/Bahamut.list
+      policy: 🇨🇳 台湾节点
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/TikTok/TikTok.list
+      policy: ꚠ TikTok
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/YouTube/YouTube.list
+      policy: ▶ 国外媒体
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Netflix/Netflix.list
+      policy: ▶ 国外媒体
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Spotify/Spotify.list
+      policy: ▶ 国外媒体
+      no_resolve: true
+  - rule_set:
+      match: https://ruleset.skk.moe/List/non_ip/stream.conf
+      policy: ▶ 国外媒体
+  # Apple 通用表放在媒体之后，保留 Apple TV 的媒体分流
+  - rule_set:
+      match: https://ruleset.skk.moe/List/non_ip/apple_services.conf
+      policy: 🌐 全球直连
+      no_resolve: true
+  # > Google 与 Gemini
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Google/Google.list
+      policy: ɢ 谷歌服务
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Google.list
+      policy: ɢ 谷歌服务
+      no_resolve: true
+  # > 海外 WebRTC / STUN 防漏真 IP
+  - and:
+      match:
+        - protocol:
+            match: STUN
+        - not:
+            match:
+              geoip:
+                match: CN
+                no_resolve: true
+      policy: 🜸 节点选择
+  # > Xbox 专用域名优先，共享账号登录仍走微软服务
+  - domain_suffix:
+      match: xbox.com
+      policy: △ ○ ⛌ □ 游戏平台
+  - domain_suffix:
+      match: xboxlive.com
+      policy: △ ○ ⛌ □ 游戏平台
+  - domain_suffix:
+      match: xboxservices.com
+      policy: △ ○ ⛌ □ 游戏平台
+  # > OneDrive、微软服务与 GitHub
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/OneDrive/OneDrive.list
+      policy: 🜸 节点选择
+      no_resolve: true
+  - rule_set:
+      match: https://ruleset.skk.moe/List/non_ip/microsoft_cdn.conf
+      policy: 🌐 全球直连
+  - rule_set:
+      match: https://ruleset.skk.moe/List/non_ip/microsoft.conf
+      policy: ⊞ 微软服务
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/GitHub/GitHub.list
+      policy: 🜸 节点选择
+      no_resolve: true
+  # > 国际支付与加密货币
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/PayPal/PayPal.list
+      policy: ₿ PayPal
+      no_resolve: true
+  - domain_suffix:
+      match: stripe.com
+      policy: ₿ PayPal
+  - domain_suffix:
+      match: stripe.network
+      policy: ₿ PayPal
+  - domain_suffix:
+      match: stripecdn.com
+      policy: ₿ PayPal
+  - domain_suffix:
+      match: stripeassets.com
+      policy: ₿ PayPal
+  - rule_set:
+      match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Crypto.list
+      policy: ₿ 加密货币
+      no_resolve: true
+  # > 游戏平台
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/SteamCN/SteamCN.list
+      policy: 🌐 全球直连
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Epic/Epic.list
+      policy: △ ○ ⛌ □ 游戏平台
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Sony/Sony.list
+      policy: △ ○ ⛌ □ 游戏平台
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Steam/Steam.list
+      policy: △ ○ ⛌ □ 游戏平台
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Nintendo/Nintendo.list
+      policy: △ ○ ⛌ □ 游戏平台
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Xbox/Xbox.list
+      policy: △ ○ ⛌ □ 游戏平台
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Blizzard/Blizzard.list
+      policy: △ ○ ⛌ □ 游戏平台
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/EA/EA.list
+      policy: △ ○ ⛌ □ 游戏平台
+      no_resolve: true
+  - rule_set:
+      match: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Riot/Riot.list
+      policy: △ ○ ⛌ □ 游戏平台
+      no_resolve: true
+  # > 通用海外 CDN 与代理
+  - rule_set:
+      match: https://ruleset.skk.moe/List/domainset/cdn.conf
+      policy: 🜸 节点选择
+  - rule_set:
+      match: https://ruleset.skk.moe/List/non_ip/cdn.conf
+      policy: 🜸 节点选择
+  - rule_set:
+      match: https://ruleset.skk.moe/List/non_ip/global.conf
+      policy: 🜸 节点选择
+  # > 国内直连与 IP 兜底
+  - rule_set:
+      match: https://ruleset.skk.moe/List/non_ip/domestic.conf
+      policy: 🌐 全球直连
+  - rule_set:
+      match: https://ruleset.skk.moe/List/non_ip/direct.conf
+      policy: 🌐 全球直连
+  - rule_set:
+      match: https://ruleset.skk.moe/List/ip/stream.conf
+      policy: ▶ 国外媒体
+      no_resolve: true
+  - rule_set:
+      match: https://ruleset.skk.moe/List/ip/domestic.conf
+      policy: 🌐 全球直连
+      no_resolve: true
+  - rule_set:
+      match: https://ruleset.skk.moe/List/ip/reject.conf
+      policy: REJECT-DROP
+      no_resolve: true
+  - rule_set:
+      match: https://ruleset.skk.moe/List/ip/china_ip.conf
+      policy: 🌐 全球直连
+      no_resolve: true
+  - geoip:
+      match: CN
+      policy: 🌐 全球直连
+  # > 最终兜底
+  - default:
+      policy: ᨒ ོ ☼ 手动选择
 mitm:
-  ca_p12: ''
-  ca_passphrase: ''
+  ca_p12: ""
+  ca_passphrase: ""
   hostnames:
     includes:
-    - weather-analytics-events.apple.com
-    - boxjs.com
+      - weather-analytics-events.apple.com
+      - boxjs.com
     excludes:
-    - icloud.com
-    - '*.icloud.com'
-    - icloud.com.cn
-    - '*.icloud.com.cn'
-    - '*.apple-relay.cloudflare.com'
-    - '*.apple-relay.fastly-edge.com'
-    - '*.apple-relay.apple.com'
-    - '*.abchina.com'
-    - '*.95599.cn'
-    - '*.icbc.com.cn'
-    - '*.ccb.com'
-    - '*.boc.cn'
-    - '*.cmbchina.com'
+      - icloud.com
+      - "*.icloud.com"
+      - icloud.com.cn
+      - "*.icloud.com.cn"
+      - "*.apple-relay.cloudflare.com"
+      - "*.apple-relay.fastly-edge.com"
+      - "*.apple-relay.apple.com"
+      - "*.abchina.com"
+      - "*.95599.cn"
+      - "*.icbc.com.cn"
+      - "*.ccb.com"
+      - "*.boc.cn"
+      - "*.cmbchina.com"
