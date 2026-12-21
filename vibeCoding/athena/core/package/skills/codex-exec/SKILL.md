@@ -11,21 +11,12 @@ description: 派外部 Codex 写代码或只读审查。
 4. 后台跟踪到退出。skill、wt、gitdir、brief、out 分别为本技能目录、克隆工作区、克隆的 git 目录、简报、全新输出文件的绝对路径。
 
 ```sh
-(
-  cd "$wt" && base=$(git rev-parse HEAD) && body=$(command cat "$brief") || exit 1
-  printf '%s\n' "$body" | node "$skill/scripts/brief-lint.mjs" || exit 1
-  rc=0
-  printf '%s\n' "$body" "只跑本刀检查，不跑全量或 check:full。按 athena-session 的 writers.md 回报，基线 ${base}。" |
-  ATHENA_QUIET=1 codex exec -m gpt-6.2-sol -c model_reasoning_effort=high -c project_doc_max_bytes=0 -s workspace-write \
-    -C . --add-dir "$gitdir" --output-last-message "$out" - > "$out.log" 2>&1 || rc=$?
-  echo "exit=$rc base=$base"
-  git log --format=%H "$base..HEAD" && git status --short || exit 1
-  exit "$rc"
-)
+printf '%s\n' "$(command cat "$brief")" | node "$skill/scripts/brief-lint.mjs" || exit 1
+"$skill/scripts/writer.sh" gpt-6.2-sol high "$wt" "$gitdir" "$brief" "$out" [-c sandbox_workspace_write.network_access=true] [--add-dir <跨仓路径>]
 ```
 
 
-写者命令一律带 `-c project_doc_max_bytes=0`：全局 `~/.codex/AGENTS.md` 是主会话协作约定（「先复述目标…写不出先问一句」「发布、推送先确认」），非交互的 `codex exec` 里会让 gpt-6.2-sol 复述后退出或拒绝发布（2026-12-21 实测：不带开关 4 次简单任务 1 次不动手、medium 漏提交；带开关 3/3 完成）。规则改由简报内联。
+写者一律经 `scripts/writer.sh` 派发（2026-12-21 实测，lsmall 真实简报只测到首次工具调用）：gpt-6.2-sol 拿长简报时常只写计划与「待验证」回报、零工具调用即结束，今日 36 次中 11 次。原样提示 3/8 不动手；提示点名第一步命令后 2/24；只关 memories / multi_agent / hooks 不点名反而 6/8。脚本因此做两件事：提示首句点名 `pwd && git status -sb`；日志无工具调用且无新提交时自动重派，最多 3 次。`-c project_doc_max_bytes=0` 挡不住全局 `~/.codex/AGENTS.md`（rollout 里仍注入），写者例外靠 AGENTS.md 本身那一行。不关 hooks，写者门禁靠它。
 
 ## 接回
 
