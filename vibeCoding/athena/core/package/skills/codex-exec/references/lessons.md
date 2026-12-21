@@ -8,3 +8,4 @@
 - **开发库迁移乱序**：两刀的迁移先后合入、dev server 在中间跑过，会出现「unordered migrations」；dev 阶段直接回滚乱序那条再按序重跑。
 - **偶发失败**：高负载下的计时类用例先单跑确认，再记 flaky，不改断言掩盖。
 - **红态证据要逐条**：「整个测试文件加载失败」不算每条用例的红态；要求写者逐条记录修复前失败的断言。
+- **沙箱里 `.git` 只读**（quantum-links 12-21）：worktree 写者 `git add` 报 `index.lock: Operation not permitted`，`--add-dir <主仓>/.git` 也无效；独立克隆 `--shared --separate-git-dir=<不含 .git 段的路径>` 并 `--add-dir` 该目录后写者可正常提交。
