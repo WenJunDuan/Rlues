@@ -11,6 +11,10 @@
 | Stash | [StashPro.yaml](StashPro.yaml) | 替换 Airport 的 URL。Tailnet 默认为直连，内置 Tailscale 节点需自行配置。 |
 | Mihomo | [MihomoPro.yaml](MihomoPro.yaml) | 替换 Airport 的 URL。局域网共享和控制器默认关闭。启用控制器前设置独立随机密钥。 |
 
+## 更新现有配置
+
+Google、Twitter/X、Telegram 改为上游基础表加仓库补充表。旧配置请先按照[订阅来源与顺序](../rule/README.md)加入五份上游表，再更新三份同名补充表。各平台格式不同，请以本端模板为准。原有策略组和 YouTube 分流保持不变。
+
 ## 怎么选出口
 
 - 测速时选直连测本地宽带，选代理测该出口。国际媒体、TikTok、社交和游戏可独立选区。国服例外与 SteamCN 先于国际游戏，Apple 专用接口与直连例外先于通用媒体，OneDrive 先于微软通用规则。

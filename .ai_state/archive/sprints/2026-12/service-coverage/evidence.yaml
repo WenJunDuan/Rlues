@@ -1,0 +1,9 @@
+sprint: "service-coverage"
+shipped: "2026-12-21T05:12:50.705Z"
+tree_sha: "aa6b62588949e6a32a6e20419f50247debbb570a"
+review: {run: "e6070621-42ae-486d-af7f-8fc22010c21c", verdict: "PASS"}
+final: {id: "f60143b3e4f9", command: "python3 -m unittest discover -s .ai_state/.runtime/service-coverage -p test_clients.py", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "八份模板各自直接订阅 blackmatrix7 的 Google、Twitter 及 Sukka 的 Telegram 域名、地址段和 ASN 五份基础表，并引用对应的仓库补充表。原有域名、地址段、ASN 和进程匹配范围保留，补充不重复上游，Quantumult X 片段同步。验证: athena run --cove", evidence: ["56868e937a83"]}
+  - {id: AC2, text: "Google 地区域名、Gemini、Drive、FCM、Twitter、xAI 及 Telegram 在八端分配给原服务组，YouTube、Apple、支付、AI 和 TON 等既有例外优先级符合原策略，其他订阅与组名不变。验证: athena run --covers AC2 -- python3 -m unitt", evidence: ["3f88eb108822"]}
+  - {id: AC3, text: "上游文件可获取，原有按规则集指定加密解析的客户端覆盖两层中的域名，模板和订阅引用可解析，Mac 运行配置及现有远端保持原样。验证: athena run --covers AC3 -- python3 -m unittest discover -s .ai_state/.runtime/service-coverage", evidence: ["f60143b3e4f9"]}

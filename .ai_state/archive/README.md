@@ -99,3 +99,4 @@
 | sprints/conf-routing/ | archive/sprints/2026-12/conf-routing/ |
 | sprints/network-layout/ | archive/sprints/2026-12/network-layout/ |
 | sprints/domain-coverage/ | archive/sprints/2026-12/domain-coverage/ |
+| sprints/service-coverage/ | archive/sprints/2026-12/service-coverage/ |

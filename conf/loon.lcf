@@ -1,4 +1,4 @@
-# Loon · 深度对齐最新 Surge 核心自维护规则架构（加密 DNS、Apple 二分、防 429 加密 DNS）
+# Loon · 上游基础表和仓库补充规则（加密 DNS、Apple 二分、防 429 加密 DNS）
 # 适配版本: Loon iOS/tvOS ≥ 3.5.3 (1008+) / Loon4Mac ≥ 0.5.0 (1011+)
 
 [General]
@@ -223,8 +223,12 @@ https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Proxy.list, policy=
 https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/Speedtest/Speedtest.list, policy=↯ 测速工具, tag=Speedtest测速, enabled=true
 # > AI、Twitter/Grok、Telegram 与海外社交通讯
 https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AI.list, policy=✺ 人工智能, tag=AI全量自维护, enabled=true
-https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Twitter.list, policy=𝕏 Grok服务, tag=Twitter与Grok, enabled=true
-https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Telegram.list, policy=ᯓ➤ 电报服务, tag=Telegram全量, enabled=true
+https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/Twitter/Twitter.list, policy=𝕏 Grok服务, tag=Twitter blackmatrix7, enabled=true
+https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Twitter.list, policy=𝕏 Grok服务, tag=Twitter 补充, enabled=true
+https://ruleset.skk.moe/List/non_ip/telegram.conf, policy=ᯓ➤ 电报服务, tag=Telegram 域名 Sukka, enabled=true
+https://ruleset.skk.moe/List/ip/telegram.conf, policy=ᯓ➤ 电报服务, tag=Telegram IP Sukka, enabled=true
+https://ruleset.skk.moe/List/ip/telegram_asn.conf, policy=ᯓ➤ 电报服务, tag=Telegram ASN Sukka, enabled=true
+https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Telegram.list, policy=ᯓ➤ 电报服务, tag=Telegram 补充, enabled=true
 https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/Discord/Discord.list, policy=💬 社交平台, tag=Discord, enabled=true
 https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/Reddit/Reddit.list, policy=💬 社交平台, tag=Reddit, enabled=true
 https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/Instagram/Instagram.list, policy=💬 社交平台, tag=Instagram, enabled=true
@@ -241,7 +245,8 @@ https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/
 https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/Spotify/Spotify.list, policy=▶ 国外媒体, tag=Spotify, enabled=true
 https://ruleset.skk.moe/List/non_ip/stream.conf, policy=▶ 国外媒体, tag=流媒体-Sukka, enabled=true
 # > Google 与 Gemini
-https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Google.list, policy=ɢ 谷歌服务, tag=Google与Gemini, enabled=true
+https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/Google/Google.list, policy=ɢ 谷歌服务, tag=Google blackmatrix7, enabled=true
+https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Google.list, policy=ɢ 谷歌服务, tag=Google 补充, enabled=true
 # > OneDrive、微软服务与 GitHub
 https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/OneDrive/OneDrive.list, policy=🜸 节点选择, tag=OneDrive, enabled=true
 https://ruleset.skk.moe/List/non_ip/microsoft_cdn.conf, policy=🌐 全球直连, tag=微软CDN, enabled=true

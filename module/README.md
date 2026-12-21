@@ -1,6 +1,6 @@
 # Surge 模块与脚本中心
 
-所有跨端核心分流规则（`Direct`、`Proxy`、`AI`、`Twitter`、`Google`、`Telegram`、`AppleProxy`、`AppleDirect`、`Crypto`）已统一收口至仓库根目录的 [`rule/`](../rule/README.md)。本目录维护 Surge 专属模块及其配套脚本（`script/`）。
+本目录维护 Surge 模块及配套脚本。跨端分流见 [rule](../rule/README.md)，其中 Google、Twitter 和 Telegram 需同时订阅上游基础表与仓库补充表。
 
 ## 模块清单
 

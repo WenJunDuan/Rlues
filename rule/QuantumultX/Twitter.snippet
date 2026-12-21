@@ -1,45 +1,10 @@
-; Twitter / X 与 Grok / xAI 全量合并规则
-
+; Twitter / X 补充规则，配合 blackmatrix7 Twitter 使用。
 ; > Grok / xAI
 host-suffix, x.ai, proxy
-host-suffix, grok.com, proxy
+host-suffix, grokbot.com, proxy
+host-suffix, grokipedia.com, proxy
 
-; > Twitter / X 核心、静态资源与流媒体
-host-suffix, x.com, proxy
-host-suffix, twitter.com, proxy
-host-suffix, t.co, proxy
-host-suffix, twimg.com, proxy
-host-suffix, twimg.co, proxy
-host-suffix, twimg.org, proxy
-host-suffix, twvid.com, proxy
-host-suffix, twitpic.com, proxy
-host-suffix, pscp.tv, proxy
-host-suffix, periscope.tv, proxy
-host-suffix, vine.co, proxy
-host-suffix, tweetdeck.com, proxy
-host-suffix, ads-twitter.com, proxy
-host-suffix, cms-twdigitalassets.com, proxy
-host-suffix, tellapart.com, proxy
-host-suffix, twitter.biz, proxy
-host-suffix, twitter.jp, proxy
-host, twitter.map.fastly.net, proxy
-host-suffix, twittercommunity.com, proxy
-host-suffix, twitterflightschool.com, proxy
-host-suffix, twitterinc.com, proxy
-host-suffix, twitteroauth.com, proxy
-host-suffix, twitterstat.us, proxy
-host-suffix, twtrdns.net, proxy
-host-suffix, twttr.com, proxy
-host-suffix, twttr.net, proxy
-host-keyword, twitter, proxy
-
-; > Twitter 官方 IP 段与 ASN
-ip-cidr, 104.244.42.0/21, proxy, no-resolve
-ip-cidr, 192.133.76.0/22, proxy, no-resolve
+; > 原有地址段与 ASN
+ip-cidr, 104.244.40.0/21, proxy, no-resolve
 ip-cidr, 199.16.156.0/22, proxy, no-resolve
-ip-cidr, 199.59.148.0/22, proxy, no-resolve
-ip-cidr, 199.96.56.0/21, proxy, no-resolve
-ip-cidr, 202.160.128.0/22, proxy, no-resolve
-ip-cidr, 209.237.192.0/19, proxy, no-resolve
-ip-cidr, 69.195.160.0/19, proxy, no-resolve
 ip-asn, 13414, proxy, no-resolve

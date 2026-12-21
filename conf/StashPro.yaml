@@ -1,5 +1,5 @@
 # ==========================================
-# Stash Pro 配置 · 深度对齐最新 Surge 9 大核心自维护规则架构
+# Stash Pro 配置 · 上游基础表和仓库补充规则
 # 开启统一延迟、TCP 并发、域名嗅探、阿里防 429 加密 DNS 与线上 HTTPDNS/广告拦截
 # Updated: 2026-12-21
 # ==========================================
@@ -489,10 +489,10 @@ proxy-groups:
     lazy: true
 
 # ==========================================
-# 规则集（9 大自维护核心规则 + 线上拦截与通用规则）
+# 规则集（上游基础表和仓库规则 + 线上拦截与通用规则）
 # ==========================================
 rule-providers:
-  # ===== 9 大自维护核心规则 =====
+  # ===== 上游基础表和仓库规则 =====
   Direct:
     type: http
     behavior: classical
@@ -517,6 +517,14 @@ rule-providers:
     path: ./ruleset/AI.list
     interval: 86400
 
+  TwitterBase:
+    type: http
+    behavior: classical
+    format: yaml
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Twitter/Twitter.yaml"
+    path: ./ruleset/TwitterBase.yaml
+    interval: 86400
+
   Twitter:
     type: http
     behavior: classical
@@ -525,12 +533,44 @@ rule-providers:
     path: ./ruleset/Twitter.list
     interval: 86400
 
+  GoogleBase:
+    type: http
+    behavior: classical
+    format: yaml
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Google/Google.yaml"
+    path: ./ruleset/GoogleBase.yaml
+    interval: 86400
+
   Google:
     type: http
     behavior: classical
     format: text
     url: "https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Google.list"
     path: ./ruleset/Google.list
+    interval: 86400
+
+  TelegramBase:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://ruleset.skk.moe/Clash/non_ip/telegram.txt"
+    path: ./ruleset/TelegramBase.txt
+    interval: 86400
+
+  TelegramIP:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://ruleset.skk.moe/Clash/ip/telegram.txt"
+    path: ./ruleset/TelegramIP.txt
+    interval: 86400
+
+  TelegramASN:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://ruleset.skk.moe/Clash/ip/telegram_asn.txt"
+    path: ./ruleset/TelegramASN.txt
     interval: 86400
 
   Telegram:
@@ -893,7 +933,11 @@ rules:
 
   # ===== 4. AI、Twitter/Grok、Telegram 与海外社交通讯 =====
   - RULE-SET,AI,✺ 人工智能,no-resolve
+  - RULE-SET,TwitterBase,𝕏 Grok服务,no-resolve
   - RULE-SET,Twitter,𝕏 Grok服务,no-resolve
+  - RULE-SET,TelegramBase,ᯓ➤ 电报服务,no-resolve
+  - RULE-SET,TelegramIP,ᯓ➤ 电报服务,no-resolve
+  - RULE-SET,TelegramASN,ᯓ➤ 电报服务,no-resolve
   - RULE-SET,Telegram,ᯓ➤ 电报服务,no-resolve
   - RULE-SET,discord,💬 社交平台,no-resolve
   - RULE-SET,reddit,💬 社交平台,no-resolve
@@ -913,6 +957,7 @@ rules:
   - RULE-SET,stream-non-ip,▶ 国外媒体
 
   # ===== 6. Google 与 Gemini =====
+  - RULE-SET,GoogleBase,ɢ 谷歌服务,no-resolve
   - RULE-SET,Google,ɢ 谷歌服务,no-resolve
 
   # > Xbox 专用域名优先，共享账号登录仍走微软服务

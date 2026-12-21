@@ -1,101 +1,18 @@
-; Google 全生态与 Gemini / AI Studio / NotebookLM / Antigravity 合并规则
-; 注：不包含 youtube.com / googlevideo.com，确保 YouTube 独立走国外媒体组
-
-; > 桌面端进程与 Google AI / Gemini / Antigravity
-host-suffix, deepmind.com, proxy
+; Google 补充规则，配合 blackmatrix7 Google 使用。YouTube 先匹配国外媒体。
+; > Gemini、AI Studio、Antigravity 和开发工具
 host-suffix, ai.dev, proxy
-host-suffix, kaggle.com, proxy
+host-suffix, ai.studio, proxy
+host-suffix, g.ai, proxy
+host-suffix, gemma.ai, proxy
+host-suffix, goog, proxy
 host-keyword, generativelanguage, proxy
 host-keyword, colab, proxy
 host-keyword, developerprofiles, proxy
+host-suffix, pub.dev, proxy
+host-suffix, pkg.dev, proxy
 
-; > Google 顶级域 (.google / .goog) 与核心搜索/API/推送
-host-suffix, google, proxy
-host-suffix, goog, proxy
-host-suffix, google.com, proxy
-host-suffix, google.com.hk, proxy
-host-suffix, google.com.tw, proxy
-host-suffix, google.com.sg, proxy
-host-suffix, google.co.jp, proxy
-host-suffix, google.co.kr, proxy
-host-suffix, google.co.uk, proxy
-host-suffix, google.com.au, proxy
-host-suffix, google.ca, proxy
-host-suffix, google.de, proxy
-host-suffix, google.fr, proxy
-host-suffix, google.it, proxy
-host-suffix, google.es, proxy
-host-suffix, google.nl, proxy
-host-suffix, google.ch, proxy
-host-suffix, google.ru, proxy
-host-suffix, google.co.in, proxy
-host-suffix, google.com.br, proxy
-host-suffix, google.com.mx, proxy
-host-suffix, google.com.tr, proxy
-host-suffix, google.co.id, proxy
-host-suffix, google.co.th, proxy
-host-suffix, google.com.vn, proxy
-host-suffix, google.com.my, proxy
-host-suffix, google.com.ph, proxy
-host-suffix, googleapis.com, proxy
-host-suffix, googleapis.cn, proxy
-host-suffix, gstatic.com, proxy
-host-suffix, gstatic.cn, proxy
-host-suffix, googleusercontent.com, proxy
+; > 静态资源、更新和设备服务
 host-suffix, ggpht.com, proxy
 host-suffix, gvt1.com, proxy
 host-suffix, gvt2.com, proxy
-host-suffix, gvt3.com, proxy
-host-suffix, 1e100.net, proxy
-host-suffix, abc.xyz, proxy
-host-suffix, g.co, proxy
-host-suffix, goo.gl, proxy
-host-suffix, gmail.com, proxy
-host-suffix, googlemail.com, proxy
-host-suffix, googlesource.com, proxy
-host-suffix, googlecode.com, proxy
-host-suffix, google-analytics.com, proxy
-host-suffix, googletagmanager.com, proxy
-host-suffix, googletagservices.com, proxy
-host-suffix, googlesyndication.com, proxy
-host-suffix, googleadservices.com, proxy
-host-suffix, doubleclick.net, proxy
-host-suffix, 2mdn.net, proxy
-host-suffix, admob.com, proxy
-host-suffix, adsense.com, proxy
-host-suffix, adwords.com, proxy
-host-suffix, app-measurement.com, proxy
-host-suffix, recaptcha.net, proxy
-
-; > Android / Chrome / Firebase / 开发者生态
-host-suffix, android.com, proxy
-host-suffix, androidtv.com, proxy
-host-suffix, androidify.com, proxy
-host-suffix, chromium.org, proxy
-host-suffix, chrome.com, proxy
-host-suffix, chromecast.com, proxy
-host-suffix, chromeexperiments.com, proxy
-host-suffix, chromestatus.com, proxy
-host-suffix, appspot.com, proxy
-host-suffix, firebaseio.com, proxy
-host-suffix, firebaseapp.com, proxy
-host-suffix, crashlytics.com, proxy
-host-suffix, golang.org, proxy
-host-suffix, go.dev, proxy
-host-suffix, flutter.dev, proxy
-host-suffix, dart.dev, proxy
-host-suffix, pub.dev, proxy
-host-suffix, tensorflow.org, proxy
-host-suffix, tfhub.dev, proxy
-host-suffix, bazel.build, proxy
-host-suffix, amp.dev, proxy
-host-suffix, ampproject.org, proxy
-host-suffix, ampproject.com, proxy
-host-suffix, ampproject.net, proxy
-host-suffix, apigee.com, proxy
-host-suffix, blogger.com, proxy
-host-suffix, blogblog.com, proxy
-host-keyword, blogspot, proxy
-host-suffix, waymo.com, proxy
-host-suffix, waze.com, proxy
 host-suffix, fitbit.com, proxy

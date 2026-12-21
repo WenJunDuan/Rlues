@@ -1,15 +1,27 @@
-# 核心自维护合并分流规则
+# 分流规则与订阅来源
 
-围绕「核心必用服务自维护收敛、Apple 代理/直连二分、广告与 HTTPDNS 交由线上活跃源、其余走国内外兜底」的原则，本目录提供 9 份无策略纯文本规则（Surge、Loon、Egern、Stash、Mihomo 共用），Quantumult X 使用右栏 `QuantumultX/` 下的原生分流片段。
+八份[客户端模板](../conf/README.md)各自订阅上游基础表。仓库保留 9 份通用列表及对应的 Quantumult X 片段，其中 Google、Twitter、Telegram 只补充上游没有覆盖的内容。
+
+**迁移顺序**　正在使用旧配置的设备应先按新模板加入下面五份基础表，并确认下载成功，再更新仓库的三份同名补充表。只刷新旧订阅会缺少基础规则。自定义设备配置还需同步模板中相应的加密 DNS 引用。
+
+| 服务 | 上游基础表（以 Surge 为例） | 仓库补充 |
+|---|---|---|
+| Telegram | Sukka [域名](https://ruleset.skk.moe/List/non_ip/telegram.conf)、[IP](https://ruleset.skk.moe/List/ip/telegram.conf)、[ASN](https://ruleset.skk.moe/List/ip/telegram_asn.conf) | 额外客户端、下载域名和一个既有网段 |
+| Google | blackmatrix7 [Google](https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Google/Google.list) | Gemini、AI Studio、Antigravity、开发工具和更新域名 |
+| Twitter / X | blackmatrix7 [Twitter](https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Surge/Twitter/Twitter.list) | xAI、Grok 相关域名、两个网段及一个 ASN |
+
+[Sukka 发布目录](https://ruleset.skk.moe/)提供 Telegram 专表。Google 和 X 使用独立的服务表，避免把通用代理表中的其他流量一并分到这两个组。上游 Google 表包含关键词匹配，YouTube 及媒体规则应排在它之前。部分共享域名可优先匹配巴哈姆特、广告拦截或直连修正规则。
+
+## 仓库列表
 
 | 通用订阅 (`.list`) | 合并范围与建议策略组 | Quantumult X (`.snippet`) |
 |---|---|---|
 | [Direct.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Direct.list) | 国内加密 DNS IP、各大银行、国服游戏与固定直连域名 → `DIRECT` | [Direct.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/Direct.snippet) |
 | [Proxy.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Proxy.list) | 境外加密 DNS IP、协作站点、开发容器及软件包源 → `节点选择` | [Proxy.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/Proxy.snippet) |
 | [AI.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AI.list) | Anthropic Claude + OpenAI ChatGPT/Codex/Sora + Cursor/OpenRouter/Perplexity 等海外 AI 全家桶 → `人工智能` | [AI.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/AI.snippet) |
-| [Twitter.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Twitter.list) | Twitter / X 全量域名、IP/ASN 与 Grok / xAI 合并 → `Grok服务` | [Twitter.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/Twitter.snippet) |
-| [Google.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Google.list) | Google 搜索/API/推送/Android/Chrome 与 Gemini / AI Studio / NotebookLM / Antigravity 合并（不含 YouTube） → `谷歌服务` | [Google.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/Google.snippet) |
-| [Telegram.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Telegram.list) | Telegram 全量域名 + MTProto 数据中心 IPv4/IPv6 + 官方 ASN → `电报服务` | [Telegram.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/Telegram.snippet) |
+| [Twitter.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Twitter.list) | 补充 X / Grok 域名、IP 和 ASN → `Grok服务` | [Twitter.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/Twitter.snippet) |
+| [Google.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Google.list) | 补充 Google 与 Gemini 服务 → `谷歌服务` | [Google.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/Google.snippet) |
+| [Telegram.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Telegram.list) | 补充客户端、下载域名和 IP → `电报服务` | [Telegram.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/Telegram.snippet) |
 | [AppleProxy.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AppleProxy.list) | Apple 需代理服务（News、Apple Intelligence PCC、Siri 海外增强、Private Relay、Apple TV+） → `苹果服务`（默认美国节点，可自行切区） | [AppleProxy.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/AppleProxy.snippet) |
 | [AppleDirect.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AppleDirect.list) | Apple CDN + 大陆域名 + 账号认证/推送/App Store/系统更新 + 普通 iCloud → `全球直连` | [AppleDirect.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/AppleDirect.snippet) |
 | [Crypto.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Crypto.list) | 加密货币与 Web3 全量规则（主流 CEX App/CDN、Perp/Spot DEX、链上终端、DeFi/跨链桥、钱包/RPC/安全仿真、公链/浏览器、Polymarket 等） → `加密货币` | [Crypto.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/Crypto.snippet) |
