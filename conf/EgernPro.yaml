@@ -205,6 +205,19 @@ raw_tcp_hosts:
     - "*.boc.cn"
     - cmbchina.com
     - "*.cmbchina.com"
+proxies:
+  - tailscale:
+      name: ts-home
+      interactive_login: false
+      control_url: https://controlplane.tailscale.com
+      hostname: Egern-ios
+      derp_only: false
+      auto_add_magic_dns_rule: true
+      prefer_ipv6: false
+      mtu: 1280
+      accept_incoming: false
+      advertise_exit_node: false
+      state: Home
 policy_groups:
   - select:
       name: 🌐 全球直连
