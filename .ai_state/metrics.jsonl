@@ -6,3 +6,5 @@
 {"sprint":"surge-single-apple","run":"70226fe6-1d17-4a54-9611-c2648da28c63","verdict":"PASS","findings":0,"tokens":null,"at":"2026-12-16T14:04:28.870Z"}
 {"sprint":"extrm-public","run":"455b2735-f738-42ac-8227-f18da6c8ad76","verdict":"PASS","findings":0,"tokens":null,"at":"2026-12-16T14:41:30.531Z"}
 {"sprint":"surge-order","run":"eb372f7a-85e9-4f81-9f69-2be1828fbcb4","verdict":"PASS","findings":0,"tokens":null,"at":"2026-12-16T14:57:48.412Z"}
+{"sprint":"conf-routing","run":"5ba0720b-05e7-4fdd-881f-1d68593f184c","verdict":"REWORK","findings":1,"tokens":null,"at":"2026-12-21T04:16:18.601Z"}
+{"sprint":"conf-routing","run":"0ff3ee84-87b1-4722-b6eb-90ca245702f9","verdict":"PASS","findings":0,"tokens":null,"at":"2026-12-21T04:18:08.089Z"}

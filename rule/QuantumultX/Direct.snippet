@@ -1,4 +1,4 @@
-; 国内基础设施直连（国内加密 DNS、网银防风控与个人固定直连合并）
+; 国内基础设施直连（国内加密 DNS、网银防风控、国服游戏直连保护与个人固定直连合并）
 
 ; > 国内 DNS 服务器
 host-suffix, alidns.com, direct
@@ -30,6 +30,16 @@ host-suffix, citicbank.com, direct
 host-suffix, cmbc.com.cn, direct
 host-suffix, cib.com.cn, direct
 host-suffix, spdb.com.cn, direct
+
+; > 国服游戏官网与下载 CDN 直连保护（先于 Blizzard / Riot 国际服规则匹配）
+host-suffix, battlenet.com.cn, direct
+host-suffix, blizzard.cn, direct
+host-suffix, blizzardgames.cn, direct
+host-suffix, blzstatic.cn, direct
+host-suffix, bnet.163.com, direct
+host-suffix, leagueoflegends.cn, direct
+host-suffix, lpl.qq.com, direct
+host-suffix, valorant.qq.com, direct
 
 ; > 个人常用固定直连
 ip-cidr, 47.80.24.122/32, direct, no-resolve

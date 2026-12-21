@@ -1,0 +1,962 @@
+# ==========================================
+# Stash Pro 配置 · 深度对齐最新 Surge 9 大核心自维护规则架构
+# 开启统一延迟、TCP 并发、域名嗅探、阿里防 429 加密 DNS 与线上 HTTPDNS/广告拦截
+# Updated: 2026-12-21
+# ==========================================
+
+mode: rule
+log-level: warning
+allow-lan: false
+ipv6: false
+unified-delay: true
+tcp-concurrent: true
+find-process-mode: strict
+
+profile:
+  store-selected: true
+
+# ==========================================
+# 域名嗅探（解析纯 IP 连接的 TLS SNI / HTTP Host，跳过推送与 Tailscale）
+# ==========================================
+sniffer:
+  enable: true
+  sniff:
+    tls:
+      ports: [443, 8443]
+    http:
+      ports: [80, 8080-8880]
+  skip-domain:
+    - '+.push.apple.com'
+    - '+.icloud.com'
+    - '+.ts.net'
+    - '+.tailscale.com'
+
+# ==========================================
+# HTTP 引擎 (MitM / 重写 / 脚本)
+# ==========================================
+http:
+  force-http-engine:
+    - '*:80'
+    - '*:4480'
+    - '*:9102'
+
+  ca: ''
+  ca-passphrase: ''
+
+  mitm:
+    - '-icloud.com'
+    - '-*.icloud.com'
+    - '-icloud.com.cn'
+    - '-*.icloud.com.cn'
+    - '-*.icloud-content.com'
+    - '-*.apple-cloudkit.com'
+    - '-*.apzones.com'
+    - '-idmsa.apple.com'
+    - '-gsa.apple.com'
+    - '-account.apple.com'
+    - '-appleid.apple.com'
+    - '-apple-relay.cloudflare.com'
+    - '-*.apple-relay.cloudflare.com'
+    - '-apple-relay.fastly-edge.com'
+    - '-*.apple-relay.fastly-edge.com'
+    - '-cp4.cloudflare.com'
+    - '-apple-relay.apple.com'
+    - '-*.apple-relay.apple.com'
+    - '-guzzoni.apple.com'
+    - '-*.smoot.apple.com'
+    - '-mask.icloud.com'
+    - '-mask-h2.icloud.com'
+    - '-abchina.com'
+    - '-*.abchina.com'
+    - '-*.95599.cn'
+    - '-*.icbc.com.cn'
+    - '-*.ccb.com'
+    - '-*.boc.cn'
+    - '-*.cmbchina.com'
+    - 'weather-data.apple.com'
+    - '*.githubusercontent.com'
+    - 'boxjs.com'
+
+# ==========================================
+# 脚本快捷规则
+# ==========================================
+script:
+  shortcuts:
+    quic: network == 'udp' and dst_port == 443
+
+# ==========================================
+# DNS 配置（阿里双栈 DoH3/DoQ + DoH 防 429，加密 DNS分流）
+# ==========================================
+dns:
+  enable: true
+  ipv6: false
+  prefer-h3: true
+  follow-rule: true
+  skip-cert-verify: false
+
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+
+  nameserver:
+    - quic://223.5.5.5:853
+    - https://223.5.5.5/dns-query
+    - https://223.6.6.6/dns-query
+
+  nameserver-policy:
+    '+.home.arpa': system
+    '+.ts.net': system
+    'router.synology.com': system
+    'router.asus.com': system
+    'routerlogin.net': system
+    'tplogin.cn': system
+    'tplinkwifi.net': system
+    'miwifi.com': system
+    'www.miwifi.com': system
+    # 普通 iCloud 与 Apple CDN 直连域名（需代理的 Apple News / Intelligence 跟随规则走代理远端解析）
+    '+.icloud.com': https://223.5.5.5/dns-query
+    '+.icloud.com.cn': https://223.5.5.5/dns-query
+    '+.icloud-content.com': https://223.5.5.5/dns-query
+    '+.apple-cloudkit.com': https://223.5.5.5/dns-query
+    '+.cdn-apple.com': https://223.5.5.5/dns-query
+    '+.aaplimg.com': https://223.5.5.5/dns-query
+    '+.mzstatic.com': https://223.5.5.5/dns-query
+    # 国内大厂加密上游
+    '+.taobao.com': quic://223.5.5.5:853
+    '+.tmall.com': quic://223.5.5.5:853
+    '+.alipay.com': quic://223.5.5.5:853
+    '+.alicdn.com': quic://223.5.5.5:853
+    '+.aliyun.com': quic://223.5.5.5:853
+    '+.qq.com': https://223.5.5.5/dns-query
+    '+.tencent.com': https://223.5.5.5/dns-query
+    '+.weixin.com': https://223.5.5.5/dns-query
+    '+.wechat.com': https://223.5.5.5/dns-query
+    '+.myqcloud.com': https://223.5.5.5/dns-query
+    '+.baidu.com': https://223.5.5.5/dns-query
+    '+.bdstatic.com': https://223.5.5.5/dns-query
+    '+.douyin.com': https://223.5.5.5/dns-query
+    '+.bytedance.com': https://223.5.5.5/dns-query
+    '+.snssdk.com': https://223.5.5.5/dns-query
+    '+.feishu.cn': https://223.5.5.5/dns-query
+
+  fake-ip-filter:
+    - '*.lan'
+    - '*.local'
+    - '*.arpa'
+    - '*.home.arpa'
+    - '*.direct'
+    - '*.ts.net'
+    - '*.tailscale.com'
+    - 'captive.apple.com'
+    - '*.push.apple.com'
+    - '+.stun.*.*'
+    - '+.stun.*.*.*'
+    - '+.stun.*.*.*.*'
+    - '*.srv.nintendo.net'
+    - '+.stun.playstation.net'
+    - 'xbox.*.microsoft.com'
+    - '*.xboxlive.com'
+    - '*.battlenet.com.cn'
+    - '*.battlenet.com'
+    - '*.blzstatic.cn'
+    - '*.battle.net'
+    - '*.logon.battlenet.com.cn'
+    - '*.logon.battle.net'
+    - 'msftconnecttest.com'
+    - 'msftncsi.com'
+    - '*.msftconnecttest.com'
+    - '*.msftncsi.com'
+    - 'pool.ntp.org'
+    - '*.pool.ntp.org'
+    - '*.ntp.org.cn'
+    - 'time.apple.com'
+    - 'localhost.ptlogin2.qq.com'
+    - 'music.163.com'
+    - '*.music.163.com'
+    - '*.126.net'
+    - 'y.qq.com'
+    - '*.y.qq.com'
+    - '*.music.migu.cn'
+    - '*.mcdn.bilivideo.cn'
+    - '*.cmpassport.com'
+    - 'id6.me'
+    - '*.jegotrip.com.cn'
+    - '*.icitymobile.mobi'
+    - '*.pingan.com.cn'
+    - 'abchina.com'
+    - '*.abchina.com'
+    - 'abchina.com.cn'
+    - '*.abchina.com.cn'
+    - '95599.cn'
+    - '*.95599.cn'
+    - 'icbc.com.cn'
+    - '*.icbc.com.cn'
+    - 'ccb.com'
+    - '*.ccb.com'
+    - 'ccb.cn'
+    - '*.ccb.cn'
+    - 'boc.cn'
+    - '*.boc.cn'
+    - 'cmbchina.com'
+    - '*.cmbchina.com'
+
+# ==========================================
+# 远程代理集 (订阅)
+# ==========================================
+proxy-providers:
+  Airport:
+    url: "https://example.invalid/subscription"
+    interval: 3600
+    health-check:
+      enable: true
+      url: https://cp.cloudflare.com/generate_204
+      interval: 300
+      timeout: 5000
+
+# ==========================================
+# 策略组（完整对齐最新 Surge）
+# ==========================================
+proxy-groups:
+  - name: 🜸 节点选择
+    type: select
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Rocket.png
+    proxies:
+      - 🚀 我的节点
+      - 🇭🇰 香港节点
+      - 🇺🇸 美国节点
+      - 🇯🇵 日本节点
+      - 🇰🇷 韩国节点
+      - 🇨🇳 台湾节点
+      - 🇸🇬 新加坡节点
+      - 🗺️ 其它区域
+
+  - name: ✺ 人工智能
+    type: select
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Bot.png
+    proxies:
+      - 🇺🇳 AI 节点
+      - 🇺🇸 美国节点
+      - 🇯🇵 日本节点
+      - 🇰🇷 韩国节点
+      - 🗺️ 其它区域
+
+  - name: 𝕏 Grok服务
+    type: select
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Twitter.png
+    proxies:
+      - 🇺🇸 美国节点
+      - 🇯🇵 日本节点
+      - 🇭🇰 香港节点
+      - 🇨🇳 台湾节点
+      - 🇸🇬 新加坡节点
+      - 🇺🇳 AI 节点
+
+  - name: ɢ 谷歌服务
+    type: select
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Google.png
+    proxies:
+      - 🜸 节点选择
+      - 🇺🇸 美国节点
+      - 🇯🇵 日本节点
+      - 🇸🇬 新加坡节点
+      - 🇨🇳 台湾节点
+      - 🗺️ 其它区域
+      - 🇺🇳 AI 节点
+
+  - name: ⊞ 微软服务
+    type: select
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Microsoft.png
+    proxies:
+      - DIRECT
+      - 🇭🇰 香港节点
+      - 🇺🇸 美国节点
+      - 🇯🇵 日本节点
+
+  - name:  苹果服务
+    type: select
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Apple.png
+    proxies:
+      - 🇺🇸 美国节点
+      - 🇺🇳 AI 节点
+      - 🇯🇵 日本节点
+      - 🇭🇰 香港节点
+      - 🇸🇬 新加坡节点
+      - DIRECT
+
+  - name: ꚠ TikTok
+    type: select
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/TikTok.png
+    proxies:
+      - 🜸 节点选择
+      - 🇺🇸 美国节点
+      - 🇯🇵 日本节点
+      - 🇸🇬 新加坡节点
+      - 🇨🇳 台湾节点
+      - DIRECT
+
+  - name: ▶ 国外媒体
+    type: select
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/ForeignMedia.png
+    proxies:
+      - 🜸 节点选择
+      - 🇭🇰 香港节点
+      - 🇺🇸 美国节点
+      - 🇯🇵 日本节点
+      - 🇸🇬 新加坡节点
+      - 🇨🇳 台湾节点
+      - 🗺️ 其它区域
+
+  - name: ᯓ➤ 电报服务
+    type: select
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Telegram.png
+    proxies:
+      - 🜸 节点选择
+      - 🇺🇸 美国节点
+      - 🇯🇵 日本节点
+      - 🇸🇬 新加坡节点
+      - 🗺️ 其它区域
+
+  - name: 💬 社交平台
+    type: select
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Discord.png
+    proxies:
+      - 🜸 节点选择
+      - 🇭🇰 香港节点
+      - 🇯🇵 日本节点
+      - 🇸🇬 新加坡节点
+      - 🇨🇳 台湾节点
+      - 🇺🇸 美国节点
+      - 🇰🇷 韩国节点
+      - 🗺️ 其它区域
+
+  - name: ₿ PayPal
+    type: select
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/PayPal.png
+    proxies:
+      - DIRECT
+      - 🜸 节点选择
+      - 🇺🇸 美国节点
+      - 🇯🇵 日本节点
+      - 🇸🇬 新加坡节点
+
+  - name: ₿ 加密货币
+    type: select
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Cryptocurrency.png
+    proxies:
+      - 🇯🇵 日本节点
+      - 🇨🇳 台湾节点
+      - 🇸🇬 新加坡节点
+      - 🇰🇷 韩国节点
+      - 🇭🇰 香港节点
+      - 🇺🇸 美国节点
+      - 🗺️ 其它区域
+      - DIRECT
+
+  - name: △ ○ ⛌ □ 游戏平台
+    type: select
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Game.png
+    proxies:
+      - DIRECT
+      - 🜸 节点选择
+      - 🇭🇰 香港节点
+      - 🇺🇸 美国节点
+      - 🇯🇵 日本节点
+      - 🇸🇬 新加坡节点
+      - 🗺️ 其它区域
+
+  - name: ↯ 测速工具
+    type: select
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Speedtest.png
+    proxies:
+      - DIRECT
+      - 🜸 节点选择
+      - 🇭🇰 香港节点
+      - 🇯🇵 日本节点
+      - 🇸🇬 新加坡节点
+      - 🇨🇳 台湾节点
+      - 🇺🇸 美国节点
+      - 🇰🇷 韩国节点
+      - 🗺️ 其它区域
+
+  - name: 🏠 Tailnet
+    type: select
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Domestic.png
+    proxies:
+      - DIRECT
+
+  - name: ᨒ ོ ☼ 手动选择
+    type: select
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Final.png
+    proxies:
+      - DIRECT
+      - 🜸 节点选择
+      - 🇺🇳 AI 节点
+      - 🇭🇰 香港节点
+      - 🇺🇸 美国节点
+      - 🇯🇵 日本节点
+      - 🇰🇷 韩国节点
+      - 🇨🇳 台湾节点
+      - 🇸🇬 新加坡节点
+      - 🗺️ 其它区域
+      - REJECT
+
+  # ========== AI 专属组与地区自动测速组 ==========
+  - name: 🚀 我的节点
+    type: url-test
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Auto.png
+    use: [Airport]
+    filter: '(?i)^(?!.*(流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*$'
+    url: https://cp.cloudflare.com/generate_204
+    interval: 300
+    tolerance: 50
+    lazy: true
+
+  - name: 🇺🇳 AI 节点
+    type: select
+    icon: https://raw.githubusercontent.com/Orz-3/mini/master/Color/UN.png
+    use: [Airport]
+    filter: '(?i)^(?!.*(流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*US-Frontier'
+    proxies: [🇺🇸 美国节点]
+
+  - name: 🇭🇰 香港节点
+    type: url-test
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Hong_Kong.png
+    use: [Airport]
+    filter: '(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇭🇰|香港|Hong ?Kong|(?<![A-Za-z])HKG?(?![A-Za-z]))'
+    url: https://cp.cloudflare.com/generate_204
+    interval: 300
+    tolerance: 50
+    lazy: true
+
+  - name: 🇺🇸 美国节点
+    type: url-test
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/United_States.png
+    use: [Airport]
+    filter: '(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇺🇸|美国|United States|America|(?<![A-Za-z])USA?(?![A-Za-z]))'
+    url: https://cp.cloudflare.com/generate_204
+    interval: 300
+    tolerance: 50
+    lazy: true
+
+  - name: 🇯🇵 日本节点
+    type: url-test
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Japan.png
+    use: [Airport]
+    filter: '(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇯🇵|日本|Japan|Tokyo|Osaka|东京|大阪|(?<![A-Za-z])JPN?(?![A-Za-z]))'
+    url: https://cp.cloudflare.com/generate_204
+    interval: 300
+    tolerance: 50
+    lazy: true
+
+  - name: 🇰🇷 韩国节点
+    type: url-test
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Korea.png
+    use: [Airport]
+    filter: '(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇰🇷|韩国|韓國|韓国|南韩|南韓|South[ -]?Korea|Korea|Seoul|首尔|首爾|(?<![A-Za-z])(KR|KOR|ICN)(?![A-Za-z]))'
+    url: https://cp.cloudflare.com/generate_204
+    interval: 300
+    tolerance: 50
+    lazy: true
+
+  - name: 🇨🇳 台湾节点
+    type: url-test
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Taiwan.png
+    use: [Airport]
+    filter: '(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇹🇼|台湾|臺灣|台灣|Taiwan|Taipei|Taichung|Tainan|Kaohsiung|Hsinchu|Taoyuan|台北|台中|台南|高雄|新竹|桃园|桃園|彰化|(?<![A-Za-z])(TWN?|TPE|TSA|KHH|RMQ|TNN)(?![A-Za-z]))'
+    url: https://cp.cloudflare.com/generate_204
+    interval: 300
+    tolerance: 50
+    lazy: true
+
+  - name: 🇸🇬 新加坡节点
+    type: url-test
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Singapore.png
+    use: [Airport]
+    filter: '(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇸🇬|新加坡|Singapore|狮城|(?<![A-Za-z])SGP?(?![A-Za-z]))'
+    url: https://cp.cloudflare.com/generate_204
+    interval: 300
+    tolerance: 50
+    lazy: true
+
+  - name: 🗺️ 其它区域
+    type: url-test
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/World_Map.png
+    use: [Airport]
+    filter: '(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire))(?!.*(🇭🇰|香港|Hong ?Kong|(?<![A-Za-z])HKG?(?![A-Za-z])|🇺🇸|美国|United States|America|(?<![A-Za-z])USA?(?![A-Za-z])|🇯🇵|日本|Japan|Tokyo|Osaka|东京|大阪|(?<![A-Za-z])JPN?(?![A-Za-z])|🇹🇼|台湾|臺灣|台灣|Taiwan|Taipei|Taichung|Tainan|Kaohsiung|Hsinchu|Taoyuan|台北|台中|台南|高雄|新竹|桃园|桃園|彰化|(?<![A-Za-z])(TWN?|TPE|TSA|KHH|RMQ|TNN)(?![A-Za-z])|🇸🇬|新加坡|Singapore|狮城|(?<![A-Za-z])SGP?(?![A-Za-z])|🇰🇷|韩国|韓國|韓国|南韩|南韓|South[ -]?Korea|Korea|Seoul|首尔|首爾|(?<![A-Za-z])(KR|KOR|ICN)(?![A-Za-z]))).*$'
+    url: https://cp.cloudflare.com/generate_204
+    interval: 300
+    tolerance: 50
+    lazy: true
+
+# ==========================================
+# 规则集（9 大自维护核心规则 + 线上拦截与通用规则）
+# ==========================================
+rule-providers:
+  # ===== 9 大自维护核心规则 =====
+  Direct:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Direct.list"
+    path: ./ruleset/Direct.list
+    interval: 86400
+
+  Proxy:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Proxy.list"
+    path: ./ruleset/Proxy.list
+    interval: 86400
+
+  AI:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AI.list"
+    path: ./ruleset/AI.list
+    interval: 86400
+
+  Twitter:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Twitter.list"
+    path: ./ruleset/Twitter.list
+    interval: 86400
+
+  Google:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Google.list"
+    path: ./ruleset/Google.list
+    interval: 86400
+
+  Telegram:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Telegram.list"
+    path: ./ruleset/Telegram.list
+    interval: 86400
+
+  AppleProxy:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AppleProxy.list"
+    path: ./ruleset/AppleProxy.list
+    interval: 86400
+
+  AppleDirect:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AppleDirect.list"
+    path: ./ruleset/AppleDirect.list
+    interval: 86400
+
+  Crypto:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Crypto.list"
+    path: ./ruleset/Crypto.list
+    interval: 86400
+
+  # ===== 线上拦截与局域网 =====
+  lan-non-ip:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://ruleset.skk.moe/Clash/non_ip/lan.txt"
+    path: ./ruleset/lan-non-ip.txt
+    interval: 86400
+
+  lan-ip:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://ruleset.skk.moe/Clash/ip/lan.txt"
+    path: ./ruleset/lan-ip.txt
+    interval: 86400
+
+  httpdns-block:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/VirgilClyne/GetSomeFries/main/ruleset/HTTPDNS.Block.yaml"
+    path: ./ruleset/httpdns-block.yaml
+    interval: 86400
+
+  awavenue-ads:
+    type: http
+    behavior: domain
+    format: yaml
+    url: "https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Clash.yaml"
+    path: ./ruleset/awavenue-ads.yaml
+    interval: 86400
+
+  reject-ip:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://ruleset.skk.moe/Clash/ip/reject.txt"
+    path: ./ruleset/reject-ip.txt
+    interval: 86400
+
+  # ===== 测速、社交、流媒体、微软、云盘、开发、支付与游戏 =====
+  speedtest:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Speedtest/Speedtest.yaml"
+    path: ./ruleset/speedtest.yaml
+    interval: 86400
+
+  discord:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Discord/Discord.yaml"
+    path: ./ruleset/discord.yaml
+    interval: 86400
+
+  reddit:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Reddit/Reddit.yaml"
+    path: ./ruleset/reddit.yaml
+    interval: 86400
+
+  instagram:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Instagram/Instagram.yaml"
+    path: ./ruleset/instagram.yaml
+    interval: 86400
+
+  facebook:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Facebook/Facebook.yaml"
+    path: ./ruleset/facebook.yaml
+    interval: 86400
+
+  whatsapp:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Whatsapp/Whatsapp.yaml"
+    path: ./ruleset/whatsapp.yaml
+    interval: 86400
+
+  line:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Line/Line.yaml"
+    path: ./ruleset/line.yaml
+    interval: 86400
+
+  bahamut:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Bahamut/Bahamut.yaml"
+    path: ./ruleset/bahamut.yaml
+    interval: 86400
+
+  tiktok:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/TikTok/TikTok.yaml"
+    path: ./ruleset/tiktok.yaml
+    interval: 86400
+
+  youtube:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/YouTube/YouTube.yaml"
+    path: ./ruleset/youtube.yaml
+    interval: 86400
+
+  netflix:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Netflix/Netflix.yaml"
+    path: ./ruleset/netflix.yaml
+    interval: 86400
+
+  spotify:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Spotify/Spotify.yaml"
+    path: ./ruleset/spotify.yaml
+    interval: 86400
+
+  stream-non-ip:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://ruleset.skk.moe/Clash/non_ip/stream.txt"
+    path: ./ruleset/stream-non-ip.txt
+    interval: 86400
+
+  stream-ip:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://ruleset.skk.moe/Clash/ip/stream.txt"
+    path: ./ruleset/stream-ip.txt
+    interval: 86400
+
+  onedrive:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/OneDrive/OneDrive.yaml"
+    path: ./ruleset/onedrive.yaml
+    interval: 86400
+
+  microsoft-cdn:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://ruleset.skk.moe/Clash/non_ip/microsoft_cdn.txt"
+    path: ./ruleset/microsoft-cdn.txt
+    interval: 86400
+
+  microsoft:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://ruleset.skk.moe/Clash/non_ip/microsoft.txt"
+    path: ./ruleset/microsoft.txt
+    interval: 86400
+
+  github:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/GitHub/GitHub.yaml"
+    path: ./ruleset/github.yaml
+    interval: 86400
+
+  paypal:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/PayPal/PayPal.yaml"
+    path: ./ruleset/paypal.yaml
+    interval: 86400
+
+  steam-cn:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/SteamCN/SteamCN.yaml"
+    path: ./ruleset/steam-cn.yaml
+    interval: 86400
+
+  epic:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Epic/Epic.yaml"
+    path: ./ruleset/epic.yaml
+    interval: 86400
+
+  sony:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Sony/Sony.yaml"
+    path: ./ruleset/sony.yaml
+    interval: 86400
+
+  steam:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Steam/Steam.yaml"
+    path: ./ruleset/steam.yaml
+    interval: 86400
+
+  nintendo:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Nintendo/Nintendo.yaml"
+    path: ./ruleset/nintendo.yaml
+    interval: 86400
+
+  xbox:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Xbox/Xbox.yaml"
+    path: ./ruleset/xbox.yaml
+    interval: 86400
+
+  blizzard:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Blizzard/Blizzard.yaml"
+    path: ./ruleset/blizzard.yaml
+    interval: 86400
+
+  ea:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/EA/EA.yaml"
+    path: ./ruleset/ea.yaml
+    interval: 86400
+
+  riot:
+    type: http
+    behavior: classical
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Riot/Riot.yaml"
+    path: ./ruleset/riot.yaml
+    interval: 86400
+
+  # ===== 通用海外 CDN 与国内直连兜底 =====
+  cdn-domainset:
+    type: http
+    behavior: domain
+    format: text
+    url: "https://ruleset.skk.moe/Clash/domainset/cdn.txt"
+    path: ./ruleset/cdn-domainset.txt
+    interval: 86400
+
+  cdn-non-ip:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://ruleset.skk.moe/Clash/non_ip/cdn.txt"
+    path: ./ruleset/cdn-non-ip.txt
+    interval: 86400
+
+  global-non-ip:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://ruleset.skk.moe/Clash/non_ip/global.txt"
+    path: ./ruleset/global-non-ip.txt
+    interval: 86400
+
+  domestic-non-ip:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://ruleset.skk.moe/Clash/non_ip/domestic.txt"
+    path: ./ruleset/domestic-non-ip.txt
+    interval: 86400
+
+  direct-non-ip:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://ruleset.skk.moe/Clash/non_ip/direct.txt"
+    path: ./ruleset/direct-non-ip.txt
+    interval: 86400
+
+  domestic-ip:
+    type: http
+    behavior: classical
+    format: text
+    url: "https://ruleset.skk.moe/Clash/ip/domestic.txt"
+    path: ./ruleset/domestic-ip.txt
+    interval: 86400
+
+  china-ip:
+    type: http
+    behavior: ipcidr
+    format: text
+    url: "https://ruleset.skk.moe/Clash/ip/china_ip.txt"
+    path: ./ruleset/china-ip.txt
+    interval: 86400
+
+# ==========================================
+# 分流规则（匹配顺序严格对齐最新 Surge）
+# ==========================================
+rules:
+  # ===== 1. Tailscale 内网与局域网 =====
+  - DOMAIN-SUFFIX,ts.net,🏠 Tailnet
+  - IP-CIDR,100.64.0.0/10,🏠 Tailnet,no-resolve
+  - DOMAIN-SUFFIX,local,DIRECT
+  - DOMAIN-SUFFIX,localhost,DIRECT
+  - DOMAIN-SUFFIX,home.arpa,DIRECT
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - IP-CIDR6,fe80::/10,DIRECT,no-resolve
+  - RULE-SET,lan-non-ip,DIRECT
+  - RULE-SET,lan-ip,DIRECT,no-resolve
+
+  # ===== 2. 测速工具、线上 HTTPDNS 防绕过、广告拦截与 QUIC 阻断 =====
+  - RULE-SET,speedtest,↯ 测速工具,no-resolve
+  - RULE-SET,httpdns-block,REJECT,no-resolve
+  - RULE-SET,awavenue-ads,REJECT
+  - SCRIPT,quic,REJECT
+
+  # ===== 3. 核心固定直连与必走代理 =====
+  - RULE-SET,Direct,DIRECT,no-resolve
+  - RULE-SET,Proxy,🜸 节点选择,no-resolve
+
+  # ===== 4. AI、Twitter/Grok、Telegram 与海外社交通讯 =====
+  - RULE-SET,AI,✺ 人工智能,no-resolve
+  - RULE-SET,Twitter,𝕏 Grok服务,no-resolve
+  - RULE-SET,Telegram,ᯓ➤ 电报服务,no-resolve
+  - DOMAIN-SUFFIX,threads.com,💬 社交平台
+  - DOMAIN-SUFFIX,threads.net,💬 社交平台
+  - DOMAIN-SUFFIX,bsky.app,💬 社交平台
+  - DOMAIN-SUFFIX,bsky.social,💬 社交平台
+  - RULE-SET,discord,💬 社交平台,no-resolve
+  - RULE-SET,reddit,💬 社交平台,no-resolve
+  - RULE-SET,instagram,💬 社交平台,no-resolve
+  - RULE-SET,facebook,💬 社交平台,no-resolve
+  - RULE-SET,whatsapp,💬 社交平台,no-resolve
+  - RULE-SET,line,💬 社交平台,no-resolve
+
+  - RULE-SET,AppleProxy, 苹果服务
+  - RULE-SET,AppleDirect,DIRECT
+  # ===== 5. 国际流媒体与 TikTok（置于 Google 之前，统一 YouTube 缩略图与视频流）=====
+  - RULE-SET,bahamut,🇨🇳 台湾节点,no-resolve
+  - RULE-SET,tiktok,ꚠ TikTok,no-resolve
+  - RULE-SET,youtube,▶ 国外媒体,no-resolve
+  - RULE-SET,netflix,▶ 国外媒体,no-resolve
+  - RULE-SET,spotify,▶ 国外媒体,no-resolve
+  - RULE-SET,stream-non-ip,▶ 国外媒体
+
+  # ===== 6. Google 与 Gemini =====
+  - RULE-SET,Google,ɢ 谷歌服务,no-resolve
+
+  # > Xbox 专用域名优先，共享账号登录仍走微软服务
+  - DOMAIN-SUFFIX,xbox.com,△ ○ ⛌ □ 游戏平台
+  - DOMAIN-SUFFIX,xboxlive.com,△ ○ ⛌ □ 游戏平台
+  - DOMAIN-SUFFIX,xboxservices.com,△ ○ ⛌ □ 游戏平台
+  # ===== 7. OneDrive、微软服务与 GitHub =====
+  - RULE-SET,onedrive,🜸 节点选择,no-resolve
+  - RULE-SET,microsoft-cdn,DIRECT
+  - RULE-SET,microsoft,⊞ 微软服务
+  - RULE-SET,github,🜸 节点选择,no-resolve
+
+  # ===== 8. 国际支付、加密货币自维护与游戏平台 =====
+  - RULE-SET,paypal,₿ PayPal,no-resolve
+  - DOMAIN-SUFFIX,stripe.com,₿ PayPal
+  - DOMAIN-SUFFIX,stripe.network,₿ PayPal
+  - DOMAIN-SUFFIX,stripecdn.com,₿ PayPal
+  - DOMAIN-SUFFIX,stripeassets.com,₿ PayPal
+  - RULE-SET,Crypto,₿ 加密货币,no-resolve
+  - RULE-SET,steam-cn,DIRECT,no-resolve
+  - RULE-SET,epic,△ ○ ⛌ □ 游戏平台,no-resolve
+  - RULE-SET,sony,△ ○ ⛌ □ 游戏平台,no-resolve
+  - RULE-SET,steam,△ ○ ⛌ □ 游戏平台,no-resolve
+  - RULE-SET,nintendo,△ ○ ⛌ □ 游戏平台,no-resolve
+  - RULE-SET,xbox,△ ○ ⛌ □ 游戏平台,no-resolve
+  - RULE-SET,blizzard,△ ○ ⛌ □ 游戏平台,no-resolve
+  - RULE-SET,ea,△ ○ ⛌ □ 游戏平台,no-resolve
+  - RULE-SET,riot,△ ○ ⛌ □ 游戏平台,no-resolve
+
+  # ===== 8. 通用海外 CDN、境外代理与国内直连 =====
+  - RULE-SET,cdn-domainset,🜸 节点选择
+  - RULE-SET,cdn-non-ip,🜸 节点选择
+  - RULE-SET,global-non-ip,🜸 节点选择
+  - RULE-SET,domestic-non-ip,DIRECT
+  - RULE-SET,direct-non-ip,DIRECT
+
+  # ===== 9. IP 分流与最终兜底 =====
+  - RULE-SET,stream-ip,▶ 国外媒体,no-resolve
+  - RULE-SET,domestic-ip,DIRECT,no-resolve
+  - RULE-SET,reject-ip,REJECT,no-resolve
+  - RULE-SET,china-ip,DIRECT,no-resolve
+  - GEOIP,CN,DIRECT
+  - MATCH,ᨒ ོ ☼ 手动选择

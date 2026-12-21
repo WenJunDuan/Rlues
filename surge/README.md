@@ -4,7 +4,7 @@
 
 ## 模块清单
 
-iOS、Mac 和 Apple TV 上同一功能仅启用一个模块版本。三端主配置的 `[Host]` 只保留本端规则集订阅，独立域名加密 DNS 映射集中在 `Fries.DNS.sgmodule`（阿里 DoH3/DoQ + 阿里 DoH 防 429）。
+iOS、Mac 和 Apple TV 上同一功能仅启用一个模块版本。三端主配置的 `[Host]` 维护与分流对应的规则集和社交域名，其他独立域名加密 DNS 映射集中在 `Fries.DNS.sgmodule`（阿里 DoH3/DoQ + 阿里 DoH 防 429）。
 
 | 模块 | 停用旧版 | 用途 |
 | --- | --- | --- |
@@ -18,5 +18,5 @@ iOS、Mac 和 Apple TV 上同一功能仅启用一个模块版本。三端主配
 ## 本地同步与端口约定
 
 - Mac 通过 `~/Library/Application Support/Surge/Profiles/` 的符号链接加载 `Fries.General`、`News` 和 `LocationService` 模块，`Fries.DNS` 使用在线订阅。
-- 三端配置的脱敏工作副本位于 `surge/conf/`（由 Git 忽略），与 iCloud `Documents/conf/` 保持同步；Mac 本机运行配置含有独立的 `ca-p12` 证书和 Tailscale 登录态，仅作增量同步，切勿用脱敏副本直接覆盖。
+- 三端公开模板与其他客户端配置统一在 [conf](../conf/README.md)。完整工作副本在 Git 忽略的 `conf/private/`，旧的 `surge/conf/` 路径可通过本地链接访问。Mac 运行配置另含本机证书、登录态和手动开关，更新前先合并设备差异。
 - Mac 的 Surge Tailscale 使用 UDP `41642`，系统/iOS Tailscale 使用 UDP `41641`。

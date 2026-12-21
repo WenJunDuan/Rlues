@@ -1,0 +1,9 @@
+sprint: "conf-routing"
+shipped: "2026-12-21T04:18:17.583Z"
+tree_sha: "547548a24039474e56e95813545d43c82e2e72da"
+review: {run: "0ff3ee84-87b1-4722-b6eb-90ca245702f9", verdict: "PASS"}
+final: {id: "c59208fd290f", command: "python3 -m unittest discover -s .ai_state/.runtime/conf-routing -p test_clients.py", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "八份配置均可在仓库找到，原件可逐字节恢复，完整工作副本保留本地参数且不受 Git 跟踪，公开模板与旧 Mihomo 入口不携带真实订阅、控制密钥、证书或家庭标识。验证: athena run --covers AC1 -- python3 -m unittest discover -s .ai_state/.runti", evidence: ["b1e0e9017624"]}
+  - {id: AC2, text: "各端能区分测速、社交、国际媒体、TikTok 和游戏，国服保护、Apple 代理与直连优先于重叠的通用规则，协作域名和支付命中预期策略，Surge 远程规则集少于草稿。验证: athena run --covers AC2 -- python3 -m unittest discover -s .ai_state/.ru", evidence: ["73853dd54e1e"]}
+  - {id: AC3, text: "公开与本地版本配置可解析，策略、DNS 及规则集引用闭合，所用远端分流资源可读，Mac 现用配置可回读，既有配置不被模板覆盖。验证: athena run --covers AC3 -- python3 -m unittest discover -s .ai_state/.runtime/conf-routing -p", evidence: ["c59208fd290f"]}

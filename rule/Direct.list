@@ -1,4 +1,4 @@
-# 国内基础设施直连（国内加密 DNS、网银防风控与个人固定直连合并）
+# 国内基础设施直连（国内加密 DNS、网银防风控、国服游戏直连保护与个人固定直连合并）
 
 # > 国内 DNS 服务器
 DOMAIN-SUFFIX,alidns.com
@@ -30,6 +30,16 @@ DOMAIN-SUFFIX,citicbank.com
 DOMAIN-SUFFIX,cmbc.com.cn
 DOMAIN-SUFFIX,cib.com.cn
 DOMAIN-SUFFIX,spdb.com.cn
+
+# > 国服游戏官网与下载 CDN 直连保护（先于 Blizzard / Riot 国际服规则匹配）
+DOMAIN-SUFFIX,battlenet.com.cn
+DOMAIN-SUFFIX,blizzard.cn
+DOMAIN-SUFFIX,blizzardgames.cn
+DOMAIN-SUFFIX,blzstatic.cn
+DOMAIN-SUFFIX,bnet.163.com
+DOMAIN-SUFFIX,leagueoflegends.cn
+DOMAIN-SUFFIX,lpl.qq.com
+DOMAIN-SUFFIX,valorant.qq.com
 
 # > 个人常用固定直连
 IP-CIDR,47.80.24.122/32,no-resolve

@@ -3,6 +3,7 @@
 
 # > Apple News (美区新闻)
 DOMAIN-SUFFIX,apple.news
+DOMAIN,news.apple.com
 DOMAIN,news-edge.apple.com
 DOMAIN,news-todayconfig-edge.apple.com
 DOMAIN,news-events.apple.com

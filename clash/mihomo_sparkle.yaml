@@ -1,8 +1,9 @@
 # ==========================================
-# 🚀 Mihomo 配置 · v5.7 · 2026-12-20
+# 🚀 Mihomo 配置 · v5.8 · 2026-12-21
 # ==========================================
 # 更新记录
-# v5.7: 全面收敛为 9 大自维护核心规则库 + 线上拦截源，补齐零泄漏与安全加固
+# v5.8: 独立社交、TikTok 与游戏平台，Apple 例外优先于通用媒体，协作域名并入 Proxy
+# v5.7: 全面收敛为 9 大自维护核心规则库 + 线上拦截源，补齐加密 DNS与安全加固
 #       - 收敛 Direct / Proxy / AI / Twitter / Google / Telegram / AppleProxy / AppleDirect / Crypto 九大自维护规则集
 #       - Apple 拆分为 AppleProxy（默认美国策略，可自由切换）与 AppleDirect（CDN、更新、推送与普通 iCloud 固定直连）
 #       - 拦截规则统一采用线上活跃源（Fries HTTPDNS.Block + AWAvenue-Ads-Rule.mrs + Sukka reject_ip）
@@ -268,7 +269,7 @@ socks-port: 7891
 redir-port: 7892 # 仅 Linux/macOS pf 生效
 mixed-port: 7890
 tproxy-port: 7894 # 仅 Linux 生效
-allow-lan: true
+allow-lan: false
 # 仅放行私网来源；默认 0.0.0.0/0 时公共 Wi-Fi 下任何人可直连你的代理端口
 lan-allowed-ips:
   - 127.0.0.0/8
@@ -302,8 +303,9 @@ skip-auth-prefixes:
   - fc00::/7
   - fe80::/10
 
-external-controller: 127.0.0.1:9090
-secret: "SdlYQeCNR1K+LsdE23456789sdfghjklOKjSjP4LKm6yVf3"
+# 如需本地控制器，先生成独立随机密钥，再同时启用以下两项。
+# external-controller: 127.0.0.1:9090
+# secret: "<YOUR_LOCAL_SECRET>"
 external-ui: ui
 external-ui-name: zashboard
 external-ui-url: "https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip"
@@ -461,6 +463,10 @@ dns:
       - "https://1.1.1.1/dns-query#🎯 节点选择"
       - "https://8.8.8.8/dns-query#🎯 节点选择"
 
+    "+.threads.com,+.threads.net,+.bsky.app,+.bsky.social":
+      - "https://1.1.1.1/dns-query#🎯 节点选择"
+      - "https://8.8.8.8/dns-query#🎯 节点选择"
+
     # 国内 / 私有：阿里加密 DNS（直连防 429）
     "geosite:cn,private":
       - quic://223.5.5.5
@@ -476,12 +482,12 @@ dns:
 # 方案 B（v1.19.31+ 内置 Tailscale / ZeroTier / EasyTier 出站，≈ Surge 的 ts-home）：
 #   不装 Tailscale 客户端也能访问 tailnet；适合 iOS/Android（不能同时跑两个 VPN）
 #   启用后：取消下方注释 → 规则段 100.64.0.0/10 / ts.net 改指向 ts-home → nameserver-policy "+.ts.net" 改为 ts://ts-home
-#   注意：会作为独立设备登录 tailnet（hostname 勿与 Surge 的 surge-akari-mac/ios 重名）；与系统 Tailscale 客户端二选一
+#   注意：会作为独立设备登录 tailnet（设备名称应与其他客户端区分）；与系统 Tailscale 客户端二选一
 # proxies:
 #   - name: ts-home
 #     type: tailscale
 #     hostname: mihomo-desktop
-#     # auth-key: tskey-auth-xxxx   # 不填则首次启动日志输出登录 URL
+#     # auth-key: <YOUR_TAILSCALE_KEY>   # 不填则首次启动日志输出登录 URL
 #     state-dir: ./tailscale
 #     udp: true
 #     accept-routes: true
@@ -490,7 +496,7 @@ dns:
 proxy-providers:
   Airport:
     type: http
-    url: "http://192.168.31.2:3331/Hglld6HeaFxUIGg4DOjcpXrjBHk76W2iGMfh5aTK/download/collection/multAirport?target=ClashMeta"
+    url: "https://example.invalid/subscription"
     path: ./proxy_providers/airport.yaml
     interval: 3600
     proxy: DIRECT
@@ -503,7 +509,6 @@ proxy-providers:
       expected-status: 204
     override:
       udp: true
-      additional-prefix: "AirPort "
 
 # 🎛️ ============================= 策略组配置 =============================
 proxy-groups:
@@ -550,14 +555,24 @@ proxy-groups:
       icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Bot.png",
     }
   - {
-      name: 📱 社交媒体,
+      name: 📱 X与Grok,
       <<: *SelectSM,
       icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Twitter.png",
+    }
+  - {
+      name: 💬 社交平台,
+      <<: *SelectPY,
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Discord.png",
     }
   - {
       name: ✈️ 电报消息,
       <<: *SelectPY,
       icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Telegram_X.png",
+    }
+  - {
+      name: 🎵 TikTok,
+      <<: *SelectSM,
+      icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/TikTok.png",
     }
   - {
       name: 🎬 国际媒体,
@@ -621,7 +636,7 @@ proxy-groups:
       url: "https://cp.cloudflare.com/generate_204",
       include-all: true,
       filter: *FilterAI,
-      empty-fallback: DIRECT,
+      empty-fallback: REJECT,  # 无专用节点时，请在人工智能组手动选区
       icon: "https://raw.githubusercontent.com/Orz-3/mini/master/Color/UN.png",
     }
 
@@ -1237,7 +1252,7 @@ rule-providers:
       path: ./ruleset/Crypto.list,
     }
 
-  # ---------- 测速 / 社交 / 流媒体 / 开发 / 支付 / 游戏 ----------
+  # ---------- 测速 / 社交 / 流媒体 / 云盘 / 开发 / 支付 / 游戏 ----------
   Speedtest:
     {
       <<: *RulesetYaml,
@@ -1249,6 +1264,36 @@ rule-providers:
       <<: *RulesetYaml,
       url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Discord/Discord.yaml",
       path: ./ruleset/Discord.yaml,
+    }
+  Reddit:
+    {
+      <<: *RulesetYaml,
+      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Reddit/Reddit.yaml",
+      path: ./ruleset/Reddit.yaml,
+    }
+  Instagram:
+    {
+      <<: *RulesetYaml,
+      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Instagram/Instagram.yaml",
+      path: ./ruleset/Instagram.yaml,
+    }
+  Facebook:
+    {
+      <<: *RulesetYaml,
+      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Facebook/Facebook.yaml",
+      path: ./ruleset/Facebook.yaml,
+    }
+  Whatsapp:
+    {
+      <<: *RulesetYaml,
+      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Whatsapp/Whatsapp.yaml",
+      path: ./ruleset/Whatsapp.yaml,
+    }
+  Line:
+    {
+      <<: *RulesetYaml,
+      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Line/Line.yaml",
+      path: ./ruleset/Line.yaml,
     }
   Netflix:
     {
@@ -1267,6 +1312,12 @@ rule-providers:
       <<: *RulesetYaml,
       url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/YouTubeMusic/YouTubeMusic.yaml",
       path: ./ruleset/YouTubeMusic.yaml,
+    }
+  Spotify:
+    {
+      <<: *RulesetYaml,
+      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Spotify/Spotify.yaml",
+      path: ./ruleset/Spotify.yaml,
     }
   Bahamut:
     {
@@ -1292,6 +1343,12 @@ rule-providers:
       url: "https://ruleset.skk.moe/Clash/ip/stream.txt",
       path: ./ruleset/stream_ip.txt,
     }
+  OneDrive:
+    {
+      <<: *RulesetYaml,
+      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/OneDrive/OneDrive.yaml",
+      path: ./ruleset/OneDrive.yaml,
+    }
   Github:
     {
       <<: *RulesetYaml,
@@ -1310,11 +1367,53 @@ rule-providers:
       url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/SteamCN/SteamCN.yaml",
       path: ./ruleset/SteamCN.yaml,
     }
-  Game:
+  Epic:
     {
       <<: *RulesetYaml,
-      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Game/Game.yaml",
-      path: ./ruleset/Game.yaml,
+      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Epic/Epic.yaml",
+      path: ./ruleset/Epic.yaml,
+    }
+  Sony:
+    {
+      <<: *RulesetYaml,
+      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Sony/Sony.yaml",
+      path: ./ruleset/Sony.yaml,
+    }
+  Steam:
+    {
+      <<: *RulesetYaml,
+      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Steam/Steam.yaml",
+      path: ./ruleset/Steam.yaml,
+    }
+  Nintendo:
+    {
+      <<: *RulesetYaml,
+      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Nintendo/Nintendo.yaml",
+      path: ./ruleset/Nintendo.yaml,
+    }
+  Xbox:
+    {
+      <<: *RulesetYaml,
+      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Xbox/Xbox.yaml",
+      path: ./ruleset/Xbox.yaml,
+    }
+  Blizzard:
+    {
+      <<: *RulesetYaml,
+      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Blizzard/Blizzard.yaml",
+      path: ./ruleset/Blizzard.yaml,
+    }
+  EA:
+    {
+      <<: *RulesetYaml,
+      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/EA/EA.yaml",
+      path: ./ruleset/EA.yaml,
+    }
+  Riot:
+    {
+      <<: *RulesetYaml,
+      url: "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Clash/Riot/Riot.yaml",
+      path: ./ruleset/Riot.yaml,
     }
   microsoft_non_ip:
     {
@@ -1442,35 +1541,61 @@ rules:
   - PROCESS-NAME,codex,🤖 人工智能
   - PROCESS-NAME,codex.exe,🤖 人工智能
 
-  # 🤖 ===== 6. 核心自维护代理服务（AI / Twitter+Grok / Google+Gemini / Telegram）=====
+  # 🤖 ===== 6. AI、X/Grok、Telegram 与海外社交通讯 =====
   - RULE-SET,AI,🤖 人工智能,no-resolve
-  - RULE-SET,Twitter,📱 社交媒体,no-resolve
-  - RULE-SET,Discord,📱 社交媒体,no-resolve
-  - RULE-SET,Google,🔍 谷歌服务,no-resolve
+  - RULE-SET,Twitter,📱 X与Grok,no-resolve
   - RULE-SET,Telegram,✈️ 电报消息,no-resolve
+  - DOMAIN-SUFFIX,threads.com,💬 社交平台
+  - DOMAIN-SUFFIX,threads.net,💬 社交平台
+  - DOMAIN-SUFFIX,bsky.app,💬 社交平台
+  - DOMAIN-SUFFIX,bsky.social,💬 社交平台
+  - RULE-SET,Discord,💬 社交平台,no-resolve
+  - RULE-SET,Reddit,💬 社交平台,no-resolve
+  - RULE-SET,Instagram,💬 社交平台,no-resolve
+  - RULE-SET,Facebook,💬 社交平台,no-resolve
+  - RULE-SET,Whatsapp,💬 社交平台,no-resolve
+  - RULE-SET,Line,💬 社交平台,no-resolve
 
-  # 🍎 ===== 7. Apple 服务二分（代理服务走苹果组，CDN 与基础服务固定直连）=====
   - RULE-SET,AppleProxy,🍎 苹果服务,no-resolve
   - RULE-SET,AppleDirect,DIRECT,no-resolve
+  # 🎬 ===== 7. 国际流媒体与独立 TikTok（置于 Google 之前，统一 YouTube 缩略图与视频流）=====
+  - RULE-SET,Bahamut,台湾策略,no-resolve
+  - RULE-SET,TikTok,🎵 TikTok,no-resolve
+  - RULE-SET,YouTube,🎬 国际媒体,no-resolve
+  - RULE-SET,YouTubeMusic,🎬 国际媒体,no-resolve
+  - RULE-SET,Netflix,🎬 国际媒体,no-resolve
+  - RULE-SET,Spotify,🎬 国际媒体,no-resolve
+  - RULE-SET,stream_non_ip,🎬 国际媒体,no-resolve
 
-  # 🐙 ===== 8. 微软与 GitHub =====
+  # 🍎 ===== 8. Google 与 Gemini =====
+  - RULE-SET,Google,🔍 谷歌服务,no-resolve
+
+  # > Xbox 专用域名优先，共享账号登录仍走微软服务
+  - DOMAIN-SUFFIX,xbox.com,🎮 游戏平台
+  - DOMAIN-SUFFIX,xboxlive.com,🎮 游戏平台
+  - DOMAIN-SUFFIX,xboxservices.com,🎮 游戏平台
+  # 🐙 ===== 9. OneDrive、微软服务与 GitHub =====
+  - RULE-SET,OneDrive,🌍 全球加速,no-resolve
   - RULE-SET,microsoft_cdn_non_ip,DIRECT,no-resolve
   - RULE-SET,microsoft_non_ip,Ⓜ️ 微软服务,no-resolve
   - RULE-SET,Github,🌍 全球加速,no-resolve
 
-  # 🎬 ===== 9. 流媒体服务 =====
-  - RULE-SET,TikTok,🎬 国际媒体,no-resolve
-  - RULE-SET,YouTube,🎬 国际媒体,no-resolve
-  - RULE-SET,YouTubeMusic,🎬 国际媒体,no-resolve
-  - RULE-SET,Bahamut,台湾策略,no-resolve
-  - RULE-SET,Netflix,🎬 国际媒体,no-resolve
-  - RULE-SET,stream_non_ip,🎬 国际媒体,no-resolve
-
-  # 🎮 ===== 10. 游戏 / 支付 / 加密货币自维护 =====
-  - RULE-SET,SteamCN,DIRECT,no-resolve
-  - RULE-SET,Game,🎮 游戏平台,no-resolve
+  # 🎮 ===== 10. 国际支付、加密货币自维护与 8 大联机游戏平台 =====
   - RULE-SET,PayPal,💳 PayPal,no-resolve
+  - DOMAIN-SUFFIX,stripe.com,💳 PayPal
+  - DOMAIN-SUFFIX,stripe.network,💳 PayPal
+  - DOMAIN-SUFFIX,stripecdn.com,💳 PayPal
+  - DOMAIN-SUFFIX,stripeassets.com,💳 PayPal
   - RULE-SET,Crypto,🪙 加密货币,no-resolve
+  - RULE-SET,SteamCN,DIRECT,no-resolve
+  - RULE-SET,Epic,🎮 游戏平台,no-resolve
+  - RULE-SET,Sony,🎮 游戏平台,no-resolve
+  - RULE-SET,Steam,🎮 游戏平台,no-resolve
+  - RULE-SET,Nintendo,🎮 游戏平台,no-resolve
+  - RULE-SET,Xbox,🎮 游戏平台,no-resolve
+  - RULE-SET,Blizzard,🎮 游戏平台,no-resolve
+  - RULE-SET,EA,🎮 游戏平台,no-resolve
+  - RULE-SET,Riot,🎮 游戏平台,no-resolve
 
   # 📦 ===== 11. 下载与通用海外 CDN =====
   - RULE-SET,cdn_domainset,🌍 全球加速
