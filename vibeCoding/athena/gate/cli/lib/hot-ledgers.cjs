@@ -10,16 +10,16 @@ const cells = line => line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map
 const separator = line => /^\|/.test(line || '') && cells(line).every(v => /^:?-+:?$/.test(v));
 const clean = text => text.replace(/[`*_]/g, '').trim().toLowerCase();
 // Status cells may carry evidence after the word (「已完成 · links abc」); only the leading word decides.
-const head = text => clean(text).split(/\s*[·（(:：]\s*|\s+/)[0];
+const head = (text, strict) => clean(text).split(strict ? /\s*[·（(:：]\s*/ : /\s*[·（(:：]\s*|\s+/)[0].trim();
 const TASK = /^([ \t]*(?:[-*]|\d+[.)])[ \t]+)\[([ xX])\]/;
 const STATUS = /([;—][ \t]*status[ \t]*[:=][ \t]*)([\w-]+)(?=[ \t]*$)/i;
 
 function records(text, strictTables = false) {
   const lines = text.split(/(?<=\n)/);
   const out = [];
-  const headers = new Set();
   let statusCol = -1;
   let width = 0;
+  let tableStart = -1;
   // Independent pass: list scanning can jump over a fence opener before a blank line.
   const fenced = new Set();
   let fence = null;
@@ -38,13 +38,14 @@ function records(text, strictTables = false) {
       if (separator(lines[i + 1])) {
         const cols = c.map((v, col) => /^(status|状态)$/i.test(clean(v)) ? col : -1).filter(col => col >= 0);
         width = c.length;
+        tableStart = i;
         statusCol = cols.length === 1 && (!strictTables || cells(lines[i + 1]).length === width) ? cols[0] : -1;
-        headers.add(i); headers.add(i + 1); i += 1; continue;
+        i += 1; continue;
       }
       if (separator(line)) { statusCol = -1; continue; }
       const col = strictTables && c.length !== width ? -1 : statusCol;
-      const done = col >= 0 && DONE.has(head(c[col] || ''));
-      out.push({ start: i, end: i + 1, text: line, done, statusCol: col });
+      const done = col >= 0 && DONE.has(head(c[col] || '', strictTables));
+      out.push({ start: i, end: i + 1, text: line, done, statusCol: col, tableStart });
     } else if (/^(?:[-*]|\d+[.)])\s+/.test(line) || TASK.test(line)) {
       statusCol = -1;
       let end = i + 1;
@@ -62,7 +63,7 @@ function records(text, strictTables = false) {
       i = end - 1;
     } else statusCol = -1;
   }
-  return { lines, entries: out, headers };
+  return { lines, entries: out };
 }
 
 function doneLine(line, statusCol) {
@@ -117,13 +118,14 @@ function plan(aiState, name) {
   const file = path.join(aiState, name), text = read(file);
   if (Buffer.byteLength(text) <= MAX_BYTES) return null;
   const strict = name === 'SPRINTS.md';
-  const { lines, entries, headers } = records(text, strict);
+  const { lines, entries } = records(text, strict);
   const moving = entries.filter(r => r.done);
   const remove = new Set(moving.flatMap(r => Array.from({ length: r.end - r.start }, (_, n) => r.start + n)));
   const hot = lines.filter((_, i) => !remove.has(i)).join('');
   const target = path.join(aiState, 'archive', 'ledgers', name);
   const prior = read(target);
   // Keep headers with their rows, and preserve boundaries between tables and list blocks.
+  const headers = new Set(moving.filter(r => r.tableStart >= 0).flatMap(r => [r.tableStart, r.tableStart + 1]));
   let addition = '';
   for (let i = 0; i < lines.length; i++) {
     if (headers.has(i) && headers.has(i + 1)) addition += '\n';
