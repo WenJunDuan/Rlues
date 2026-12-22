@@ -96,8 +96,8 @@ function apply(home, p, platforms, noBackup = false) {
     try { fs.renameSync(next, current); record.current_changed = true; }
     finally { fs.rmSync(next, { force: true }); }
     const files = p.actions.filter(a => a.action !== 'retire').map(a => ({ path: a.dest, sha256: sha(a.content), kind: a.kind, merged: a.action === 'merge', ...(a.package_content !== undefined ? { package_content: a.package_content } : {}) }));
-    write(STATE, `${JSON.stringify({ version: p.version, release: p.release, platforms, installed_at: new Date().toISOString(),
-      backup: noBackup ? null : path.relative(home, backup), files, hooks: p.hooks || {} }, null, 2)}\n`, 0o644);
+    write(STATE, `${JSON.stringify({ version: p.version, release: p.release, platforms: [...platforms, ...p.carried.platforms], installed_at: new Date().toISOString(),
+      backup: noBackup ? null : path.relative(home, backup), files: [...files, ...p.carried.files], hooks: { ...p.carried.hooks, ...p.hooks } }, null, 2)}\n`, 0o644);
   } catch (error) {
     const problems = restore(home, backup, record);
     if (problems.length) error.message += `; automatic restore incomplete (${problems.join('; ')}) — recovery files: ${backup}`;

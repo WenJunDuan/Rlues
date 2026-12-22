@@ -1,4 +1,5 @@
 """Regressions for the S6 review (round 1): TOML forms, failed installs, symlinks, user hooks, doctor."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -124,6 +125,40 @@ class Rounds(unittest.TestCase):
         result = cli('doctor', home=home, dist=None)
         self.assertEqual(result.returncode, 1)
         self.assertIn('delivery-gate.cjs', result.stdout)
+
+    def test_platforms_upgraded_one_at_a_time_both_retire_their_old_files(self):
+        stale = {'cc': '.claude/skills/athena-session/references/principles.md', 'cx': '.agents/skills/athena-session/references/principles.md'}
+        mine = ['.claude/skills/athena-session/references/mine.md', '.agents/skills/athena-session/references/mine.md', '.codex/notes.md']
+        for order in (('cc', 'cx'), ('cx', 'cc')):
+            with self.subTest(order=order):
+                home = tmpdir(self) / 'home'
+                home.mkdir()
+                self.assertEqual(cli('install', '--platform', 'cc,cx', home=home, dist=self.dist).returncode, 0)
+                state = home / '.athena/installed.json'
+                data = json.loads(state.read_text())
+                for kind, rel in stale.items():                       # recorded by the previous release, no longer shipped
+                    (home / rel).write_text('old\n')
+                    data['files'].append({'path': rel, 'sha256': hashlib.sha256(b'old\n').hexdigest(), 'kind': kind, 'merged': False})
+                state.write_text(json.dumps(data))
+                for rel in mine:
+                    (home / rel).write_text('mine\n')
+                first, second = order
+                before = snapshot(home)
+                self.assertEqual(cli('install', '--platform', first, home=home, dist=self.dist).returncode, 0)
+                self.assertFalse((home / stale[first]).exists())
+                self.assertTrue((home / stale[second]).exists(), 'the other platform waits for its own upgrade')
+                self.assertEqual(sorted(json.loads(state.read_text())['platforms']), ['cc', 'cx'])
+                doctor = cli('doctor', home=home, dist=None)
+                self.assertEqual(doctor.returncode, 0, doctor.stdout)
+                between = snapshot(home)
+                self.assertEqual(cli('install', '--platform', second, home=home, dist=self.dist).returncode, 0)
+                self.assertFalse((home / stale[second]).exists())
+                self.assertEqual([(home / rel).read_text() for rel in mine], ['mine\n'] * 3)
+                self.assertEqual(cli('doctor', home=home, dist=None).returncode, 0)
+                self.assertEqual(cli('rollback', home=home, dist=None).returncode, 0)
+                self.assertEqual(snapshot(home), between)
+                self.assertEqual(cli('rollback', home=home, dist=None).returncode, 0)
+                self.assertEqual(snapshot(home), before)
 
     def test_doctor_catches_removed_hooks_and_broken_json(self):
         home = self.home()

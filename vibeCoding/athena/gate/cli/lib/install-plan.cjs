@@ -150,6 +150,19 @@ function installedFiles(home, platforms) {
   } catch (_) { return []; }
 }
 
+/**
+ * What the previous install recorded for the platforms this run leaves alone: kept in installed.json, so
+ * upgrading one platform at a time still retires the other's old files later.
+ */
+function carriedOver(home, platforms) {
+  const others = ['cc', 'cx'].filter(kind => !platforms.includes(kind));
+  const files = installedFiles(home, others).filter(f => fs.existsSync(path.join(home, f.path)));
+  let hooks = {};
+  try { hooks = JSON.parse(fs.readFileSync(path.join(home, '.athena/installed.json'), 'utf8')).hooks || {}; } catch (_) { /* first install */ }
+  return { files, platforms: others.filter(kind => files.some(f => f.kind === kind)),
+    hooks: Object.fromEntries(Object.entries(hooks).filter(([rel]) => files.some(f => f.path === rel))) };
+}
+
 function mergeHooksFile(currentText, proposedText) {
   const current = currentText ? parseJson(currentText, '~/.codex/hooks.json') : {};
   const proposed = JSON.parse(proposedText);
@@ -284,7 +297,7 @@ function plan(home, platforms, dist) {
       retiring.add(rel);
     }
   }
-  return { version, release: dist.release, actions, notes, hooks };
+  return { version, release: dist.release, actions, notes, hooks, carried: carriedOver(home, platforms) };
 }
 
 module.exports = { plan, distRoot, readTree, mergeSettings, userRulesIndex, mergeHooksFile, mergeToml, userHooks, target, InstallError, REQUIRED_CORE, sha };
