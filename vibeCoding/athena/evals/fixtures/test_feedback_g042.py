@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 from gate_harness import athena, git, tmpdir
-from test_feedback_g024 import branch_merge, commit, head
+from test_feedback_g024 import branch_merge, commit, head, start_review_sprint
 from test_feedback_g033 import changes, prepare
 from test_state_cli import ok, v2project
 
@@ -12,7 +12,7 @@ class ReviewPauseAttribution(unittest.TestCase):
     def setUp(self) -> None:
         self.root = v2project(tmpdir(self))
         self.main = git(self.root, 'branch', '--show-current').stdout.strip()
-        ok(self, athena('sprint', 'start', 'r/x', '--slug', 's-x', cwd=self.root))
+        start_review_sprint(self, self.root)
 
     def pause(self) -> None:
         ok(self, athena('sprint', 'pause', '--resume-when', 'resume review', cwd=self.root))

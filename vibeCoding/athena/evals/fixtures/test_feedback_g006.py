@@ -2,6 +2,7 @@ import re
 import unittest
 from gate_harness import athena, git, tmpdir
 from test_state_cli import v2project, ok, fm
+from test_feedback_g024 import start_review_sprint
 
 class SprintRotation(unittest.TestCase):
     def test_pause_after_implementation_records_impl(self):
@@ -14,7 +15,7 @@ class SprintRotation(unittest.TestCase):
 
     def test_packet_excludes_paused_interval_commits(self):
         root = v2project(tmpdir(self))
-        ok(self, athena('sprint', 'start', 'r/x', '--slug', 's-x', cwd=root))
+        start_review_sprint(self, root)
         (root / 'own.js').write_text('own\n')
         git(root, 'add', '-A'); git(root, 'commit', '-qm', 'implement x')
         ok(self, athena('sprint', 'pause', '--resume-when', 'after y', cwd=root))

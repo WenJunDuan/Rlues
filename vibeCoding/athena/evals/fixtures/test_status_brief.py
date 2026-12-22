@@ -64,10 +64,10 @@ class QuietSession(unittest.TestCase):
 
     def test_external_writer_launches_set_quiet(self):
         skills = ATHENA / 'core/package/skills'
-        for skill, launcher in (('codex-exec', 'ATHENA_QUIET=1 codex exec'),
-                                ('grok-exec', 'ATHENA_QUIET=1 nohup grok')):
-            with self.subTest(skill=skill):
-                self.assertIn(launcher, (skills / skill / 'SKILL.md').read_text(encoding='utf-8'))
+        for source, launcher in (('codex-exec/scripts/writer.sh', 'ATHENA_QUIET=1 codex exec'),
+                                 ('grok-exec/SKILL.md', 'ATHENA_QUIET=1 nohup grok')):
+            with self.subTest(source=source):
+                self.assertIn(launcher, (skills / source).read_text(encoding='utf-8'))
 
 
 class HotLedgers(unittest.TestCase):

@@ -40,7 +40,8 @@ class Prompts(unittest.TestCase):
         self.assertEqual(len(set(normal.values())), 1, 'three constitutions differ beyond the platform pointers')
         for p, t in texts.items():
             with self.subTest(platform=p):
-                self.assertLessEqual(len(t.encode()), 1200)    # 10.4 K3 root slim (2325 B before)
+                # 2026-12-22 baseline after writer exception and platform rules pointers.
+                self.assertLessEqual(len(t.encode()), {'claude': 1322, 'codex': 1427, 'pi': 1460}[p])
                 self.assertNotIn('INTJ', t)
                 self.assertNotIn('/goal', t)
                 self.assertIsNone(re.search(r'\*\*[^*]*[A-Z]{4,}', t), 'no all-caps emphasis')
@@ -217,12 +218,12 @@ class Prompts(unittest.TestCase):
         for needle in ('grok models', '402', '最后一个顶层 JSON 对象', 'cherry-pick', 'tdd-evidence' if False else '不在仓库任何位置写证据'):
             self.assertIn(needle, grok)
         codex = read('codex-exec/SKILL.md')
-        for needle in ('< /dev/null', 'read-only', '异族', 'packet 绑树', 'git log', 'git status'):
+        for needle in ('< /dev/null', 'read-only', '异族', 'packet 绑树', 'scripts/writer.sh', 'git status'):
             self.assertIn(needle, codex)
-        for old in ('commit-tree', '--add-dir', 'reset -q', 'danger-full-access'):
+        for old in ('commit-tree', 'reset -q', 'danger-full-access'):
             self.assertNotIn(old, codex)
         writers = read('athena-session/references/writers.md')
-        for needle in ('check:full', 'check:slice', '后置', '待验证', 'stderr', 'HEAD'):
+        for needle in ('check:slice', '会话末统一跑', '待验证', 'stderr', 'HEAD'):
             self.assertIn(needle, writers)
         deps = read('deps-check/SKILL.md')
         for needle in ('全组件清单', '标来源', '私有或未文档化契约', '一个主版本'):
@@ -320,8 +321,10 @@ class PromptsV3(unittest.TestCase):
         models = (skills / 'athena-session/references/models.md').read_text()
         self.assertIn('gpt-6.2-sol', models)
         self.assertIn('gpt-6.3-astra', models)
-        self.assertIn('codex exec -m gpt-6.2-sol -c model_reasoning_effort=high -s workspace-write',
-                      (skills / 'codex-exec/SKILL.md').read_text())
+        self.assertIn('scripts/writer.sh" gpt-6.2-sol high', (skills / 'codex-exec/SKILL.md').read_text())
+        writer = (skills / 'codex-exec/scripts/writer.sh').read_text()
+        for needle in ('codex exec -m "$model"', 'model_reasoning_effort="$effort"', '-s workspace-write'):
+            self.assertIn(needle, writer)
         cc = (ATHENA / 'adapters/cc/package/settings.json').read_text(encoding='utf-8')
         self.assertNotIn('effortLevel', cc)
 

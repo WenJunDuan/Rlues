@@ -6,7 +6,7 @@ dropped when it had none), so a cross-repo AC could not be proven in the repo th
 import json
 import unittest
 
-from gate_harness import PLATFORMS, athena, call, check_file, git, project, tmpdir
+from gate_harness import GOOD_DESIGN, PLATFORMS, athena, call, check_file, git, project, tmpdir
 from test_feedback_ql import Fixture, evidence
 from test_review_cli import accept
 from test_state_cli import ok, v2project
@@ -24,7 +24,7 @@ def node_target(tmp, name='agent', **kwargs):
 class CrossRepo(unittest.TestCase):
     def setUp(self):
         self.tmp = tmpdir(self)
-        self.root = project(self.tmp, name='harness', sprint='harness-sprint')
+        self.root = project(self.tmp, name='harness', sprint='harness-sprint', design=GOOD_DESIGN)
 
     def test_target_with_active_sprint_records_to_caller_with_target_marks(self):
         target = node_target(self.tmp, sprint='agent-sprint')

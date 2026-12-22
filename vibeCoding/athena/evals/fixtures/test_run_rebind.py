@@ -19,7 +19,7 @@ def records(root):
 class Rebind(unittest.TestCase):
     def setUp(self):
         self.tmp = tmpdir(self)
-        self.root = project(self.tmp, design=GOOD_DESIGN)
+        self.root = project(self.tmp, design=GOOD_DESIGN + '- AC2: second test passes\n')
 
     def probe(self, name):
         """A node:test file outside the repo: counts its executions, fails when app.js exports 3."""

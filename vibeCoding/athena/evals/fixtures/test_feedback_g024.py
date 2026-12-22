@@ -34,10 +34,16 @@ def branch_merge(root, branch, name, message):
     return side, head(root)
 
 
+def start_review_sprint(testcase, root):
+    ok(testcase, athena('sprint', 'start', 'r/x', '--slug', 's-x', cwd=root))
+    design = root / '.ai_state/sprints/s-x/design.md'
+    design.write_text(design.read_text() + '\n- AC1: packet lists the sprint source changes\n')
+
+
 class PausedOwnCommits(unittest.TestCase):
     def packet(self):
         root = v2project(tmpdir(self))
-        ok(self, athena('sprint', 'start', 'r/x', '--slug', 's-x', cwd=root))
+        start_review_sprint(self, root)
         commit(root, 'own.js', 'implement x')
         ok(self, athena('sprint', 'pause', '--resume-when', 'after y', cwd=root))
         ok(self, athena('sprint', 'start', 'r/y', '--slug', 's-y', cwd=root))

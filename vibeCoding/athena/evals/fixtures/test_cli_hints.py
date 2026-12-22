@@ -28,7 +28,7 @@ class Version(unittest.TestCase):
 class RunProvableForms(unittest.TestCase):
     def setUp(self):
         self.tmp = tmpdir(self)
-        self.root = project(self.tmp, design=GOOD_DESIGN)
+        self.root = project(self.tmp, design=GOOD_DESIGN + '- AC2: another check passes\n')
         self.green = check_file(self.root)
 
     def run_(self, *args, env=None):

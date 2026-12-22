@@ -2,7 +2,7 @@
 import json
 import unittest
 
-from gate_harness import athena, git, project, tmpdir
+from gate_harness import GOOD_DESIGN, athena, git, project, tmpdir
 from test_feedback_ql import evidence
 from test_state_cli import ok
 
@@ -10,7 +10,7 @@ from test_state_cli import ok
 class ExternalEvidence(unittest.TestCase):
     def setUp(self):
         self.tmp = tmpdir(self)
-        self.root = project(self.tmp, name='links', sprint='links-sprint')
+        self.root = project(self.tmp, name='links', sprint='links-sprint', design=GOOD_DESIGN)
 
     def target(self, name='plugins', **kwargs):
         root = project(self.tmp, name=name, **kwargs)

@@ -8,7 +8,7 @@ import re
 import unittest
 
 from gate_harness import athena, git, tmpdir
-from test_feedback_g024 import branch_merge, commit
+from test_feedback_g024 import branch_merge, commit, start_review_sprint
 from test_state_cli import ok, v2project
 
 
@@ -25,7 +25,7 @@ def prepare(testcase, root):
 class MergeBase(unittest.TestCase):
     def test_no_ff_merge_lists_base_to_tree(self):
         root = v2project(tmpdir(self))
-        ok(self, athena('sprint', 'start', 'r/x', '--slug', 's-x', cwd=root))
+        start_review_sprint(self, root)
         base = git(root, 'rev-parse', '--short', 'HEAD').stdout.strip()
         commit(root, 'main.js', 'feat(s-x): main side')
         branch_merge(root, 'feat/s-x', 'side.js', 'feat(s-x): branch side')
@@ -42,7 +42,7 @@ class MergeBase(unittest.TestCase):
 class PausedBeforeOwnWork(unittest.TestCase):
     def test_foreign_interval_commits_leave_changes(self):
         root = v2project(tmpdir(self))
-        ok(self, athena('sprint', 'start', 'r/x', '--slug', 's-x', cwd=root))
+        start_review_sprint(self, root)
         ok(self, athena('sprint', 'pause', '--resume-when', 'after y', cwd=root))
         ok(self, athena('sprint', 'start', 'r/y', '--slug', 'recap', cwd=root))
         foreign = commit(root, 'recap.js', 'feat(recap): other work')
