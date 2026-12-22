@@ -259,7 +259,7 @@ class Prompts(unittest.TestCase):
     def test_pd1_session_skill_shape(self):
         # 10.10: athena-session keeps the session layer only; how to work lives in pace.
         refs = ('open', 'models', 'unattended', 'collab', 'close', 'closing-review')
-        work = ('stack', 'writers', 'supervise', 'verify', 'merge-review', 'instruction-audit')
+        work = ('routes', 'stack', 'writers', 'supervise', 'verify', 'merge-review', 'instruction-audit')
         for platform, skills in (('claude', '.claude/skills'), ('codex', '.codex/skills'), ('pi', 'plugin/skills'),
                                  ('claude-plugin', 'skills'), ('codex-plugin', 'skills')):
             skill = self.out(platform) / skills / 'athena-session'
@@ -291,6 +291,35 @@ class Prompts(unittest.TestCase):
             with self.subTest(needle=needle):
                 self.assertEqual([n for n, t in session.items() if needle in t], [home])
         self.assertIn('先用表格和用户核对 5 类', refs_text['open'])
+
+    def test_pace_is_the_trunk(self):
+        """10.10 AC1: one screen, eight steps, each with an exit condition, an athena command and what to read next."""
+        import json
+        text = (self.out('claude') / '.claude/skills/pace/SKILL.md').read_text(encoding='utf-8')
+        cells = lambda section: [[c.strip() for c in l.strip('|').split('|')] for l in
+                                 text.split(f'## {section}\n')[1].split('\n## ')[0].splitlines() if l.startswith('|')][2:]
+        steps = cells('主干')
+        self.assertEqual([s[0] for s in steps], ['1 定目标', '2 选路径与技术栈', '3 拆分并行', '4 实现与监督', '5 验证', '6 审查', '7 收尾清理', '8 依赖与补丁'])
+        for step in steps:
+            with self.subTest(step=step[0]):
+                self.assertEqual(len(step), 5)
+                self.assertTrue(all(step))
+                self.assertRegex(step[3], r'`(athena |… --path)')
+                self.assertRegex(step[4], r'\]\([^)]+\.md\)')
+        # The path table names the same stages the gate enforces.
+        data = json.loads(re.sub(r'(?m)^\s*#.*$', '', (ATHENA / 'core/pace/stages.yaml').read_text(encoding='utf-8')))
+        rows = {r[0]: r[1] for r in cells('六条路径')}
+        self.assertEqual(list(rows), data['paths'])
+        for stage in data['stages']:
+            if stage['id'] not in ('runtime-verify', 'polish', 'review'):
+                continue
+            for path, row in rows.items():
+                with self.subTest(stage=stage['id'], path=path):
+                    row = rows['Refactor'] if row == '同 Refactor' else row
+                    self.assertEqual(path in stage['paths'] + stage.get('optional_paths', []), stage['id'] in row)
+                    self.assertEqual(path in stage.get('optional_paths', []), f"[{stage['id']}]" in row)
+        # and the constitution sends the reader here first
+        self.assertRegex((self.out('claude') / '.claude/CLAUDE.md').read_text(encoding='utf-8'), r'流程见 \S+/pace；')
 
     def test_each_rule_is_written_once(self):
         """10.10 AC3: no sentence is copied between pace, athena-session and athena-dev; the second place links."""
