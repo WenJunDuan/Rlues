@@ -92,6 +92,24 @@ class ShipStop(unittest.TestCase):
         (root / 'app.js').write_text('changed\n', encoding='utf-8')
         self.assertTrue(call('cc', 'stop', root, session='x').blocked, 'a pass re-arms the gate')
 
+    def test_each_sprint_counts_its_own_blocks(self):
+        root = project(tmpdir(self), path='Feature', stage='ship', design=GOOD_DESIGN)
+        stop = lambda: call('cc', 'stop', root, session='x').blocked
+        self.assertEqual([stop(), stop()], [True, True])
+        other = root / '.ai_state/sprints/2026-09-25-t'
+        other.mkdir()
+        (other / 'design.md').write_text(GOOD_DESIGN, encoding='utf-8')
+        set_index(root, current_sprint_slug='2026-09-25-t')
+        self.assertEqual([stop() for _ in range(4)], [True, True, False, False], 'a new sprint starts at zero')
+        set_index(root, path='Quick')
+        self.assertEqual(green(root).returncode, 0)
+        self.assertFalse(stop())                                                       # t passes
+        set_index(root, current_sprint_slug='2026-09-24-s', path='Feature')
+        self.assertEqual([stop(), stop()], [False, False], 'the third in s: its count and release are its own')
+        set_index(root, current_sprint_slug='2026-09-25-t')
+        (root / 'app.js').write_text('changed\n', encoding='utf-8')
+        self.assertTrue(stop(), 'the pass re-armed t')
+
     def test_read_only_session_is_not_held_at_ship(self):
         root = project(tmpdir(self), path='Feature', stage='ship', design=GOOD_DESIGN)
         self.assertFalse(call('cx', 'stop', root, env={'ATHENA_READONLY': '1'}).blocked)

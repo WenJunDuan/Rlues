@@ -77,11 +77,16 @@ function reasonKey(reason) {
   return crypto.createHash('sha1').update(norm).digest('hex');
 }
 
+/** Rows of one session (Pi sends no id: '' chains only with '') in one sprint. */
+function chain(ctx, ev, rows) {
+  return rows.filter(row => (row.session_id || '') === (ev.session_id || '') && (row.sprint || '') === (ctx.sprint || ''));
+}
+
 /**
  * Stop only (a pre_tool block is never released). Returns 'block', 'release', or 'released' once this
  * session already got a release for the same sprint and reason: a long session that keeps fixing after
  * its review is reminded once, not at every Stop (G-135). A pass re-arms it.
- * Chain = trailing same-session rows within the window with the same reason key.
+ * Chain = trailing rows of this session and sprint within the window with the same reason key.
  */
 function breaker(ctx, ev, reason) {
   const file = path.join(ctx.runtime, 'gate-ledger.jsonl');
@@ -89,15 +94,13 @@ function breaker(ctx, ev, reason) {
   const key = reasonKey(reason);
   const now = Date.now();
   let count = 0;
-  const rows = readJsonl(file);
+  const rows = chain(ctx, ev, readJsonl(file));
   for (let i = rows.length - 1; i >= 0; i -= 1) {
-    if ((rows[i].session_id || '') !== session) continue;
     if (rows[i].event === 'pass') break;
-    if (rows[i].event === 'release' && rows[i].key === key && rows[i].sprint === ctx.sprint) return 'released';
+    if (rows[i].event === 'release' && rows[i].key === key) return 'released';
   }
   for (let i = rows.length - 1; i >= 0; i -= 1) {
     const row = rows[i];
-    if ((row.session_id || '') !== session) continue; // Pi sends no session id: '' chains only with ''
     if (now - Date.parse(row.ts) > WINDOW_MS) break;
     if (row.event === 'pass' || row.key !== key) break;
     if (row.event === 'release') break;
@@ -120,8 +123,7 @@ function breaker(ctx, ev, reason) {
 /** A Stop that passed every hard gate closes any open chain. */
 function pass(ctx, ev) {
   const file = path.join(ctx.runtime, 'gate-ledger.jsonl');
-  const rows = readJsonl(file);
-  const last = rows.reverse().find(row => (row.session_id || '') === (ev.session_id || ''));
+  const last = chain(ctx, ev, readJsonl(file)).pop();
   if (last && last.event !== 'pass') appendJsonl(file, { ts: new Date().toISOString(), event: 'pass', session_id: ev.session_id || '', key: last.key, sprint: ctx.sprint });
 }
 
