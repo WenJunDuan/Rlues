@@ -1,7 +1,7 @@
 """Advisory noise and the ship-stage Stop (RLUES-AUDIT 2026-12-22).
 
 Counts behind each case (quantum-links .runtime, 12-04…12-22): R18 1,526 rows, most for a single named
-file; commit-format 781 rows against 98.8% conforming commits; 73 breaker releases from one sprint.
+file; 73 breaker releases from one sprint.
 """
 import json
 import unittest
