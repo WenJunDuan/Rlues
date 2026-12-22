@@ -116,14 +116,16 @@ function stop(ev, ctx) {
   const h2 = require('./rules/h2-evidence.cjs');
   const h3 = require('./rules/h3-review.cjs');
   const advisory = require('./rules/advisory.cjs');
-  const verdict = hard('H2', () => h2.check(ev, ctx, tree(ctx), reviewIgnore(ctx))) || hard('H3', () => h3.check(ev, ctx, tree(ctx), reviewIgnore(ctx)));
+  const review = hard('H3', () => h3.check(ev, ctx, tree(ctx), reviewIgnore(ctx)));
+  // A held verdict (same-family review) comes first, so a released H2 cannot hide it.
+  const verdict = review?.hold ? review : hard('H2', () => h2.check(ev, ctx, tree(ctx), reviewIgnore(ctx))) || review;
   const warnings = advisory.run(ctx, ev, advisory.AT.ship);
   if (!verdict) {
     ledger.pass(ctx, ev);
     return allow({ warnings });
   }
-  // The Stop only reminds; `athena ship` runs the same H2 / H3 and is never released.
-  const outcome = ledger.breaker(ctx, ev, verdict.reason);
+  // The Stop only reminds (a held verdict excepted); `athena ship` runs the same H2 / H3 and is never released.
+  const outcome = verdict.hold ? 'block' : ledger.breaker(ctx, ev, verdict.reason);
   if (outcome === 'released') return allow();
   if (outcome === 'release') {
     return allow({ warnings: [...warnings, { rule: verdict.rule, message: `circuit breaker released a repeated block (issues.md gate row added): ${verdict.reason}` }] });

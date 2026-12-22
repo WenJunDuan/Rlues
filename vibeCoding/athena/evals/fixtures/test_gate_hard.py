@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import unittest
 
-from gate_harness import (green, red, ENV, GATE, GOOD_DESIGN, PLATFORMS, athena, call, git, payload, project, set_index, sprint_dir,
+from gate_harness import (green, red, ENV, GATE, GOOD_DESIGN, PLATFORMS, athena, call, check_file, git, payload, project, set_index, sprint_dir,
                           tmpdir)
 
 
@@ -184,14 +184,62 @@ class H2H3Ship(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertFalse(self.stop(root).blocked, self.stop(root).reason)
 
-    def test_cross_family_review_flag_makes_a10_hard(self):
+    def cross_family_project(self):
         root = self.ship_project()
         set_index(root, stage='ship', flags='{cross_family_review: true}')
-        green(root)
+        self.assertEqual(athena('run', '--covers', 'AC1', '--', 'node', '--test', check_file(root), cwd=root).returncode, 0)
         tree = json.loads((root / '.ai_state/.runtime/evidence/2026-09-24-s.jsonl').read_text().splitlines()[-1])['tree_sha']
-        (sprint_dir(root) / 'review.json').write_text(json.dumps({'verdict': 'PASS', 'tree_sha': tree, 'reviewer': {'family': 'anthropic'}}))
-        self.assertIn('cross_family_review', self.stop(root, 'cc').reason)
-        self.assertFalse(self.stop(root, 'cx').blocked, 'openai author, anthropic reviewer')
+
+        def review(reviewer, author=None, writer=None):
+            data = {'verdict': 'PASS', 'tree_sha': tree, 'reviewer': {'family': reviewer}}
+            if author:
+                data['author'] = {'families': author}
+            (sprint_dir(root) / 'review.json').write_text(json.dumps(data), encoding='utf-8')
+            record = sprint_dir(root) / 'external-writer.json'
+            if writer:
+                record.write_text(json.dumps(writer), encoding='utf-8')
+            elif record.exists():
+                record.unlink()
+        return root, review
+
+    def test_cross_family_review_is_judged_alike_by_stop_and_ship(self):
+        root, review = self.cross_family_project()
+        cases = (
+            (('anthropic', ['anthropic']), 'equals the author'),
+            (('Claude', ['anthropic']), 'equals the author'),
+            (('openai', None, {'family': 'openai'}), 'equals the author'),
+            (('openai', None, {'family': 'xai', 'previous': [{'family': 'openai'}]}), 'equals the author'),
+            (('anthropic', ['anthropic'], {'family': 'openai'}), 'equals the author'),
+            (('openai', None), 'author family is unknown'),
+            (('openai', ['unknown']), 'author family is unknown'),
+            (('unknown', ['anthropic']), 'reviewer family is unknown'),
+            (('openai', ['anthropic']), None),
+            (('anthropic', None, {'family': 'openai'}), None),   # a Claude session may review what Codex wrote
+        )
+        for index, (args, reason) in enumerate(cases):
+            review(*args)
+            ship = athena('ship', '--dry-run', cwd=root)
+            with self.subTest(args=args, by='ship'):
+                self.assertEqual(ship.returncode, 1 if reason else 0, ship.stderr)
+                self.assertIn(reason or '', ship.stderr)
+            for platform in PLATFORMS:
+                with self.subTest(args=args, by=platform):
+                    verdict = self.stop(root, platform, session=f'{platform}-{index}')
+                    self.assertEqual(verdict.blocked, reason is not None, verdict.reason)
+                    self.assertIn(reason or '', verdict.reason)
+        review('openai')
+        self.assertIn('--author-family', athena('ship', '--dry-run', cwd=root).stderr, 'the block says how to record it')
+
+    def test_same_family_review_is_never_released_by_the_breaker(self):
+        root, review = self.cross_family_project()
+        review('anthropic', ['anthropic'])
+        self.assertEqual([self.stop(root, session='held').blocked for _ in range(5)], [True] * 5)
+        (root / 'app.js').write_text('// hotfix after the review\n', encoding='utf-8')
+        self.assertEqual([self.stop(root, session='held').blocked for _ in range(5)], [True] * 5)
+        set_index(root, flags='{cross_family_review: false}')
+        (root / 'app.js').write_text('module.exports = 1;\n', encoding='utf-8')
+        self.assertFalse(self.stop(root, session='held').blocked, 'the flag stays opt-in')
+        self.assertEqual(athena('ship', '--dry-run', cwd=root).returncode, 0)
 
 
 class H4Isolation(unittest.TestCase):

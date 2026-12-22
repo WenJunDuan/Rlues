@@ -363,6 +363,22 @@ class Binding(unittest.TestCase):
         set_index(root, stage='ship', flags='{cross_family_review: true}')
         self.assertIn('family is unknown', call('cc', 'stop', root).reason)
 
+    def test_author_family_is_recorded_at_accept_and_can_be_added_later(self):
+        from test_gate_hard import set_index
+        root = v2project(tmpdir(self))
+        ready(self, root)
+        set_index(root, flags='{cross_family_review: true}')
+        ok(self, athena('review', 'prepare', cwd=root))
+        first = ok(self, accept(root, PASS_OUT, '--family', 'openai'))
+        self.assertIn('--author-family', first.stderr, 'said at accept, not only at ship')
+        set_index(root, stage='ship')
+        self.assertIn('author family is unknown', call('cc', 'stop', root).reason)
+        self.assertNotIn('--author-family', ok(self, accept(root, PASS_OUT, '--family', 'openai', '--author-family', 'anthropic')).stderr)
+        review = json.loads((root / '.ai_state/sprints/s-x/review.json').read_text())
+        self.assertEqual(review['author'], {'families': ['anthropic']})
+        self.assertFalse(call('cc', 'stop', root).blocked)
+        self.assertEqual(accept(root, PASS_OUT, '--author-family', '../x').returncode, 2)
+
 
 class Contract(unittest.TestCase):
     def test_workflow_ships_to_cc_and_only_drives_the_cli(self):

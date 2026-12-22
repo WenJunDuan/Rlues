@@ -10,6 +10,7 @@ const frontmatter = require('../lib/frontmatter.cjs');
 const { treeSha, treeFiles } = require('../lib/tree-sha.cjs');
 const { reviewIgnore, sourceRoot } = require('../core.cjs');
 const h1 = require('../rules/h1-design.cjs');
+const h3 = require('../rules/h3-review.cjs');
 const { excludedCommits, sprintChanges } = require('./lib/review-changes.cjs');
 const affected = require('./lib/affected-tests.cjs');
 const { packetText } = require('./lib/review-packet.cjs');
@@ -17,7 +18,7 @@ const { verdictMismatch, findingLine, recheckSections, roundGate, book } = requi
 
 const USAGE = `usage:
   athena review prepare [--scope implementation|design] [--recheck <accepted run id>] [--user-approved]
-  athena review accept --run <id|latest> [--file <reviewer output> | stdin] [--tokens <reviewer tokens>] [--reviewer-agent <id>] [--family anthropic|openai|xai|…] [--platform cc|cx|pi]
+  athena review accept --run <id|latest> [--file <reviewer output> | stdin] [--tokens <reviewer tokens>] [--reviewer-agent <id>] [--family anthropic|openai|xai|…] [--author-family <family>[,<family>]] [--platform cc|cx|pi]
   athena review show [--run <id|latest>]`;
 const FINDING_TAGS = new Set(['default-behavior', 'denylist', 'guard-scope', 'cross-repo-order', 'contract', 'migration', 'ui', 'test-gap', 'security', 'other']);
 const SPECIAL_LOCATION = /^(?:evidence|packet|design):/;
@@ -182,8 +183,10 @@ function publishReview(ctx, record, ledger, tokens) {
 }
 
 function accept(argv, io) {
-  const { flags: f } = flags(argv, { run: 'str', file: 'str', 'reviewer-agent': 'str', family: 'str', platform: 'str', tokens: 'str' });
+  const { flags: f } = flags(argv, { run: 'str', file: 'str', 'reviewer-agent': 'str', family: 'str', 'author-family': 'str', platform: 'str', tokens: 'str' });
   if (f.tokens !== undefined && !/^\d+$/.test(f.tokens)) throw refuse(`--tokens ${f.tokens}: give the reviewer's token count as a whole number`, acceptCmd(f.run));
+  const authors = f['author-family'] === undefined ? [] : f['author-family'].split(',').map(h3.familyName);
+  if (authors.some(name => !/^[a-z][a-z0-9_-]*$/.test(name))) throw refuse(`--author-family "${f['author-family']}": give family names (anthropic, openai, xai, …), comma-separated`, acceptCmd(f.run));
   let ctx;
   try { ctx = requireCtx(io); } catch (error) { throw Object.assign(error, { next: 'athena init' }); }
   if (!ctx.sprintDir) throw refuse('no sprint in flight', 'athena status');
@@ -238,10 +241,13 @@ function accept(argv, io) {
     ac_sha: acSha(design), output_sha: outputSha,
     verdict: parsed.verdict, findings: parsed.findings,
     reviewer: { platform: f.platform || null, agent_id: f['reviewer-agent'] || null, family: f.family || process.env.ATHENA_REVIEWER_FAMILY || 'unknown' },
+    ...(authors.length ? { author: { families: authors } } : {}),
     accepted_at: new Date().toISOString(),
   };
   publishReview(ctx, record, ledger, f.tokens === undefined ? undefined : Number(f.tokens));
   io.stdout.write(`review ${run}: ${parsed.verdict}, ${parsed.findings.length} finding(s) → sprints/${ctx.sprint}/review.json\n`);
+  const family = h3.crossFamily(ctx, record);
+  if (family) io.stderr.write(`advisory ${family.reason}\n`);
   if (parsed.verdict === 'PASS') return 0;
   const next = parsed.verdict === 'CONCERNS'
     ? 'if current, record findings as debt and continue to ship'

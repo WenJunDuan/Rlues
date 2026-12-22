@@ -18,7 +18,7 @@ disable-model-invocation: true
 
 | 字段 | 含义 |
 |---|---|
-| `flags.cross_family_review: true` | reviewer 必须与作者不同模型家族（H3 硬门），同家族或家族未知时 ship 被拦 |
+| `flags.cross_family_review: true` | reviewer 与作者须不同模型家族（H3 硬门），同族或未知都拦。作者家族取自 `writer dispatch` 记录或 accept 的 `--author-family` |
 | `flags.bugfix_test_lock: true` | Bugfix 复现测试记红后被改时提示（A9） |
 | `flags.cc_workflows: true` | CC 用 `athena-review` workflow 跑独立 review |
 | `parallel_writers: N` | 并行写者数；≥2 触发红区隔离（H4） |
