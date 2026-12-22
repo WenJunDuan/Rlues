@@ -1,6 +1,18 @@
 'use strict';
 // Shared CLI plumbing: context, argument flags, dates.
 const context = require('../../lib/context.cjs');
+const fs = require('fs');
+const path = require('path');
+const { randomUUID } = require('crypto');
+
+function atomicWrite(file, data, mode = fs.statSync(file, { throwIfNoEntry: false })?.mode) {
+  const tmp = path.join(path.dirname(file), `.athena-${randomUUID()}.tmp`);
+  try {
+    fs.writeFileSync(tmp, data, { flag: 'wx', mode });
+    if (mode !== undefined) fs.chmodSync(tmp, mode);
+    fs.renameSync(tmp, file);
+  } finally { fs.rmSync(tmp, { force: true }); }
+}
 
 class UsageError extends Error {}
 
@@ -33,4 +45,4 @@ const today = () => new Date().toISOString().slice(0, 10);
 // `athena migrate --to 10.1` target), not the release: 10.1.5 kept the schema. Nothing gates on it.
 const STATE_VERSION = '10.1';
 
-module.exports = { requireCtx, flags, today, UsageError, STATE_VERSION };
+module.exports = { atomicWrite, requireCtx, flags, today, UsageError, STATE_VERSION };

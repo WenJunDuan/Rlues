@@ -1,5 +1,5 @@
 'use strict';
-// athena install --platform cc,cx[,pi] [--dry-run] [--home <dir>] [--dist <dist root>]
+// athena install --platform cc,cx[,pi] [--dry-run] [--no-backup] [--home <dir>] [--dist <dist root>]
 // Core → ~/.athena/<release>/ + ~/.athena/current; adapter files per platform; config files merged
 // (user keys kept); 9.9.9 files 10.1 no longer ships are moved into the backup. See also rollback, doctor.
 const os = require('os');
@@ -22,11 +22,11 @@ function shellPathHint(home, env) {
 
 function main(argv, io) {
   let f;
-  try { f = flags(argv, { platform: 'str', 'dry-run': 'bool', home: 'str', dist: 'str' }).flags; }
+  try { f = flags(argv, { platform: 'str', 'dry-run': 'bool', 'no-backup': 'bool', home: 'str', dist: 'str' }).flags; }
   catch (error) { io.stderr.write(`athena install: ${error.message}\n`); return 2; }
   const platforms = String(f.platform || '').split(',').map(s => s.trim()).filter(Boolean);
   if (!platforms.length || platforms.some(p => !PLATFORMS.has(p))) {
-    io.stderr.write('usage: athena install --platform cc,cx[,pi] [--dry-run] [--home <dir>] [--dist <dist root>]\n');
+    io.stderr.write('usage: athena install --platform cc,cx[,pi] [--dry-run] [--no-backup] [--home <dir>] [--dist <dist root>]\n');
     return 2;
   }
   const major = Number(process.versions.node.split('.')[0]);
@@ -44,15 +44,15 @@ function main(argv, io) {
     io.stdout.write(`${summary}\n`);
     for (const a of p.actions.filter(x => x.action !== 'write')) io.stdout.write(`  ${a.action} ${a.dest}\n`);
     io.stdout.write(shellPathHint(home, io.env || process.env));
-    io.stdout.write('(dry-run: nothing changed)\n');
+    io.stdout.write(f['no-backup'] ? '(dry-run: nothing changed; no backup on install)\n' : '(dry-run: nothing changed)\n');
     return 0;
   }
   for (const n of p.notes) io.stderr.write(`note: ${n}\n`);
   let record;
-  try { record = apply(home, p, platforms); }
+  try { record = apply(home, p, platforms, Boolean(f['no-backup'])); }
   catch (error) { io.stderr.write(`athena install: failed: ${error.message}\n`); return 1; }
-  io.stdout.write(`${summary}\nbackup: ${path.join(home, '.athena/backups', record.ts)}\n` +
-    `CLI: add ${path.join(home, '.athena/bin')} to PATH for \`athena\`; \`athena doctor\` checks the install; \`athena rollback\` undoes it.\n` +
+  io.stdout.write(`${summary}\n${f['no-backup'] ? 'no backup (--no-backup)' : `backup: ${path.join(home, '.athena/backups', record.ts)}`}\n` +
+    `CLI: add ${path.join(home, '.athena/bin')} to PATH for \`athena\`; \`athena doctor\` checks the install${f['no-backup'] ? '.' : '; \`athena rollback\` undoes it.'}\n` +
     (platforms.includes('pi') ? `Pi: install the package with \`pi install ${path.join(home, '.athena/current/pi/plugin')}\` (待验证 on Pi 0.87).\n` : ''));
   io.stdout.write(shellPathHint(home, io.env || process.env));
   return 0;
