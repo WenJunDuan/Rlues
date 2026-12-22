@@ -1,6 +1,6 @@
 # 门禁
 
-一个门禁核（`~/.athena/current/hook.cjs`），三端同一套规则。硬门失败即拦并给改法，提示项只提醒。规则表见 [stages.md](stages.md)。
+三端同一个门禁核（`~/.athena/current/hook.cjs`）。硬门拦下并给改法，提示项只提醒。规则表见 [stages.md](stages.md)。
 
 ## 硬门
 
@@ -12,14 +12,15 @@
 | H4 | 派子 agent | Refactor / System 或 `parallel_writers ≥2` 时写者要隔离，见 [execution.md](execution.md) |
 | H5 | 执行 shell | 不在危险命令表；推送本项目只在 ship、brainstorm、roadmap 或空闲时；不直接改门禁账本 |
 
-- H2 / H3 由 `athena ship` 强制。停止时同一 sprint 同一原因最多拦两次，第三次放行并在 issues.md 记一行，之后不再重复；换了原因或通过一次后重新生效。只读会话（`ATHENA_READONLY=1`、计划模式）不拦停止。
-- 源码树不含 `.ai_state` 和 design 的 `review_ignore`。改了源码，旧证据和旧审查就对不上，这是设计。
+- H2 / H3 由 `athena ship` 强制。停止时同一 sprint 同一原因最多拦两次，第三次放行并在 issues.md 记一行，之后不再重复；换了原因、sprint 或通过一次后重新计。开了 `cross_family_review`，同族或家族未知一直拦。只读会话（`ATHENA_READONLY=1`、计划模式）不拦停止。
+- 源码树不含 `.ai_state` 和 design 的 `review_ignore`。改了源码，旧证据和旧审查就对不上。
+- `review prepare --user-approved`（第 3 轮起）仅用户亲口同意时使用。
 - 跨仓 sprint：design 写 `repo: "<路径>"`，`base_commit` 用那个仓的提交，证据与审查绑定那个仓。
 - docs 证据（`grep -F … <file>.md`）认源码树内的 markdown 与 `.ai_state/docs/**`。
 
 ## H5 认得什么
 
-目标按命令文本能证明的值判断：变量在命令最前面用字面值赋一次；`for x in a b` 的字面列表；`cat` / `tee` 写文件的引号 heredoc 正文算数据。证明不了的照旧拦：命令替换取的值、`source` / `eval` 之后的变量、接在 `&&` 后又被 `;` 断开的赋值、循环体里的 `cd`。
+目标按命令文本能证明的值判断：变量在命令最前面用字面值赋一次；`for x in a b` 的字面列表；`cat` / `tee` 写文件的引号 heredoc 正文算数据。`find … -delete` 按起点判，当前 worktree 与临时目录内放行；`--mirror` 算强推。证明不了的照旧拦：命令替换取的值、`source` / `eval` 之后的变量、接在 `&&` 后又被 `;` 断开的赋值、循环体里的 `cd`。
 
 ## 证据可证明性
 
@@ -36,4 +37,4 @@
 
 ## 豁免
 
-`athena exemption add --key <key> --until <YYYY-MM-DD> --reason "<理由>"`，≤14 天，`list` / `remove --key` 查看与撤销，增删写审计行。key：`h4_worktree`、`skip_runtime_verify`、`skip_polish`、`skip_architecture_check`、`harness_target_outside_repo`、`skip_ac_coverage`。
+`athena exemption add --key <key> --until <YYYY-MM-DD> --reason "<理由>"`，≤14 天，`list` / `remove --key` 查看与撤销。key：`h4_worktree`、`skip_runtime_verify`、`skip_polish`、`skip_architecture_check`、`harness_target_outside_repo`、`skip_ac_coverage`。
