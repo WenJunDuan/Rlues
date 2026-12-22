@@ -123,6 +123,34 @@ class FrozenParity(unittest.TestCase):
 class ThroughEveryAdapter(unittest.TestCase):
     """The same verdicts arrive through each platform's own payload and blocking protocol."""
 
+    def test_commit_forms_are_never_blocked(self):
+        root = project(tmpdir(self), path='Feature', stage='impl')
+        for platform in PLATFORMS:
+            for command in (
+                'git commit -m "Fixed stuff."',
+                'git commit -m "fix(x): y"',
+                'git commit -am "Fixed stuff."',
+                'git commit -m"Fixed"',
+                'git commit -qam"Fixed"',
+                'git commit -am"fix(x): y"',
+                'git -C repo commit --message="no scope"',
+                'git commit -m "fix(x): ends in a period."',
+                'git commit -m "fix(x): ' + '字' * 51 + '"',
+                'git commit -m "fix(x): ' + '字' * 50 + '" -m "Explain why."',
+                'git commit -m "fix(x): y\n\nExplain why."',
+                'echo \'git commit -m "Fixed stuff."\'',
+                'git commit -F message.txt',
+                'git commit -F -message.txt',
+                'git commit --author "-mike <mike@example.invalid>" -m "fix(x): y"',
+                'git commit -Fam.txt',
+                'git commit -tam.txt',
+                'git commit -- -m',
+                'git commit -- -am',
+            ):
+                with self.subTest(platform=platform, command=command):
+                    verdict = call(platform, 'bash', root, command=command)
+                    self.assertFalse(verdict.blocked, verdict.reason)
+
     def test_three_platforms_agree(self):
         root = project(tmpdir(self), path='Feature', stage='impl')
         samples = [(c, False) for c in LIVE_FORMS[:6] + BENIGN[:4]] + [(c, True) for c in NON_NARROW[::4] + DANGERS[:6]] \
