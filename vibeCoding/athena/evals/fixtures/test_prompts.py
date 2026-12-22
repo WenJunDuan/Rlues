@@ -276,7 +276,7 @@ class Prompts(unittest.TestCase):
         self.assertIn('合计同时 ≤4', refs_text['writers'])   # user 12-08 CT
         # 10.4 dedup: each of these lives in one place only.
         session = {n: f.read_text(encoding='utf-8') for n, f in ((f.name, f) for f in (self.out('claude') / '.claude/skills/athena-session').rglob('*.md'))}
-        for needle, home in (('合计同时 ≤4', 'writers.md'), ('不过度设计', 'writers.md'), ('| 难度 | 写者（开工） | review |', 'models.md')):
+        for needle, home in (('合计同时 ≤4', 'writers.md'), ('不过度设计', 'writers.md'), ('| 任务 | 用 | 升级 |', 'models.md')):
             with self.subTest(needle=needle):
                 self.assertEqual([n for n, t in session.items() if needle in t], [home])
         self.assertIn('先用表格和用户核对 5 类', refs_text['open'])
