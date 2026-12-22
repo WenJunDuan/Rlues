@@ -60,9 +60,10 @@ class ClaudeSettings(unittest.TestCase):
             self.assertIn(rule, ask)
         self.assertFalse(any(rule.startswith(('Bash(git ', 'PowerShell(git ')) for rule in ask))
 
-    def test_fable_advisor_can_fetch_feature_flags(self):
+    def test_template_pins_opus_without_advisor(self):
         settings = cc()
-        self.assertEqual((settings['model'], settings['advisorModel']), ('claude-opus-5-6', 'fable'))
+        self.assertEqual(settings['model'], 'claude-opus-5-6')
+        self.assertNotIn('advisorModel', settings)
         blockers = {'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC', 'CLAUDE_CODE_DISABLE_FEATURE_FLAGS',
                     'DISABLE_GROWTHBOOK', 'DISABLE_TELEMETRY', 'DO_NOT_TRACK', 'CLAUDE_CODE_DISABLE_ADVISOR_TOOL'}
         self.assertFalse(blockers.intersection(settings['env']))

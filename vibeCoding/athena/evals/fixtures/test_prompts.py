@@ -360,9 +360,8 @@ class Rules103(unittest.TestCase):
 
     def test_ac2_session_references_absorb_local_rules(self):
         models = (self.REFS / 'models.md').read_text(encoding='utf-8')
-        for needle in ('| 难度 | 写者（开工） | review |', 'Opus 5.5', 'Fable', 'Haiku 5.5', 'Sonnet 5.5',
-                       '只查资料（摘事实带出处）、对账、简单写入；对照分析、设计、完善与 review 不用 grok，交 Claude（用户 12-07 CP）',
-                       '记账（design / log / ADR）由主 agent 写'):
+        for needle in ('| 任务 | 用 | 升级 |', 'Opus 5.6 medium', 'Opus 5.6 high', 'Sonnet 5.6 low', 'Fable',
+                       '只摘事实带出处', 'design / ADR 由主 agent 写'):
             self.assertIn(needle, models)
         writers = (self.REFS / 'writers.md').read_text(encoding='utf-8')
         self.assertIn('(models.md)', writers)
