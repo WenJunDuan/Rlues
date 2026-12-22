@@ -6,7 +6,12 @@ import subprocess
 import time
 import unittest
 
-import yaml
+try:
+    import yaml
+except ModuleNotFoundError as error:
+    if error.name != 'yaml':
+        raise
+    raise ImportError('Fixture requires PyYAML; use uv run --no-project --with pyyaml python -m unittest test_state_regressions') from None
 
 from gate_harness import ENV, GATE, athena, git, tmpdir
 from test_state_cli import MONTH, Migration, fm, ok, ship_ready, snapshot, v2project
