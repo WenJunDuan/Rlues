@@ -10,6 +10,12 @@
 - `athena status` 加 `--sections`、`--section <名>`（可加 `--brief`）、`--where <刀>`；开场队列改读 SPRINTS.md，没有它才读 queue.md。
 - `athena tidy` 按「归档 / 直接删 / 留下和原因」报告。了结满一周的刀单行、sprint、一次性文档移到 `archive/`；没做完或还被引用的留下。`.runtime` 里不是 athena 写的过期文件只列出，加 `--purge` 才删。`--layout` 给刀单加分区索引、并掉 queue.md，不加时只提示。
 - 新项目只建 SPRINTS.md。旧项目不用迁移。
+- 任务不丢：`athena status --check` 逐行比对近 7 天的刀单，没做完的行消失又没写去向就点名并返回 1，`tidy` 遇到未提交的丢行拒绝整理；同时列出做了一半的、可能早做完的和写法不清的。`--report <文件>` 把回报里的余项对照刀单，`--said latest` 列出用户在会话里说过的每一句，运行中插入的也在内。`athena ship` 在中文刀单里写「已合入」，不再直接算完成。
+- 新增 intake.md（任务进出与插队）、release.md（数据、发布、观察）、context.md（上下文预算与工具）、user.md（与用户的约定）。每份参考开头写「何时读」。
+- 一个会话做多刀时默认快写快合、结尾集中审最多 3 轮。动老功能先列同类实现，两处以上定一个主人并迁完；简报与回报各加一行。
+- 门禁：没写 AC 从拦写文件改成提示，由 `athena ship` 拒绝；Refactor / System 的第一个写者没隔离只提示，第二个仍拦；审查 3 轮内直接走。不可逆、对外、泄密、伪造完成照旧硬拦。
+- 新提示三条：派工没写 model / effort、用户中途新说的事先记刀单、压缩后列出在做的。全部提示同一原因每会话一次，合计不超过 1,500 字节。
+- `athena writer limit <n>` 临时调写者上限，默认到第二天。Codex 的 hook 事件 5 → 4：PostCompact 改挂 SessionStart 的 `compact`。
 
 ## 10.9.0 — 按触发数据瘦身，流程按开发链重排
 
