@@ -5,6 +5,7 @@ file; 73 breaker releases from one sprint.
 """
 import json
 import unittest
+from unittest import mock
 
 from gate_harness import GOOD_DESIGN, PLATFORMS, call, green, project, set_index, tmpdir
 
@@ -112,11 +113,21 @@ class ShipStop(unittest.TestCase):
 
     def test_read_only_session_is_not_held_at_ship(self):
         root = project(tmpdir(self), path='Feature', stage='ship', design=GOOD_DESIGN)
-        self.assertFalse(call('cx', 'stop', root, env={'ATHENA_READONLY': '1'}).blocked)
+        for platform in PLATFORMS:
+            with self.subTest(platform=platform):
+                self.assertFalse(call(platform, 'stop', root, env={'ATHENA_READONLY': '1'}).blocked)
+                for command in ('rm -rf /', 'git push -f origin main'):
+                    self.assertTrue(call(platform, 'bash', root, command=command, env={'ATHENA_READONLY': '1'}).blocked)
         self.assertFalse((root / '.ai_state/.runtime/gate-ledger.jsonl').exists())
-        self.assertTrue(call('cx', 'stop', root).blocked)
-        for command in ('rm -rf /', 'git push -f origin main'):
-            self.assertTrue(call('cx', 'bash', root, command=command, env={'ATHENA_READONLY': '1'}).blocked)
+        for platform in PLATFORMS:
+            self.assertTrue(call(platform, 'stop', root, session=platform).blocked)
+
+    def test_read_only_pi_settles_without_a_continue(self):
+        from test_pi_hard_stop import pi
+        root = project(tmpdir(self), path='Feature', stage='ship', design=GOOD_DESIGN)
+        with mock.patch.dict('gate_harness.ENV', {'ATHENA_READONLY': '1'}):
+            self.assertEqual(pi(root, 'agent_before_settle', outcome='completed'), {'warnings': []})
+        self.assertIs(pi(root, 'agent_before_settle', outcome='completed').get('continue'), True)
 
 
 if __name__ == '__main__':

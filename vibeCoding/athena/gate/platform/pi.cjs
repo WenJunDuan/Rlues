@@ -61,7 +61,8 @@ function normalize(payload, argEvent) {
   const cwd = path.resolve(String(p.cwd || process.cwd()));
   let event = EVENTS[raw] || 'other';
   if (event === 'stop') event = stopEvent(p, raw);
-  const ev = { platform: 'pi', event, raw_event: raw, cwd, session_id: String(p.session_id || '') };
+  const ev = { platform: 'pi', event, raw_event: raw, cwd, session_id: String(p.session_id || ''),
+    readonly: process.env.ATHENA_READONLY === '1' }; // as cc / cx (platform/cc.cjs base)
   ev.tool = toolKind(p.toolName);
   if (ev.tool === 'write') {
     const files = [input.path, input.file_path].filter(Boolean).map(String);
