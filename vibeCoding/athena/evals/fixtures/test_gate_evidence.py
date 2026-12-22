@@ -511,31 +511,5 @@ class RunOverSsh(unittest.TestCase):
                 self.assertNotIn('vm', row)
 
 
-class Collector(unittest.TestCase):
-    """Fallback: a validation command seen by post_tool is recorded with each platform's exit semantics."""
-
-    def test_platform_exit_semantics(self):
-        root = project(tmpdir(self), design=GOOD_DESIGN)
-        call('cc', 'post_bash', root, command='npm test')                       # CC: no exit_code, not interrupted → 0
-        call('cc', 'post_bash_fail', root, command='npm test')                  # PostToolUseFailure → 1
-        call('cx', 'post_bash', root, command='cargo test', exit=2)
-        call('pi', 'post_bash', root, command='go test ./...')                  # isError false → 0
-        call('pi', 'post_bash_fail', root, command='go test ./...')             # isError true → 1
-        call('cc', 'post_bash', root, command='ls -la')                         # not a validation command
-        call('cc', 'post_bash', root, command='node ~/.athena/current/cli.cjs run -- npm test')  # recorded by athena run itself
-        rows = records(root)
-        self.assertEqual([(r['platform'], r['exit'], r['source']) for r in rows],
-                         [('cc', 0, 'collector'), ('cc', 1, 'collector'), ('cx', 2, 'collector'), ('pi', 0, 'collector'), ('pi', 1, 'collector')])
-        self.assertEqual([r['provable'] for r in rows], [True, True, True, True, True])
-
-    def test_unprovable_shapes_are_recorded_unprovable(self):
-        root = project(tmpdir(self), design=GOOD_DESIGN)
-        for platform in PLATFORMS:
-            call(platform, 'post_bash', root, command='npm test | tail -3', exit=0)
-        rows = records(root)
-        self.assertEqual(len(rows), 3)
-        self.assertTrue(all(r['provable'] is False and r['reason'] == 'pipeline_without_pipefail' for r in rows))
-
-
 if __name__ == '__main__':
     unittest.main()

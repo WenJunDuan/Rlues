@@ -3,7 +3,6 @@
  *
  * 进程内调用 vendored 门禁核 `../core/gate/hook.cjs`（与 ~/.athena/<ver>/ 同字节，由 build.mjs 生成）:
  *   tool_call           → pre_tool  （H1 设计先行 / H5 shell 安全）→ {block, reason}
- *   tool_result         → post_tool （兜底证据采集）
  *   agent_before_settle → stop      （ship 时 H2 证据 / H3 审查）→ {entries, continue: true} 硬停（Pi ≥ 0.87）
  *   agent_end           → 硬停可用时不评估（否则一次收尾计两次，熔断提前）；Pi < 0.87 回退 followUp 软纠偏
  * 判定与返回形态都在 `core/gate/platform/pi.cjs`（有 fixture），本文件只转发。
@@ -54,13 +53,6 @@ export default function (pi: ExtensionAPI) {
     const out = gate("tool_call", { toolName: event.toolName, input: event.input ?? {} }, ctx.cwd ?? process.cwd());
     if (out.block) return { block: true, reason: out.reason };
     for (const w of out.warnings ?? []) notify(ctx, w, "warning");
-  });
-
-  pi.on("tool_result", async (event: any, ctx: any) => {
-    gate("tool_result", {
-      toolName: event.toolName, input: event.input ?? {}, isError: event.isError,
-      exitCode: event.structuredContent?.exit_code ?? event.details?.exitCode,
-    }, ctx.cwd ?? process.cwd());
   });
 
   if (hardStop) {

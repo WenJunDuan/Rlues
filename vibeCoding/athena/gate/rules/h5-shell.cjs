@@ -180,9 +180,12 @@ function analyze(command, depth = 0, policyState = {}) {
       actions.push(...nested.actions.map(p => ({ ...p, contexts: [commandPrefix(parsed, itemIndex + 1), ...(p.contexts || [])] })));
     }
     if (item.forwarded != null) continue;
-    const launch = policy.launchError(name, seen, state.current);
+    // One argv per loop round: a second model hidden behind a permitted first one is still judged.
+    const rounds = Math.max(1, ...item.args.map(token => token.options?.length || 1));
+    const argvs = Array.from({ length: rounds }, (_, n) => item.args.map(token => (token.options ? token.options[n % token.options.length] : token.value)));
+    const launch = argvs.map(argv => policy.launchError(name, argv, state.current)).find(Boolean);
     if (launch) return { danger: launch, fix: '--model 写字面型号；型号要查时先单独跑 `grok models`' };
-    const broad = state.warnings && policy.broadCheck(name, seen);
+    const broad = state.warnings && policy.broadCheck(name, argvs[0]);
     if (broad && !state.warnings.length && state.current()?.stage !== 'ship') {
       state.warnings.push({ rule: 'R18', message: broad + ' 会跑整组。会话中途只跑本刀单点，根全量留到会话末。' });
     }
@@ -265,28 +268,4 @@ function check(ev, current, warnings = []) {
   return null;
 }
 
-// Only argument-free short flags can precede an option with an argument in the same cluster.
-const COMMIT_MESSAGE = /^(?:--message(?:=([\s\S]*))?|-[aeinopqsvz]*m([\s\S]+)?)$/;
-const COMMIT_OPTION_WITH_VALUE = /^(?:-[aeinopqsvz]*[cCFtU]|--(?:git-dir|work-tree|namespace|config-env|file|author|date|reuse-message|reedit-message|fixup|squash|trailer|template|cleanup|unified|inter-hunk-context|pathspec-from-file))$/;
-
-/** Advisory for inline commit subjects visible to the shell lexer. */
-function commitWarnings(command) {
-  for (const { name, args } of words.parse(activeText(command || '').active)) {
-    if (name !== 'git' || words.gitSubcommand(args) !== 'commit') continue;
-    let nextOption = 0;
-    const i = args.findIndex(({ value }, index) => {
-      if (index < nextOption) return false;
-      if (COMMIT_OPTION_WITH_VALUE.test(value)) nextOption = index + 2;
-      return value === '--' || COMMIT_MESSAGE.test(value);
-    });
-    if (i < 0 || args[i].value === '--') continue;
-    const [, long, short] = COMMIT_MESSAGE.exec(args[i].value);
-    const message = long ?? short ?? args[i + 1]?.value ?? '';
-    const header = message.split('\n', 1)[0].trimEnd();
-    if (/^(?:feat|fix|refactor|perf|docs|test|chore|ci|style|revert)\([^\s()]+\): \S.{0,49}$/u.test(header) && !/[.。]$/.test(header)) continue;
-    return [{ rule: 'H5', message: 'commit message format: use <type>(<scope>): <subject> (up to 50 subject characters, no final period)' }];
-  }
-  return [];
-}
-
-module.exports = { check, analyze, activeText, commitWarnings, PUSH_OK_STAGES };
+module.exports = { check, analyze, activeText, PUSH_OK_STAGES };

@@ -1,5 +1,5 @@
 'use strict';
-// A1–A11 advisory checks (design §5.4): warn, never block. Each check is isolated; an internal
+// A2–A9, A11 advisory checks (design §5.4): warn, never block. Each check is isolated; an internal
 // error is itself a warning (allow + warn).
 const fs = require('fs');
 const path = require('path');
@@ -7,11 +7,9 @@ const frontmatter = require('../lib/frontmatter.cjs');
 const exemptions = require('../lib/exemptions.cjs');
 const issues = require('../lib/issues.cjs');
 const evidence = require('../lib/evidence.cjs');
-const ledger = require('../lib/ledger.cjs');
+const ledgers = require('../cli/lib/hot-ledgers.cjs');
 const { git } = require('../lib/context.cjs');
-const { readReview, FAMILY } = require('./h3-review.cjs');
 
-const GENERATOR_PATHS = new Set(['Feature', 'Refactor', 'System']);
 const RED = new Set(['Refactor', 'System']);
 const PROMISE = /(记|登|转|→)\s*`?(?:vm-pending|issues)(?!\.md)/;
 
@@ -22,13 +20,6 @@ const skipped = (ctx, key) => Boolean(exemptions.active(ctx, key)) || ctx.index[
 const logText = (ctx) => ['log.md', 'session-log.md'].map(n => read(sprintFile(ctx, n)) || '').join('\n');
 
 const CHECKS = {
-  /** A1 writer provenance (D1: was a hard gate). */
-  A1(ctx) {
-    if (!GENERATOR_PATHS.has(ctx.path) || !ctx.sprintDir) return null;
-    if (fs.existsSync(sprintFile(ctx, 'external-writer.json'))) return null;
-    if (ledger.hasSubagent(ctx.runtime, r => r.sprint === ctx.sprint && /generator|writer/i.test(String(r.type || '')))) return null;
-    return 'no generator/external writer recorded for this sprint (main agent wrote the code?) — fine for small changes; otherwise note the writer in log.md';
-  },
   /** A2 R/S runtime-verify and polish before review. */
   A2(ctx) {
     if (!RED.has(ctx.path) || !ctx.sprintDir) return null;
@@ -95,9 +86,10 @@ const CHECKS = {
       const size = Buffer.byteLength(read(path.join(ctx.aiState, '_index.md')) || '');
       if (size > 3072) notes.push(`_index.md ${size} B (>3 KB)`);
     }
-    for (const name of ['queue.md', 'SPRINTS.md']) {
-      const size = Buffer.byteLength(read(path.join(ctx.aiState, name)) || '');
-      if (size > 16384) notes.push(`${name} ${size} B (>16 KB)`);
+    // A big ledger of open work is the user's plan, not a mess: only finished rows are worth a tidy.
+    for (const name of ledgers.NAMES) {
+      const plan = ledgers.plan(ctx.aiState, name);
+      if (plan?.moved) notes.push(`${name} ${Buffer.byteLength(plan.original)} B (>16 KB) with ${plan.moved} finished row(s)`);
     }
     // Ledger diet: tracked .ai_state files >200 KB (screenshots, PDFs, dumps). athena's own archive outputs are
     // excepted: month packs, `<ledger>-YYYY-MM` / `-YYYY-qN` packs and month files, and the archive redirect table.
@@ -128,13 +120,6 @@ const CHECKS = {
     try { mtime = fs.statSync(path.resolve(ctx.root, repro)).mtimeMs; } catch (_) { return `repro_test ${repro} not found`; }
     return mtime > Date.parse(red.ts) ? `repro_test ${repro} was modified after its red record ${red.id}` : null;
   },
-  /** A10 reviewer and author from the same model family. */
-  A10(ctx, ev) {
-    if (!ctx.sprintDir || ctx.flags.cross_family_review) return null;
-    const { data } = readReview(ctx);
-    const author = FAMILY[ev.platform];
-    return data && author && data.reviewer && data.reviewer.family === author ? `reviewer family ${author} equals the author's` : null;
-  },
   /** A11 a stretch goal (R27) needs its baseline and budget written before work starts. */
   A11(ctx) {
     const design = (read(sprintFile(ctx, 'design.md')) || '').replace(/<!--[\s\S]*?-->/g, '');
@@ -146,7 +131,7 @@ const CHECKS = {
 };
 
 const AT = {
-  ship: ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A9', 'A10', 'A11'],
+  ship: ['A2', 'A3', 'A4', 'A5', 'A6', 'A9', 'A11'],
   session: ['A7', 'A8', 'A11'],
 };
 

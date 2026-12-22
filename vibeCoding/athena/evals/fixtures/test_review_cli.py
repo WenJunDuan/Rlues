@@ -298,7 +298,7 @@ class GatePits(unittest.TestCase):
         ok(self, accept(root, 'VERDICT: PASS\n'))
         ok(self, athena('ship', cwd=root))
 
-    def test_pit5_same_reviewer_again_is_only_advisory(self):
+    def test_pit5_same_reviewer_again_never_blocks(self):
         root = v2project(tmpdir(self))
         ready(self, root)
         for i in range(2):
@@ -306,14 +306,13 @@ class GatePits(unittest.TestCase):
             ok(self, accept(root, f'- [P3] app.js:1 — note {i}\nVERDICT: PASS\n', '--family', 'anthropic', '--reviewer-agent', 'same-one'))
         ok(self, athena('sprint', 'stage', 'ship', cwd=root))
         self.assertFalse(call('cc', 'stop', root).blocked, 'same reviewer twice never blocks')
-        self.assertIn('advisory A10', call('cc', 'prompt', root).context)
 
     def test_pit6_10_no_tracker_or_receipt_needed_and_pit8_latest(self):
         root = v2project(tmpdir(self))
         ready(self, root)
         ok(self, athena('review', 'prepare', cwd=root))
         ok(self, athena('review', 'prepare', cwd=root))
-        ok(self, accept(root, 'VERDICT: PASS\n'))  # --run latest, no SubagentStart, no dispatch receipt
+        ok(self, accept(root, 'VERDICT: PASS\n'))  # --run latest, no dispatch receipt
         runs = sorted((p for p in (root / '.ai_state/.runtime/review').iterdir() if p.is_dir()), key=lambda p: p.stat().st_mtime)
         self.assertEqual(json.loads((root / '.ai_state/sprints/s-x/review.json').read_text())['run'], runs[-1].name)
         self.assertFalse((root / '.ai_state/.runtime/subagents.jsonl').exists())

@@ -1,6 +1,6 @@
 'use strict';
-// Evidence (design §8, D5): `athena run` records real exit codes; the post_tool collector is
-// the fallback with the 9.9.9 provability rules. Records live in the MAIN checkout's
+// Evidence (design §8, D5): `athena run` records real exit codes; the only writer.
+// Records live in the MAIN checkout's
 // .ai_state/.runtime/evidence/<sprint>.jsonl (a reclaimed worktree loses nothing) and are
 // valid only while their tree_sha equals the current source tree.
 const fs = require('fs');

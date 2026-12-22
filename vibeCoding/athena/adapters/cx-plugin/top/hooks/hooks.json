@@ -37,40 +37,6 @@
         ]
       }
     ],
-    "PostToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/usr/bin/env node \"${PLUGIN_ROOT}/gate/hook.cjs\" PostToolUse --platform cx",
-            "timeout": 60
-          }
-        ]
-      }
-    ],
-    "SubagentStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/usr/bin/env node \"${PLUGIN_ROOT}/gate/hook.cjs\" SubagentStart --platform cx",
-            "timeout": 5
-          }
-        ]
-      }
-    ],
-    "SubagentStop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/usr/bin/env node \"${PLUGIN_ROOT}/gate/hook.cjs\" SubagentStop --platform cx",
-            "timeout": 5
-          }
-        ]
-      }
-    ],
     "Stop": [
       {
         "hooks": [

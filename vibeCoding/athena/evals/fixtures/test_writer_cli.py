@@ -14,13 +14,6 @@ def record(root, slug='s-x'):
     return json.loads((root / f'.ai_state/sprints/{slug}/external-writer.json').read_text(encoding='utf-8'))
 
 
-def a1(root):
-    """Advisory A1 (writer provenance) for the project, as the ship gate would compute it."""
-    script = ("const ctx=require(process.argv[1]+'/lib/context.cjs').load(process.argv[2]);"
-              "process.stdout.write(JSON.stringify(require(process.argv[1]+'/rules/advisory.cjs').CHECKS.A1(ctx)));")
-    return subprocess.run(['node', '-e', script, str(GATE), str(root)], capture_output=True, text=True, check=True).stdout
-
-
 def dispatch(testcase, root, *extra):
     run = ok(testcase, athena('writer', 'dispatch', '--tool', 'grok', '--family', 'xai', *extra, cwd=root))
     return run, Path(record(root)['worktree'])
@@ -75,11 +68,9 @@ class WriterDispatch(unittest.TestCase):
         self.assertIn('writer grok (xai, grok-5) [dispatched]', shown)
         self.assertEqual(json.loads(ok(self, athena('writer', 'status', '--json', cwd=root)).stdout)['branch'], 'writer/s-x-grok')
 
-    def test_record_satisfies_a1_and_window_turns_h4_on(self):
+    def test_dispatch_window_turns_h4_on(self):
         root = self.root
-        self.assertIn('no generator/external writer recorded', a1(root))
         dispatch(self, root)
-        self.assertEqual(a1(root), 'null')
         self.assertFalse(call('cc', 'agent', root, type='general-purpose', task='edit app.js', isolation='worktree').blocked)
         verdict = call('cc', 'agent', root, type='general-purpose', task='edit app.js')
         self.assertTrue(verdict.blocked)

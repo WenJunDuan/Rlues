@@ -82,17 +82,6 @@ class EvidenceAttribution(Fixture):
         ok(self, athena('run', '--', 'node', '--test', test, cwd=self.root))
         self.assertEqual(len(evidence(self.root, 'y-bug')), 1, 'the main checkout still records to the active sprint')
 
-    def test_collector_attributes_by_worktree(self):
-        mapped = self.worktree('proj-x', 'feat/x-feat')
-        other = self.worktree('proj-other', 'misc')
-        for platform in PLATFORMS:
-            with self.subTest(platform=platform):
-                before = len(evidence(self.root, 'x-feat'))
-                call(platform, 'post_bash', mapped, command='npm test', exit=0)
-                call(platform, 'post_bash', other, command='npm test', exit=1)
-                self.assertEqual(len(evidence(self.root, 'x-feat')), before + 1)
-                self.assertEqual(evidence(self.root, 'y-bug'), [])
-
 
 class BackgroundLoad(unittest.TestCase):
     """G-002: a backgrounded load next to a foreground check; only the foreground status decides."""

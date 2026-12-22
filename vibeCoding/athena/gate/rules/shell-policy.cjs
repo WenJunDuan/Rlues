@@ -28,6 +28,7 @@ function removalError(dir, targets, root) {
     if (!vague && glob && /[*?[]/.test(value) && below(realExisting(path.resolve(dir, glob[1])), temp)) continue;
     if (vague || /[{}*?[]/.test(value)) return deny('不用 ~、.. 和通配符，逐个写出路径（临时目录的子目录内可以用 前缀-*）');
     const dest = realExisting(path.resolve(dir, value));
+    if (inside(realExisting(os.homedir()), dest)) return deny('主目录不能删，写出要删的具体子目录');
     if (!below(dest, roots) && !ignoredCache(dest)) return deny('别的 worktree 用 git worktree remove；其余目录请用户执行');
   }
   return null;
@@ -75,12 +76,16 @@ function broadCheck(name, args) {
   if (name === 'affected-tests.mjs' && args.includes('--run')) return name;
   if (name === 'tsc' && !args.some(v => /^(?:-p|--project)(?:=|$)|\.[cm]?tsx?$|[^./]\/tsconfig[^/]*\.json$/.test(v))) return 'typecheck';
   if (name !== 'vitest' && name !== 'vitest.mjs') return null;
+  if (args.some(v => /^(?:related|-v|--version|-h|--help|--changed(?:=.*)?)$/.test(v))) return null;
   let files = 0;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (VITEST_VALUE.test(arg)) { i++; continue; }
-    if (arg.startsWith('-') || arg === 'run' || /^\d*>/.test(arg)) continue;
-    if (/[*?{}\[]/.test(arg) || !/\.[cm]?[jt]sx?(?::\d+)?$/.test(arg)) return 'vitest';
+    if (VITEST_VALUE.test(arg) || /^\d*(?:>>?|<)$/.test(arg)) { i++; continue; } // an option or redirection and its value
+    if (arg.startsWith('-') || arg === 'run' || /^\d*[<>]/.test(arg)) continue;
+    if (!/\.[cm]?[jt]sx?(?::\d+)?$/.test(arg)) {
+      if (/[$`]/.test(arg)) return null; // cannot tell which files: say nothing
+      if (arg.includes('/') || !/[.-]/.test(arg)) return 'vitest'; // a directory; `name.browser` is a filter
+    } else if (/\*\*|(?:^|\/)[*?\[][^/]*$/.test(arg)) return 'vitest';
     files++;
   }
   return files ? null : 'vitest';

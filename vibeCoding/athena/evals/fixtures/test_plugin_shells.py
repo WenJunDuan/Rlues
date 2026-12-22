@@ -406,14 +406,14 @@ class DoctorPluginForms(unittest.TestCase):
         run = self.doctor(home)
         self.assertEqual(run.returncode, 0, run.stdout)
         self.assertIn('doctor: no drift', run.stdout)
-        self.assertRegex(run.stdout, r'WARN cc: plugin form and installer form both present \(9 Athena hook\(s\) in ~/\.claude/settings\.json\)')
+        self.assertRegex(run.stdout, r'WARN cc: plugin form and installer form both present \(4 Athena hook\(s\) in ~/\.claude/settings\.json\)')
         self.assertNotIn('WARN cx', run.stdout)
         self.assertNotIn('plugin form only', run.stdout)
         self.plugin(home, 'cx')
         run = self.doctor(home)
         self.assertEqual(run.returncode, 0, run.stdout)
         self.assertNotIn('plugin form only', run.stdout)
-        self.assertRegex(run.stdout, r'WARN cx: plugin form and installer form both present \(8 Athena hook\(s\) in ~/\.codex/hooks\.json\)')
+        self.assertRegex(run.stdout, r'WARN cx: plugin form and installer form both present \(5 Athena hook\(s\) in ~/\.codex/hooks\.json\)')
 
 
 if __name__ == '__main__':

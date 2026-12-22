@@ -1,4 +1,4 @@
-"""A1–A10 advisories, the Stop circuit breaker, and context injection (athena-10-1 S2 AC3, AC4, AC7)."""
+"""A2–A11 advisories, the Stop circuit breaker, and context injection (athena-10-1 S2 AC3, AC4, AC7)."""
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
@@ -24,17 +24,6 @@ def base_commit(root):
 
 
 class Advisories(unittest.TestCase):
-    def test_a1_writer_provenance_is_a_warning(self):
-        root = project(tmpdir(self), path='Feature', stage='ship', design=GOOD_DESIGN)
-        self.assertIn('A1', advisories(root, ['A1']))
-        call('cc', 'subagent_start', root, type='generator')
-        self.assertNotIn('A1', advisories(root, ['A1']))
-        stream = root / '.ai_state/.runtime/subagents.jsonl'
-        stream.rename(stream.with_name('subagents-1234-42.jsonl'))
-        self.assertNotIn('A1', advisories(root, ['A1']))
-        quick = project(tmpdir(self), path='Quick', stage='ship', design=GOOD_DESIGN)
-        self.assertNotIn('A1', advisories(quick, ['A1']))
-
     def test_a2_runtime_verify_and_polish(self):
         root = project(tmpdir(self), path='System', stage='ship', design=GOOD_DESIGN)
         self.assertIn('runtime-verify + polish', advisories(root, ['A2'])['A2'])
@@ -142,12 +131,6 @@ class Advisories(unittest.TestCase):
         os.utime(root / 'test_bug.js', (later, later))
         self.assertIn('modified after', advisories(root, ['A9'])['A9'])
 
-    def test_a10_same_family(self):
-        root = project(tmpdir(self), path='Feature', stage='ship', design=GOOD_DESIGN)
-        (sprint_dir(root) / 'review.json').write_text(json.dumps({'verdict': 'PASS', 'reviewer': {'family': 'anthropic'}}))
-        self.assertIn('A10', advisories(root, ['A10'], 'cc'))
-        self.assertNotIn('A10', advisories(root, ['A10'], 'cx'))
-
 
 class Breaker(unittest.TestCase):
     def test_third_identical_block_releases_and_files_an_issue(self):
@@ -156,13 +139,13 @@ class Breaker(unittest.TestCase):
             session = f'breaker-{platform}'
             verdicts = [call(platform, 'stop', root, session=session).blocked for _ in range(4)]
             with self.subTest(platform=platform):
-                self.assertEqual(verdicts, [True, True, False, True], 'block, block, release, new chain')
+                self.assertEqual(verdicts, [True, True, False, False], 'block, block, release, then quiet (G-135)')
         issues = (root / '.ai_state/issues.md').read_text(encoding='utf-8')
         rows = [line for line in issues.splitlines() if line.startswith('| G-')]
-        self.assertEqual(len(rows), 3)
+        self.assertEqual(len(rows), 1, 'one row per sprint and reason')
         self.assertIn('| gate |', rows[0])
         self.assertIn('triage', rows[0])
-        self.assertIn('G-003', rows[-1])
+        self.assertIn('G-001', rows[-1])
 
     def test_pass_resets_the_chain_and_pre_tool_never_releases(self):
         root = project(tmpdir(self), path='Quick', stage='ship', design=GOOD_DESIGN)

@@ -9,7 +9,7 @@ const os = require('os');
 const path = require('path');
 const { requireCtx, flags, today, UsageError } = require('./lib/common.cjs');
 const issues = require('../lib/issues.cjs');
-const tracker = require('../lib/tracker.cjs');
+const tracker = require('./lib/tracker.cjs');
 const archive = require('./lib/archive.cjs');
 
 const USAGE = `usage:

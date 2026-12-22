@@ -82,20 +82,7 @@ function hotLimit(ctx, dry, report, touched) {
   }
 }
 
-// Seal the inode in one rename. Appenders that already opened it finish in the
-// sealed segment; subsequent opens create the next segment at the live path.
-function rotateSubagents(ctx, dry, report) {
-  const file = path.join(ctx.runtime, 'subagents.jsonl');
-  const st = fs.statSync(file, { throwIfNoEntry: false });
-  if (!st || (st.size <= 1024 * 1024 && Date.now() - st.mtimeMs <= KEEP_MS)) return;
-  report.push(`subagents.jsonl: rotate ${st.size} B`);
-  if (dry) return;
-  const target = path.join(ctx.runtime, `subagents-${Date.now()}-${process.pid}.jsonl`);
-  try { fs.renameSync(file, target); return target; }
-  catch (error) { if (error.code !== 'ENOENT') throw error; }
-}
-
-function runtimeRetention(ctx, dry, report, justRotated) {
+function runtimeRetention(ctx, dry, report) {
   const files = [];
   const walk = (dir) => {
     let entries = [];
@@ -111,12 +98,10 @@ function runtimeRetention(ctx, dry, report, justRotated) {
   let hot = [];
   try { hot = fs.readdirSync(path.join(ctx.aiState, 'sprints')); } catch (_) { /* none */ }
   const live = new Set(hot.map(slug => `evidence/${slug}.jsonl`));
-  const subagentLive = f => f.full === justRotated || f.rel === 'subagents.jsonl' || (ledger.subagentSegment(f.rel)
-    && ledger.readJsonl(f.full).some(row => hot.includes(row.sprint) || (ctx.sprint && ctx.sprint === row.sprint)));
   const slash = f => f.rel.split(path.sep).join('/');
   const now = Date.now();
   // archived evidence (ship wrote its digest line) inside KEEP_DAYS is kept even over the size cap
-  const candidates = files.filter(f => !subagentLive(f) && !PROTECTED.test(slash(f)) && !live.has(slash(f))
+  const candidates = files.filter(f => !PROTECTED.test(slash(f)) && !live.has(slash(f))
     && !(ARCHIVED.test(slash(f)) && now - f.mtime <= KEEP_MS)).sort((a, b) => a.mtime - b.mtime);
   let total = files.reduce((n, f) => n + f.size, 0);
   const drop = [];
@@ -294,9 +279,8 @@ function main(argv, io) {
     if (!dry) touched.push(...archive.pack(ctx, name).stage);
   }
   hotLimit(ctx, dry, report, touched);
-  const justRotated = rotateSubagents(ctx, dry, report);
   acceptedPackets(ctx, dry, report);
-  runtimeRetention(ctx, dry, report, justRotated);
+  runtimeRetention(ctx, dry, report);
   emptyDirs(ctx, dry, report);
   for (const w of advisory.run(ctx, { platform: 'cli' }, ['A6', 'A7', 'A8'])) report.push(`advisory ${w.rule}: ${w.message}`);
   io.stdout.write(`${report.length ? report.join('\n') : 'tidy: nothing to do'}${dry ? '\n(dry-run: nothing changed)' : ''}\n`);

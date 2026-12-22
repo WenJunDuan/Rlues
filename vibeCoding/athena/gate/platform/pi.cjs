@@ -1,6 +1,6 @@
 'use strict';
 // Pi adapter: the extension calls run('pi', {type, toolName, input, cwd, …}) in-process.
-// tool_call → pre_tool; tool_result → post_tool; before_agent_start → prompt; session_start;
+// tool_call → pre_tool; before_agent_start → prompt; session_start;
 // session_compact → compact. Stop is evaluated at exactly ONE boundary per settlement, so each
 // settlement counts once toward the core circuit breaker (lib/ledger.cjs: same block 3 times → release):
 //   agent_before_settle (Pi >= 0.87, outcome "completed") → stop, hard: a block renders the continue form
@@ -19,7 +19,7 @@
 const path = require('path');
 
 const EVENTS = {
-  tool_call: 'pre_tool', tool_result: 'post_tool', agent_end: 'stop', agent_before_settle: 'stop',
+  tool_call: 'pre_tool', agent_end: 'stop', agent_before_settle: 'stop',
   before_agent_start: 'prompt', session_start: 'session_start', session_compact: 'compact',
 };
 // Pi 1.0 built-in write tools are `write` and `edit`, both keyed by `path`; the other names cover
@@ -69,9 +69,6 @@ function normalize(payload, argEvent) {
     ev.paths = files.map(f => path.resolve(cwd, f));
   }
   if (ev.tool === 'bash') ev.command = String(input.command || '');
-  if (ev.event === 'post_tool') {
-    ev.exit_code = Number.isInteger(p.exitCode) ? p.exitCode : (p.isError === true ? 1 : (p.isError === false ? 0 : null));
-  }
   return ev;
 }
 

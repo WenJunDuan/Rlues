@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const issues = require('./issues.cjs');
 
 const WINDOW_MS = 30 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const ESCALATE_AT = 3;
 
 function appendJsonl(file, row) {
@@ -28,7 +29,22 @@ function readJsonl(file) {
 /** Queue advisory messages for injection on the next prompt/session start. */
 function advise(ctx, warnings) {
   const file = path.join(ctx.runtime, 'advisories.jsonl');
-  for (const w of warnings) appendJsonl(file, { ts: new Date().toISOString(), rule: w.rule, message: w.message, sprint: ctx.sprint });
+  for (const w of warnings) appendJsonl(file, { ts: new Date().toISOString(), rule: w.rule, message: w.message, sprint: ctx.sprint, ...(w.shown ? { shown: true } : {}) });
+}
+
+/** False when the same notice (numbers aside) was already given within a day. */
+function daily(ctx, message) {
+  const file = path.join(ctx.runtime, 'tidy-notice.json');
+  const key = reasonKey(message);
+  try {
+    const last = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (last.key === key && Date.now() - Date.parse(last.at) < DAY_MS) return false;
+  } catch (_) { /* first notice */ }
+  try {
+    fs.mkdirSync(ctx.runtime, { recursive: true });
+    fs.writeFileSync(file, `${JSON.stringify({ key, at: new Date().toISOString() })}\n`);
+  } catch (_) { /* best-effort */ }
+  return true;
 }
 
 /** Undelivered advisories (deduplicated), advancing the cursor. */
@@ -49,7 +65,7 @@ function drain(ctx) {
     try {
       const row = JSON.parse(line);
       const key = `${row.rule}:${row.message}`;
-      if (!seen.has(key)) { seen.add(key); out.push(row); }
+      if (!row.shown && !seen.has(key)) { seen.add(key); out.push(row); }
     } catch (_) { /* torn or empty */ }
   }
   return out;
@@ -62,7 +78,9 @@ function reasonKey(reason) {
 }
 
 /**
- * Stop only (a pre_tool block is never released). Returns 'block' or 'release'.
+ * Stop only (a pre_tool block is never released). Returns 'block', 'release', or 'released' once this
+ * session already got a release for the same sprint and reason: a long session that keeps fixing after
+ * its review is reminded once, not at every Stop (G-135). A pass re-arms it.
  * Chain = trailing same-session rows within the window with the same reason key.
  */
 function breaker(ctx, ev, reason) {
@@ -72,6 +90,11 @@ function breaker(ctx, ev, reason) {
   const now = Date.now();
   let count = 0;
   const rows = readJsonl(file);
+  for (let i = rows.length - 1; i >= 0; i -= 1) {
+    if ((rows[i].session_id || '') !== session) continue;
+    if (rows[i].event === 'pass') break;
+    if (rows[i].event === 'release' && rows[i].key === key && rows[i].sprint === ctx.sprint) return 'released';
+  }
   for (let i = rows.length - 1; i >= 0; i -= 1) {
     const row = rows[i];
     if ((row.session_id || '') !== session) continue; // Pi sends no session id: '' chains only with ''
@@ -85,7 +108,10 @@ function breaker(ctx, ev, reason) {
   appendJsonl(file, { ts: new Date(now).toISOString(), event: release ? 'release' : 'block', session_id: session, key, consecutive, sprint: ctx.sprint, stage: ctx.stage });
   if (release) {
     try {
-      issues.add(ctx.aiState, { type: 'gate', sev: 'P2', text: `熔断放行(${consecutive}次): ${String(reason).split('\n')[0]}`, found: ctx.sprint || 'idle', next: 'harness-iteration 分诊', status: 'triage' });
+      const text = `熔断放行(${consecutive}次): ${String(reason).split('\n')[0]}`;
+      const found = ctx.sprint || 'idle';
+      const known = issues.list(ctx.aiState).some(r => r.type === 'gate' && r.found === found && reasonKey(r.text) === reasonKey(text));
+      if (!known) issues.add(ctx.aiState, { type: 'gate', sev: 'P2', text, found, next: 'harness-iteration 分诊', status: 'triage' });
     } catch (_) { /* ledger is best-effort; the release itself still happens */ }
   }
   return release ? 'release' : 'block';
@@ -96,18 +122,7 @@ function pass(ctx, ev) {
   const file = path.join(ctx.runtime, 'gate-ledger.jsonl');
   const rows = readJsonl(file);
   const last = rows.reverse().find(row => (row.session_id || '') === (ev.session_id || ''));
-  if (last && last.event === 'block') appendJsonl(file, { ts: new Date().toISOString(), event: 'pass', session_id: ev.session_id || '', key: last.key, sprint: ctx.sprint });
+  if (last && last.event !== 'pass') appendJsonl(file, { ts: new Date().toISOString(), event: 'pass', session_id: ev.session_id || '', key: last.key, sprint: ctx.sprint });
 }
 
-// Rotation filenames used since 10.2. Read the live file first so a rename
-// between that read and directory enumeration cannot hide the old segment.
-const subagentSegment = name => /^subagents-\d+-\d+\.jsonl$/.test(name);
-function hasSubagent(runtime, match) {
-  if (readJsonl(path.join(runtime, 'subagents.jsonl')).some(match)) return true;
-  let names;
-  try { names = fs.readdirSync(runtime); }
-  catch (error) { if (error.code === 'ENOENT') return false; throw error; }
-  return names.some(name => subagentSegment(name) && readJsonl(path.join(runtime, name)).some(match));
-}
-
-module.exports = { subagentSegment, hasSubagent, advise, drain, breaker, pass, reasonKey, appendJsonl, readJsonl };
+module.exports = { advise, daily, drain, breaker, pass, reasonKey, appendJsonl, readJsonl };

@@ -78,7 +78,7 @@ function preTool(ev, current) {
     const warnings = [];
     const verdict = hard('H5', () => h5.check(ev, current, warnings));
     if (verdict) return block(verdict);
-    return allow({ context: warnings[0]?.message, warnings: [...warnings, ...emptyCatHeredoc(ev.command), ...h5.commitWarnings(ev.command)] });
+    return allow({ context: warnings[0]?.message, warnings: [...warnings.map(w => ({ ...w, shown: true })), ...emptyCatHeredoc(ev.command)] });
   }
   const ctx = current();
   if (ev.tool === 'agent' && ev.agent && h4.isWriter(ev.agent)) {
@@ -106,37 +106,13 @@ function preTool(ev, current) {
   return allow();
 }
 
-/** Fallback evidence collector: only recognized validation commands, only when a sprint is active. */
-function postTool(ev, base) {
-  if (!base || ev.tool !== 'bash' || !ev.command || ev.via_athena_run) return allow();
-  if (/(^|[\s;&|])athena(\.cjs)?\s+run\b|cli\.cjs\s+run\b/.test(ev.command)) return allow();
-  const evidence = require('./lib/evidence.cjs');
-  const attribution = require('./lib/attribution.cjs');
-  const kind = evidence.classify(ev.command);
-  if (!kind) return allow();
-  // Charged to the sprint owning the worktree the command ran in / aimed at (G-012/G-013).
-  const start = ev.workdir ? path.resolve(ev.cwd, ev.workdir) : ev.cwd;
-  const target = attribution.targetDir(ev.command, start);
-  if (!target) return allow(); // target_unresolved: never charged to the active sprint
-  const targetCtx = path.resolve(target) === path.resolve(ev.cwd) ? base : context.load(target);
-  // Another project's ledger (G-025): not that project's evidence, and the collector has no target binding.
-  if (attribution.crossRepo(base, targetCtx)) return allow();
-  const ctx = attribution.owner(targetCtx, target).ctx;
-  if (!ctx || !ctx.sprint) return allow();
-  try {
-    evidence.append(ctx, { source: 'collector', platform: ev.platform, command: ev.command, kind, exit: ev.exit_code, tree_sha: tree(ctx), ignore: reviewIgnore(ctx) });
-  } catch (error) {
-    return allow({ warnings: [{ rule: 'evidence', message: `collector failed: ${error.message}` }] });
-  }
-  return allow();
-}
-
 /** Stop: read-only unless stage=ship; at ship H2 + H3 (+ advisories), with the circuit breaker. */
 function stop(ev, ctx) {
   if (!ctx || context.idle(ctx)) return allow();
   // Unknown state: writes and pushes are already strict; a read-only Stop only warns (AC7).
   if (ctx.invalid) return allow({ warnings: [{ rule: 'state', message: `project state unknown (${ctx.invalid}); fix .ai_state/_index.md` }] });
-  if (ctx.stage !== 'ship') return allow();
+  // A read-only session (external reviewer, plan mode) cannot ship; holding it only eats its report (G-098).
+  if (ctx.stage !== 'ship' || ev.readonly) return allow();
   const h2 = require('./rules/h2-evidence.cjs');
   const h3 = require('./rules/h3-review.cjs');
   const advisory = require('./rules/advisory.cjs');
@@ -146,7 +122,10 @@ function stop(ev, ctx) {
     ledger.pass(ctx, ev);
     return allow({ warnings });
   }
-  if (ledger.breaker(ctx, ev, verdict.reason) === 'release') {
+  // The Stop only reminds; `athena ship` runs the same H2 / H3 and is never released.
+  const outcome = ledger.breaker(ctx, ev, verdict.reason);
+  if (outcome === 'released') return allow();
+  if (outcome === 'release') {
     return allow({ warnings: [...warnings, { rule: verdict.rule, message: `circuit breaker released a repeated block (issues.md gate row added): ${verdict.reason}` }] });
   }
   return block(verdict, warnings);
@@ -186,7 +165,7 @@ function inject(ev, ctx) {
   const active = exemptions.review(ctx).filter(x => x.status === 'active');
   for (const x of active) lines.push(`exemption ${x.entry.key} until ${x.entry.until}: ${x.entry.reason}`);
   const advisory = require('./rules/advisory.cjs');
-  const warnings = ev.event === 'session_start' ? advisory.run(ctx, ev, advisory.AT.session) : [];
+  const warnings = ev.event === 'session_start' ? advisory.run(ctx, ev, advisory.AT.session).filter(w => w.rule !== 'A7' || ledger.daily(ctx, w.message)) : [];
   const queued = ledger.drain(ctx);
   for (const w of [...warnings, ...queued].slice(0, 8)) lines.push(`advisory ${w.rule}: ${w.message}`);
   if (ev.event === 'session_start') {
@@ -208,13 +187,6 @@ function inject(ev, ctx) {
   return allow({ context: head.text ? `${head.text}\n\n${state}` : state, warnings: warn });
 }
 
-function record(ctx, name, row) {
-  if (!ctx) return allow();
-  try { ledger.appendJsonl(path.join(ctx.runtime, name), { ts: new Date().toISOString(), sprint: ctx.sprint, ...row }); }
-  catch (_) { /* telemetry is best-effort */ }
-  return allow();
-}
-
 function handle(ev) {
   // Most shell calls need neither project state nor a Git subprocess.
   let ctx;
@@ -225,13 +197,8 @@ function handle(ev) {
   let result;
   switch (ev.event) {
     case 'pre_tool': result = preTool(ev, current); break;
-    case 'post_tool': case 'post_tool_fail': result = postTool(ev, current()); break;
     case 'stop': result = stop(ev, current()); break;
     case 'session_start': case 'prompt': case 'compact': result = inject(ev, current()); break;
-    case 'subagent_start': case 'subagent_stop':
-      result = record(current(), 'subagents.jsonl', { event: ev.event, type: ev.agent && ev.agent.type, id: ev.agent && ev.agent.id, platform: ev.platform });
-      break;
-    case 'config': result = record(current(), 'config-events.jsonl', { event: ev.raw_event, platform: ev.platform }); break;
     default: result = allow();
   }
   if (result.warnings.length && !['session_start', 'prompt', 'compact'].includes(ev.event) && current()) {

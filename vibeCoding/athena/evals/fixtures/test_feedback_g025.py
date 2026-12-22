@@ -59,13 +59,6 @@ class CrossRepo(unittest.TestCase):
         ok(self, athena('run', '--', 'npm', 'test', '--prefix', str(target), cwd=plain))
         self.assertEqual(len(evidence(target, 'agent-sprint')), 1)
 
-    def test_collector_never_charges_the_target_sprint(self):
-        target = node_target(self.tmp, sprint='agent-sprint')
-        for platform in PLATFORMS:
-            with self.subTest(platform=platform):
-                call(platform, 'post_bash', self.root, command=f'npm test --prefix {target}', exit=0)
-                self.assertEqual(evidence(target, 'agent-sprint'), [])
-
 
 class CrossRepoShip(unittest.TestCase):
     def ready(self):

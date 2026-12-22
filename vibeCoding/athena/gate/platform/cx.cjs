@@ -65,25 +65,10 @@ function agentDef(type) {
   return { sandbox: m ? m[1] : 'workspace-write', model };
 }
 
-function exitCode(payload, event) {
-  const response = payload.tool_response;
-  if (response && typeof response === 'object') {
-    for (const key of ['exit_code', 'exitCode', 'status']) if (Number.isInteger(response[key])) return response[key];
-    const text = typeof response.output === 'string' ? response.output : '';
-    const m = text.match(/exit(?:ed with)? code:?\s*(-?\d+)/i);
-    if (m) return Number(m[1]);
-  }
-  if (typeof response === 'string') {
-    const m = response.match(/exit(?:ed with)? code:?\s*(-?\d+)/i);
-    if (m) return Number(m[1]);
-  }
-  return cc.exitCode(cc.obj(payload), event);
-}
-
 function normalize(payload, argEvent) {
   const p = cc.obj(payload);
   const b = cc.base(p, argEvent, 'cx');
-  const ev = { platform: 'cx', event: b.event, raw_event: b.raw_event, cwd: b.cwd, workdir: b.workdir, session_id: b.session_id };
+  const ev = { platform: 'cx', event: b.event, raw_event: b.raw_event, cwd: b.cwd, workdir: b.workdir, session_id: b.session_id, readonly: b.readonly };
   ev.tool = toolKind(p.tool_name);
   const input = b.input;
   if (ev.tool === 'bash' && shellPatch(input)) ev.tool = 'write';
@@ -97,8 +82,6 @@ function normalize(payload, argEvent) {
     const type = pick(input, AGENT_KEYS) || pick(p, AGENT_KEYS);
     ev.agent = { type, model: input.model, task: pick(input, TASK_KEYS) || pick(p, TASK_KEYS), write_set: input.write_set, def: agentDef(type) };
   }
-  if (ev.event === 'subagent_start' || ev.event === 'subagent_stop') ev.agent = { type: pick(p, AGENT_KEYS), id: String(p.agent_id || '') };
-  if (ev.event === 'post_tool' || ev.event === 'post_tool_fail') ev.exit_code = exitCode(p, ev.event);
   return ev;
 }
 

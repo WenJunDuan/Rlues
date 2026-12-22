@@ -1,7 +1,7 @@
 'use strict';
 // athena sprint start|stage|pause|resume|drop (design §7.4, ai-state-v2 §3.3/§3.6).
 const { execFileSync } = require('child_process');
-const tracker = require('../lib/tracker.cjs');
+const tracker = require('./lib/tracker.cjs');
 const fs = require('fs');
 const path = require('path');
 const { requireCtx, flags, today, UsageError, atomicWrite } = require('./lib/common.cjs');

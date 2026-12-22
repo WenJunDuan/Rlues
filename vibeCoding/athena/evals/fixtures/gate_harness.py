@@ -1,6 +1,6 @@
 """Shared fixture harness for the 10.1 gate core (athena-10-1 S2).
 
-Every intent (bash / write / agent / stop / post_bash / session) is rendered as the
+Every intent (bash / write / agent / stop / session) is rendered as the
 platform's own hook payload and sent through `gate/hook.cjs` exactly as the platform would:
 cc and cx as a subprocess with the payload on stdin, pi in-process through `run('pi', …)`.
 `Verdict.blocked` is decoded from the platform's own blocking protocol, so one expectation
@@ -40,10 +40,9 @@ PI_DRIVER = ("const {run}=require(process.argv[1]);"
              "const p=JSON.parse(require('fs').readFileSync(0,'utf8'));"
              "process.stdout.write(JSON.stringify(run('pi',p).output));")
 CC_EVENTS = {'bash': 'PreToolUse', 'write': 'PreToolUse', 'agent': 'PreToolUse', 'stop': 'Stop',
-             'post_bash': 'PostToolUse', 'post_bash_fail': 'PostToolUseFailure', 'session': 'SessionStart',
-             'prompt': 'UserPromptSubmit', 'subagent_start': 'SubagentStart'}
-PI_EVENTS = {'bash': 'tool_call', 'write': 'tool_call', 'stop': 'agent_end', 'post_bash': 'tool_result',
-             'post_bash_fail': 'tool_result', 'session': 'session_start', 'prompt': 'before_agent_start'}
+             'session': 'SessionStart', 'prompt': 'UserPromptSubmit'}
+PI_EVENTS = {'bash': 'tool_call', 'write': 'tool_call', 'stop': 'agent_end',
+             'session': 'session_start', 'prompt': 'before_agent_start'}
 
 
 def git(root, *args, check=True):
@@ -66,9 +65,6 @@ def payload(platform, intent, cwd, **kw):
             body.update(toolName='bash', input={'command': kw['command']})
         elif intent == 'write':
             body.update(toolName='edit', input={'path': str(kw['file'])})
-        elif intent in ('post_bash', 'post_bash_fail'):
-            body.update(toolName='bash', input={'command': kw['command']}, isError=intent == 'post_bash_fail',
-                        exitCode=kw.get('exit'))
         if kw.get('session'):
             body['session_id'] = kw['session']
         return body
@@ -91,15 +87,6 @@ def payload(platform, intent, cwd, **kw):
             if kw.get('isolation'):
                 tool_input['isolation'] = kw['isolation']
             body.update(tool_name='Agent', tool_input=tool_input)
-    elif intent in ('post_bash', 'post_bash_fail'):
-        command = kw['command']
-        body.update(tool_name='Bash', tool_input={'command': command}, tool_use_id='fixture-tool-use')
-        if kw.get('exit') is not None:
-            body['tool_response'] = {'exit_code': kw['exit'], 'stdout': 'ok'}
-        elif intent == 'post_bash':
-            body['tool_response'] = {'stdout': 'ok', 'stderr': '', 'interrupted': False}
-    elif intent == 'subagent_start':
-        body.update(agent_type=kw['type'], agent_id='fixture-agent')
     return body
 
 

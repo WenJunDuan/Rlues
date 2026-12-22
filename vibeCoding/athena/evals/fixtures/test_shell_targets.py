@@ -119,6 +119,7 @@ class PushTargets(unittest.TestCase):
         self.assertTrue(verdict.blocked)
         self.assertIn('字面', verdict.reason)
         self.assertFalse(decide(self.idle, 'm=grok-5; grok --prompt-file brief.md -m "$m"').blocked)
+        self.assertTrue(decide(self.idle, 'for m in grok-5 gpt-9; do grok --prompt-file brief.md -m "$m"; done').blocked)
         self.assertTrue(decide(self.idle, 'm=gpt-9; grok --prompt-file brief.md -m "$m"').blocked)
 
 

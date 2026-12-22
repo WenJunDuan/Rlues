@@ -33,6 +33,6 @@ claude --plugin-dir <本目录>
 
 ## 待验证
 
-- Claude Code 2.1.289：`plugin validate` 通过（仅 author 提示）；`plugin details` 识别 22 skills、4 agents、9 hooks。
+- Claude Code 2.1.289：`plugin validate` 通过（仅 author 提示）；`plugin details` 识别 22 skills、4 agents；10.9 起 4 个 hook 事件。
 - 官方文档支持 Markdown 中的 `${CLAUDE_PLUGIN_ROOT}` 展开；真实模型会话、子 agent PATH 与 Stop 仍待验证。
 - 模板指向插件内 `gate/templates/`；agents 优先插件 `bin/`。path-scoped rules 仍由安装器提供。

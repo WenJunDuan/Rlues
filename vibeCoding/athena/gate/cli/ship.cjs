@@ -2,7 +2,7 @@
 // athena ship: strict H2/H3 → runtime-read check → evidence.yaml → archive + digest line → items done →
 // queue / SPRINTS → _index idle → monthly pack. Never stages or commits: the state goes into the agent's
 // commit with `git add -A .ai_state` (a pre-staged index made a plain `git merge` refuse). Nothing is touched on refusal.
-const tracker = require('../lib/tracker.cjs');
+const tracker = require('./lib/tracker.cjs');
 const fs = require('fs');
 const path = require('path');
 const { requireCtx, flags, today, atomicWrite } = require('./lib/common.cjs');

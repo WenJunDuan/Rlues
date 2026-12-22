@@ -50,16 +50,17 @@ class QuietSession(unittest.TestCase):
         root = v2project(tmpdir(self))
         ok(self, athena('sprint', 'start', 'r/x', '--slug', 's-x', cwd=root))
         state = root / '.ai_state'
-        (state / 'queue.md').write_text('x' * 16_385)
+        (state / 'queue.md').write_text('- [x] shipped\n' + 'x' * 16_385)
         (state / 'issues.md').write_text('| Q-001 | question | — | 选哪个方案 | x | 用户 | open |\n')
         for platform in PLATFORMS:
             with self.subTest(platform=platform):
-                call('cc', 'bash', root, command='git commit -m "Bad subject."')
+                (state / '.runtime/tidy-notice.json').unlink(missing_ok=True)   # A7 is given once a day
+                call('cc', 'bash', root, command="cat > f <<'E'\nE")
                 quiet = call(platform, 'session', root, env={'ATHENA_QUIET': '1'})
                 self.assertFalse(quiet.blocked)
                 self.assertEqual(quiet.context, '[athena] path=Feature stage=design sprint=s-x')
                 normal = call(platform, 'session', root, env={'ATHENA_QUIET': ''})
-                for notice in ('next_action:', 'advisory A7: tidy due:', '待裁定 Q-001', 'commit message format'):
+                for notice in ('next_action:', 'advisory A7: tidy due:', '待裁定 Q-001', 'empty heredoc body'):
                     self.assertIn(notice, normal.context)
 
     def test_external_writer_launches_set_quiet(self):
@@ -112,48 +113,17 @@ class HotLedgers(unittest.TestCase):
 
 
 class Retention(unittest.TestCase):
-    def test_subagent_size_rotation_keeps_live_provenance(self):
-        root = v2project(tmpdir(self))
-        s = root / '.ai_state'
-        (s / 'sprints/live').mkdir(parents=True)
-        runtime = s / '.runtime'
-        runtime.mkdir(exist_ok=True)
-        old = json.dumps({'sprint': 'old', 'type': 'generator', 'payload': 'x' * 1100000}) + '\n'
-        live = json.dumps({'sprint': 'live', 'type': 'generator'}) + '\n'
-        stream = runtime / 'subagents.jsonl'
-        stream.write_text(old + live)
-        original = snapshot(root)
-        ok(self, athena('tidy', '--dry-run', cwd=root))
-        self.assertEqual(snapshot(root), original)
-        # An appender may already hold the old inode when rotation starts.
-        with stream.open('a') as writer:
-            ok(self, athena('tidy', cwd=root))
-            writer.write('{"id":"during","sprint":"live"}\n')
-        with stream.open('a') as writer:
-            writer.write('{"id":"after","sprint":"live"}\n')
-        self.assertIn('after', stream.read_text())
-        rotated = list(runtime.glob('subagents-*.jsonl'))
-        self.assertEqual(len(rotated), 1)
-        self.assertEqual(rotated[0].read_text(), old + live + '{"id":"during","sprint":"live"}\n')
-        import os
-        os.utime(rotated[0], (1, 1))
-        os.utime(stream, (1, 1))
-        ok(self, athena('tidy', cwd=root))
-        self.assertTrue(rotated[0].exists(), 'retain hot sprint provenance')
-        (s / 'sprints/live').rmdir()
-        ok(self, athena('tidy', cwd=root))
-        self.assertFalse(rotated[0].exists())
-
     def test_a7_exact_byte_boundary(self):
         from test_gate_advisory import advisories
         root = v2project(tmpdir(self))
+        DONE = b'| id | status |\n|---|---|\n| a | done |\n\n'   # only a ledger with finished rows is worth a tidy
         for name in ('queue.md', 'SPRINTS.md'):
             p = root / '.ai_state' / name
-            p.write_bytes(b'x' * 16384)
+            p.write_bytes(DONE + b'x' * (16384 - len(DONE)))
         self.assertNotIn('A7', advisories(root, ['A7']))
         for name in ('queue.md', 'SPRINTS.md'):
             p = root / '.ai_state' / name
-            p.write_bytes(b'x' * 16385)
+            p.write_bytes(DONE + b'x' * (16385 - len(DONE)))
         warning = advisories(root, ['A7'])['A7']
         self.assertIn('queue.md', warning)
         self.assertIn('SPRINTS.md', warning)
