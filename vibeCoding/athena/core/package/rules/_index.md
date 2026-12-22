@@ -9,5 +9,5 @@
 | ui.md | 写/审前端界面 |
 | docs.md | 写文档、`.ai_state` 产物 |
 
-严重度见 coding.md 开头。从开工到收尾的流程见 athena-session skill。
+严重度见 coding.md 开头。干活流程见 pace skill，开工、交接、收尾见 athena-session。
 每条规则的来由与删除条件见源码仓 `vibeCoding/athena/core/rules.md`。

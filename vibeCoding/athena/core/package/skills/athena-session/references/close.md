@@ -1,8 +1,8 @@
-# 6 收尾清理
+# 收尾清理
 
 | 步 | 管 | 不管 |
 |---|---|---|
-| 检查 | 会话末全量一次（[verify.md](verify.md)），修跨刀问题；项目 rules 列的专项 | 本会话没动的仓 |
+| 检查 | 会话末全量一次（[verify.md](../../pace/references/verify.md)），修跨刀问题；项目 rules 列的专项 | 本会话没动的仓 |
 | 审查 | 本会话 ship 与合入的改动对各刀 AC，加跨刀缺口（[closing-review.md](closing-review.md)） | 没动的代码；已过审的刀逐条重审 |
 | 记账 | HANDOFF 顶部写新段；SPRINTS 逐行核对终态；`athena tidy --dry-run` 后再 tidy | 过程叙述 |
 | 清理 | 已合并的分支与工作区；本会话的缓存、临时文件、废弃测试、被替代的旧代码；做完的计划文档 | 未合并或暂停的分支；不是本会话建的工作区 |

@@ -6,7 +6,7 @@ description: 派外部 Codex 写代码或只读审查。
 # Codex 外部写者
 
 1. 按 [模型分档](../athena-session/references/models.md) 核对用户指定的模型和推理档位。工作区用**独立克隆，不用 worktree**：codex 沙箱把名为 `.git` 的目录一律设只读（`--add-dir <主仓>/.git` 也无效，2026-12-21 实测），worktree 的提交要写主仓 `.git`，写者只能打 bundle。改用 `git clone -q --shared --separate-git-dir="$gitdir" -b <基线分支> <主仓> "$wt"`（`$gitdir` 路径里不含名为 `.git` 的段，约 1 秒），派写者时 `--add-dir "$gitdir"`；`$wt`、`$gitdir` 放会话临时目录，用完可删。装锁定依赖，不软链 node_modules。
-2. 按 [简报与回报](../athena-session/references/writers.md) 写仓外简报，内联 design，列必读规则和预分配迁移号。返工附审查原文与逐条红态要求。
+2. 按 [简报与回报](../pace/references/writers.md) 写仓外简报，内联 design，列必读规则和预分配迁移号。返工附审查原文与逐条红态要求。
 3. 在 `## 验证` 段或「验证」行列本刀检查。项目有 `tools/check/brief-lint.mjs` 时先用它校验简报，失败不派。
 4. 后台跟踪到退出。skill、wt、gitdir、brief、out 分别为本技能目录、克隆工作区、克隆的 git 目录、简报、全新输出文件的绝对路径。
 

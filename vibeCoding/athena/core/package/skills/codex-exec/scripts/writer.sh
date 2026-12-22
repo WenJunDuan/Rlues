@@ -9,7 +9,7 @@ prompt="这是执行任务，你是写者。workspace-write 沙箱里 shell 可�
 
 $body
 
-只跑本刀检查，不跑全量或 check:full。按 athena-session 的 writers.md 回报，基线 ${base}。"
+只跑本刀检查，不跑全量或 check:full。按 pace 的 writers.md 回报，基线 ${base}。"
 rc=0
 for attempt in 1 2 3; do
   log="$out.log"; [[ $attempt -gt 1 ]] && log="$out.retry$attempt.log"

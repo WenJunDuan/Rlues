@@ -18,5 +18,5 @@
 - 升档凭同一简报、同一检查的失败，不凭感觉难；升档原因写进刀单。
 - review 用全新会话，不复用写者上下文。
 - 第二意见 = 同一简报交另一族模型，不是同族换个说法。
-- 简报必写项见 [writers.md](writers.md)「简报」。
+- 简报必写项见 [writers.md](../../pace/references/writers.md)「简报」。
 - `.ai_state` 的 design / ADR 由主 agent 写；流水记账可交 Sonnet 起草，主 agent 核对。

@@ -224,7 +224,7 @@ class Prompts(unittest.TestCase):
             self.assertIn(needle, codex)
         for old in ('commit-tree', 'reset -q', 'danger-full-access'):
             self.assertNotIn(old, codex)
-        writers = read('athena-session/references/writers.md')
+        writers = read('pace/references/writers.md')
         for needle in ('check:slice', '会话末统一跑', '待验证', 'stderr', 'HEAD'):
             self.assertIn(needle, writers)
         deps = read('deps-check/SKILL.md')
@@ -257,7 +257,9 @@ class Prompts(unittest.TestCase):
                 self.assertIn('athena-session', f.read_text(encoding='utf-8'))
 
     def test_pd1_session_skill_shape(self):
-        refs = ('open', 'stack', 'writers', 'supervise', 'verify', 'merge-review', 'close', 'collab')
+        # 10.10: athena-session keeps the session layer only; how to work lives in pace.
+        refs = ('open', 'models', 'unattended', 'collab', 'close', 'closing-review')
+        work = ('stack', 'writers', 'supervise', 'verify', 'merge-review', 'instruction-audit')
         for platform, skills in (('claude', '.claude/skills'), ('codex', '.codex/skills'), ('pi', 'plugin/skills'),
                                  ('claude-plugin', 'skills'), ('codex-plugin', 'skills')):
             skill = self.out(platform) / skills / 'athena-session'
@@ -270,18 +272,38 @@ class Prompts(unittest.TestCase):
                 self.assertIn('开工', text)
                 for name in refs:
                     self.assertIn(f'(references/{name}.md)', text)
-                    self.assertTrue((skill / 'references' / f'{name}.md').is_file())
-        refs_text = {n: (self.out('claude') / '.claude/skills/athena-session/references' / f'{n}.md').read_text(encoding='utf-8') for n in refs}
+                self.assertEqual({f.stem for f in (skill / 'references').glob('*.md')}, set(refs))
+                pace = skill.parent / 'pace'
+                text = (pace / 'SKILL.md').read_text(encoding='utf-8')
+                for name in work:
+                    self.assertIn(f'(references/{name}.md)', text)
+                    self.assertTrue((pace / 'references' / f'{name}.md').is_file())
+        root = self.out('claude') / '.claude/skills'
+        refs_text = {n: (root / d / 'references' / f'{n}.md').read_text(encoding='utf-8')
+                     for d, names in (('athena-session', refs), ('pace', work)) for n in names}
         # Hard constraints the gate reasons point at must survive the move verbatim.
         self.assertIn('packet 发出后到 accept 前，主树不提交任何东西', refs_text['merge-review'])
         self.assertIn('证据命令必须是单条 `athena run --covers ACn -- <cmd>`', refs_text['verify'])
         self.assertIn('合计同时 ≤4', refs_text['writers'])   # user 12-08 CT
         # 10.4 dedup: each of these lives in one place only.
-        session = {n: f.read_text(encoding='utf-8') for n, f in ((f.name, f) for f in (self.out('claude') / '.claude/skills/athena-session').rglob('*.md'))}
+        session = {f.name: f.read_text(encoding='utf-8') for d in ('athena-session', 'pace') for f in (root / d / 'references').glob('*.md')}
         for needle, home in (('合计同时 ≤4', 'writers.md'), ('不过度设计', 'writers.md'), ('| 任务 | 用 | 升级 |', 'models.md')):
             with self.subTest(needle=needle):
                 self.assertEqual([n for n, t in session.items() if needle in t], [home])
         self.assertIn('先用表格和用户核对 5 类', refs_text['open'])
+
+    def test_each_rule_is_written_once(self):
+        """10.10 AC3: no sentence is copied between pace, athena-session and athena-dev; the second place links."""
+        seen = {}
+        for name in ('pace', 'athena-session', 'athena-dev'):
+            for f in sorted((ATHENA / 'core/package/skills' / name).rglob('*.md')):
+                if 'templates' in f.parts:
+                    continue
+                for part in re.split(r'[。；|\n]', re.sub(r'\]\([^)]*\)|[`*\[\]]', '', f.read_text(encoding='utf-8'))):
+                    part = part.strip(' -')
+                    if len(re.findall(r'[\u4e00-\u9fff]', part)) >= 10:
+                        seen.setdefault(part, set()).add(f'{name}/{f.name}')
+        self.assertEqual({s: sorted(w) for s, w in seen.items() if len(w) > 1}, {})
 
     def test_playbooks_match_state_v2(self):
         skills = ATHENA / 'core/package/project-packs/quantum/skills'
@@ -340,6 +362,7 @@ class Rules103(unittest.TestCase):
     """athena-rules-103-v: R25–R27 provenance; local-only rules folded into athena-session references."""
 
     REFS = ATHENA / 'core/package/skills/athena-session/references'
+    WORK = ATHENA / 'core/package/skills/pace/references'   # 10.10: moved out of athena-session
 
     def test_ac1_r25_r27_with_source_and_delete_condition(self):
         prov = (ATHENA / 'core/rules.md').read_text(encoding='utf-8')
@@ -356,7 +379,7 @@ class Rules103(unittest.TestCase):
         coding = (ATHENA / 'core/package/rules/coding.md').read_text(encoding='utf-8')
         for needle in ('在一个真实旧错上变红', '技能、rules'):
             self.assertIn(needle, coding)
-        verify = (ATHENA / 'core/package/skills/athena-session/references/verify.md').read_text(encoding='utf-8')
+        verify = (self.WORK / 'verify.md').read_text(encoding='utf-8')
         for needle in ('为何不是两倍', '极差大于效果即停'):   # v2: numbers moved to verify.md
             self.assertIn(needle, verify)
 
@@ -365,19 +388,18 @@ class Rules103(unittest.TestCase):
         for needle in ('| 任务 | 用 | 升级 |', 'Opus 5.6 medium', 'Opus 5.6 high', 'Sonnet 5.6 low', 'Fable',
                        '只摘事实带出处', 'design / ADR 由主 agent 写'):
             self.assertIn(needle, models)
-        writers = (self.REFS / 'writers.md').read_text(encoding='utf-8')
-        self.assertIn('(models.md)', writers)
+        writers = (self.WORK / 'writers.md').read_text(encoding='utf-8')
+        self.assertIn('(../../athena-session/references/models.md)', writers)
         self.assertNotIn('| 写者 / 模型 |', writers, 'one model table: models.md')
-        verify = (self.REFS / 'verify.md').read_text(encoding='utf-8')
+        verify = (self.WORK / 'verify.md').read_text(encoding='utf-8')
         for needle in ('改共享接口形状', '升合同版本', '删导出', '全量只在会话最后跑一次', '## 实证', '同一用例转绿'):
             self.assertIn(needle, verify)
         self.assertNotIn('reviewer 简报只给本刀', verify, 'packet scope is mechanised by review contract v2')
-        audit = (self.REFS / 'instruction-audit.md').read_text(encoding='utf-8')
+        audit = (self.WORK / 'instruction-audit.md').read_text(encoding='utf-8')
         for needle in ('## 3. 盲法消融', '预登记', '先机制化，再删文字'):
             self.assertIn(needle, audit)
         skill = (self.REFS.parent / 'SKILL.md').read_text(encoding='utf-8')
-        for name in ('models', 'instruction-audit'):
-            self.assertIn(f'(references/{name}.md)', skill)
+        self.assertIn('(references/models.md)', skill)
         for harness_only in ('dep-guard', 'contract-parity'):
             self.assertNotIn(harness_only, verify, 'harness-only lines belong to project rules')
         opened = (self.REFS / 'open.md').read_text(encoding='utf-8')
@@ -411,5 +433,5 @@ class Rules103(unittest.TestCase):
         self.assertIn('删一半', closing)
         self.assertIn('只记续做状态、AC 与证据摘要、产物路径', docs)   # K9 moved out of the root in 10.4
         session = (ATHENA / 'core/package/skills/athena-session/SKILL.md').read_text(encoding='utf-8')
-        for needle in ('直接执行不用问', 'review 窗口内还有并行写者'):   # K13 / NV-C2 moved out of the root in 10.4
-            self.assertIn(needle, session)
+        self.assertIn('直接执行不用问', session)   # K13 moved out of the root in 10.4
+        self.assertIn('review 窗口内还有并行写者', (self.WORK / 'execution.md').read_text(encoding='utf-8'))   # NV-C2

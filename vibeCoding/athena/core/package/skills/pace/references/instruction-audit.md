@@ -1,6 +1,6 @@
 # 指令文本审计
 
-给面向 agent 的文本降熵：宪法、rules、技能、架构档。单独做一刀，或在 [closing-review.md](closing-review.md) 前做；换模型后做一次。
+给面向 agent 的文本降熵：宪法、rules、技能、架构档。单独做一刀，或在 [closing-review.md](../../athena-session/references/closing-review.md) 前做；换模型后做一次。
 
 ## 1. 盘点
 

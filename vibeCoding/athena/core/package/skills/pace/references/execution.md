@@ -1,6 +1,6 @@
 # 派工字段、隔离、外部写者
 
-写入分区以 [stages.md](stages.md)「写入分区」为准：黄区默认主 agent 直做，红区写者隔离。开几个、怎样切、简报怎么写见 athena-session 的 writers.md。
+写入分区以 [stages.md](stages.md)「写入分区」为准：黄区默认主 agent 直做，红区写者隔离。开几个、怎样切、简报怎么写见 [writers.md](writers.md)。
 
 ## 隔离
 
@@ -12,7 +12,7 @@
 
 ## 派工消息必带
 
-角色、绝对工作目录、基线提交、允许写集、AC、验证命令、交回内容；每次写明 model 与 effort（athena-session 的 models.md）；「commit 署名按你会话的 attribution 规则」。
+角色、绝对工作目录、基线提交、允许写集、AC、验证命令、交回内容；每次写明 model 与 effort（[models.md](../../athena-session/references/models.md)）；「commit 署名按你会话的 attribution 规则」。
 
 ## 外部写者
 

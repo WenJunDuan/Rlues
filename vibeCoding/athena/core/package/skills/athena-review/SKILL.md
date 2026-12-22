@@ -23,4 +23,4 @@ description: 实现就绪后做独立审查（prepare / accept）。
 
 1. 派 1–2 个与写者不同族的只读破坏者（计入并发上限 4），各给本刀 diff、目标与 AC 原文，外加这句：「打破它。每条发现附实跑命令、实际输出、AC 要求的输出；没跑过的、风格与命名、要等未来改动才成立的风险都不报；没有发现是合法结论。复现脚本只写 /tmp。」
 2. 主 agent 逐条重跑：复现且违反 AC 的先补红态用例再修，同根因合并；没复现的丢弃，丢弃数与原因记进 log.md。
-3. 修完照常 `athena run` → prepare → 一个独立 reviewer。无先例的设计之争改做原型（writers.md）。
+3. 修完照常 `athena run` → prepare → 一个独立 reviewer。无先例的设计之争改做原型（[writers.md](../pace/references/writers.md)「开几个」）。

@@ -1,11 +1,11 @@
 ---
 name: pace
-description: 查下一步、路径打法、门禁拦截与恢复。
+description: 选路径、派写者、验证审查、门禁拦截。
 ---
 
 # PACE（Athena {{athena:ATHENA_VERSION}}）
 
-路径按 [athena-dev](../athena-dev/SKILL.md)「判定」选，只升不降。阶段义务与硬门只看 [stages.md](references/stages.md)。整条开发链见 [athena-session](../athena-session/SKILL.md)。
+路径按 [athena-dev](../athena-dev/SKILL.md)「判定」选，只升不降。阶段义务与硬门只看 [stages.md](references/stages.md)。开场、熬夜、协同、收尾见 [athena-session](../athena-session/SKILL.md)。
 
 ## 路径与打法
 
@@ -40,7 +40,14 @@ description: 查下一步、路径打法、门禁拦截与恢复。
 |---|---|
 | AC 写法、证据定义、三次即停、拔高目标 | [method.md](references/method.md) |
 | 门禁细节、证据可证明性、豁免 | [gates.md](references/gates.md) |
+| 选技术栈、升依赖、打补丁 | [stack.md](references/stack.md) |
+| 拆分并行、写简报 | [writers.md](references/writers.md) |
 | 派工字段、隔离、外部写者 | [execution.md](references/execution.md) |
+| 监督、续做、返工 | [supervise.md](references/supervise.md) |
+| 验证 | [verify.md](references/verify.md)，要真实 VM 时 [athena-vm](../athena-vm/SKILL.md) |
+| 合入、送审、推送后 | [merge-review.md](references/merge-review.md) |
+| 更新架构档（System 完成、Refactor ≥5 文件、新增子系统） | [architect-doc](../architect-doc/SKILL.md) |
+| 给提示词、技能、rules 瘦身 | [instruction-audit.md](references/instruction-audit.md) |
 | 状态文件、恢复、梳理 | [state.md](references/state.md) |
 | 平台差异 | [platform.md](references/platform.md) |
 | 决策记录 | [decisions.md](references/decisions.md) |

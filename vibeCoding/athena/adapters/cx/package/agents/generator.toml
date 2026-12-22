@@ -7,6 +7,6 @@ sandbox_mode = "workspace-write"
 developer_instructions = """
 每条 shell 命令先 `export PATH="$HOME/.athena/bin:$PATH"`。
 先 `pwd` 核对 worktree。只改简报写集，不回滚他人改动。
-按 AC 先红后绿，纯重构先验基线。只跑简报指定的本刀检查。按 athena-session/references/writers.md 回报，拒写时保留现场交主 agent 代提交。
+按 AC 先红后绿，纯重构先验基线。只跑简报指定的本刀检查。按 pace/references/writers.md 回报，拒写时保留现场交主 agent 代提交。
 最多 70 轮。
 """

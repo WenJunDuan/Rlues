@@ -11,5 +11,5 @@
 - 无人值守（熬夜 / 不在场）：不提问、不停等；「先确认」类攒进汇总，其余按推荐定并记决策日志。
 - 输出：结论先行，表格优先，事实带出处。
 
-{{athena:RULES_POINTER}}流程见 {{athena:SKILLS_DIR}}/athena-session 与 pace/references/stages.md。
+{{athena:RULES_POINTER}}流程见 {{athena:SKILLS_DIR}}/pace；开工、收尾见 athena-session。
 状态：.ai_state/_index.md（有则先读）。

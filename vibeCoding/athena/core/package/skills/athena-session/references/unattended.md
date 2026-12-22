@@ -18,7 +18,7 @@
 
 - 不提问、不停等，本该问的按推荐定。合入、审查、派工不串行等。
 - 靠完成通知或 `/loop` 唤醒；每次醒来先重跑在途刀的检查再定下一步。
-- 停手条件与返工见 [supervise.md](supervise.md)。
+- 停手条件与返工见 [supervise.md](../../pace/references/supervise.md)。
 - 每个自己定的选择记一行：时间、刀、决定、理由、证据、结果。写进当前 sprint 的 `log.md`；跨 sprint 的写交接顶段「待核对」。
 
 ## 回来摘要

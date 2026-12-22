@@ -164,16 +164,16 @@ class H2H3Ship(unittest.TestCase):
         for platform in PLATFORMS:
             with self.subTest(platform=platform, rule='H2'):
                 reason = self.stop(root, platform, session=f'h2-{platform}').reason
-                self.assertIn('athena-session references/verify.md', reason)
+                self.assertIn('skill pace references/verify.md', reason)
                 self.assertIn('one `athena run --covers ACn -- <cmd>`', reason)
         ship = athena('ship', cwd=root)
         self.assertEqual(ship.returncode, 1)
-        self.assertIn('athena-session references/verify.md', ship.stderr)
+        self.assertIn('skill pace references/verify.md', ship.stderr)
         self.assertEqual(green(root).returncode, 0)
         for platform in PLATFORMS:
             with self.subTest(platform=platform, rule='H3'):
                 reason = self.stop(root, platform, session=f'h3-{platform}').reason
-                self.assertIn('athena-session references/merge-review.md', reason)
+                self.assertIn('skill pace references/merge-review.md', reason)
                 self.assertIn('no commit and no new untracked file', reason)
 
     def test_quick_and_hotfix_need_no_review(self):
