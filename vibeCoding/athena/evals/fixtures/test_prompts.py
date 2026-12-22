@@ -321,6 +321,22 @@ class Prompts(unittest.TestCase):
         # and the constitution sends the reader here first
         self.assertRegex((self.out('claude') / '.claude/CLAUDE.md').read_text(encoding='utf-8'), r'流程见 \S+/pace；')
 
+    def test_task_shapes_pick_the_way(self):
+        """10.10 AC4: each common task maps to a path, agents, writer / reviewer, evidence and what may be skipped."""
+        import json
+        text = (self.out('claude') / '.claude/skills/pace/references/routes.md').read_text(encoding='utf-8')
+        rows = [[c.strip() for c in l.strip('|').split('|')] for l in text.split('## 任务形状')[1].splitlines() if l.startswith('|')][2:]
+        for kind in ('修 bug', '小改', '新功能', '重构', '系统级', '调研', '审查', '发版', '依赖升级', '事故止血'):
+            self.assertTrue(any(kind in r[0] for r in rows), kind)
+        stages = json.loads(re.sub(r'(?m)^\s*#.*$', '', (ATHENA / 'core/pace/stages.yaml').read_text(encoding='utf-8')))['stages']
+        reviewed = next(s for s in stages if s['id'] == 'review')['paths']
+        for r in rows:
+            with self.subTest(task=r[0]):
+                self.assertEqual(len(r), 6)
+                self.assertTrue(all(r))
+                if r[1] in reviewed:   # the gate would refuse the ship
+                    self.assertNotIn('审查', r[5])
+
     def test_each_rule_is_written_once(self):
         """10.10 AC3: no sentence is copied between pace, athena-session and athena-dev; the second place links."""
         seen = {}
