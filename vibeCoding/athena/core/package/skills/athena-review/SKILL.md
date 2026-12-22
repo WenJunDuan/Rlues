@@ -13,7 +13,7 @@ description: 实现就绪后做独立审查（prepare / accept）。
 4. `athena review show` 核对结论和时效。严重度以 packet 里的合同为准。
    - `PASS` 且 `current`：继续 ship。
    - `CONCERNS` 且 `current`：用 `athena issue add --type debt --sev <级别> --text "<位置与问题>"` 记债后继续 ship。`accept` 返回 3 = 非 PASS 已落盘。
-   - 有阻断项或 `REWORK`：修复 → `athena run` 重跑检查 → `athena review prepare --recheck <上轮 run id>` 发起复核。每个 sprint 前 2 轮直接走；第 3 轮须用户亲口同意后加 `--user-approved`；仍有阻断项就记债、`athena sprint pause` 交用户。
+   - 有阻断项或 `REWORK`：修复 → `athena run` 重跑检查 → `athena review prepare --recheck <上轮 run id>` 发起复核。每个 sprint 3 轮内直接走，第 3 轮仍有阻断项就记债、`athena sprint pause` 交用户；再审要用户亲口同意后加 `--user-approved`。
    - `FAIL`：解决审查未完成的原因后重新发起 review。
 5. `accept` 返回 4 或 `show` 显示 `STALE` 时，从第 1 步重新审查。
 

@@ -73,12 +73,12 @@ class ExemptionCLI(unittest.TestCase):
 
     def test_cli_exemption_controls_h4(self):
         for platform in ('cc', 'cx'):
-            self.assertTrue(call(platform, 'agent', self.root, type='generator').blocked)
+            self.assertTrue(call(platform, 'agent', self.root, type='generator').hint('H4'))
         self.assertEqual(self.add().returncode, 0)
         for platform in ('cc', 'cx'):
-            self.assertFalse(call(platform, 'agent', self.root, type='generator').blocked)
+            self.assertFalse(call(platform, 'agent', self.root, type='generator').hint('H4'))
         self.assertEqual(athena('exemption', 'remove', '--key', 'h4_worktree', cwd=self.root).returncode, 0)
-        self.assertTrue(call('cc', 'agent', self.root, type='generator').blocked)
+        self.assertTrue(call('cc', 'agent', self.root, type='generator').hint('H4'))
 
     def test_all_allowed_keys_and_quoted_reason_round_trip(self):
         reason = 'VM "evidence, only"；不写源码'
@@ -161,7 +161,7 @@ class ExemptionCLI(unittest.TestCase):
         run = athena('exemption', 'list', cwd=self.root)
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertIn('[expired]', run.stdout)
-        self.assertTrue(call('cc', 'agent', self.root, type='generator').blocked)
+        self.assertTrue(call('cc', 'agent', self.root, type='generator').hint('H4'))
 
     def test_worktree_writes_main_state_and_stages_tracked_files(self):
         self.assertEqual(self.add().returncode, 0)

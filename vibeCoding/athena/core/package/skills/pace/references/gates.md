@@ -1,20 +1,22 @@
 # 门禁
 
-三端同一个门禁核（`~/.athena/current/hook.cjs`）。硬门拦下并给改法，提示项只提醒。规则表见 [stages.md](stages.md)。
+> 何时读：被拦了想知道条件；证据记成不可证明；要申请豁免。
+
+三端同一个门禁核（`~/.athena/current/hook.cjs`）。硬拦只留给四类：不可逆、对外、泄密、伪造完成；流程类只提示，由 `athena ship` 核对。提示同一原因每会话一次，合计不超过 1,500 字节。规则表见 [stages.md](stages.md)。
 
 ## 硬门
 
 | id | 何时查 | 放行条件 |
 |---|---|---|
-| H1 | 写仓库内、`.ai_state` 外的文件 | 当前 sprint design.md 有 ≥1 条非占位 `- ACn:`，如 `- AC1: 导出 CSV 含表头` |
+| H1 | 写仓库内、`.ai_state` 外的文件时提示；ship 拒绝 | 当前 sprint design.md 有 ≥1 条非占位 `- ACn:`，如 `- AC1: 导出 CSV 含表头` |
 | H2 | ship | 有可证明、exit 0、源码树一致的 `athena run` 记录；每条 AC 有覆盖 |
 | H3 | ship | review.json 满足 reviewer 合同，源码树与 AC 摘要一致 |
-| H4 | 派子 agent | Refactor / System 或 `parallel_writers ≥2` 时写者要隔离，见 [execution.md](execution.md) |
+| H4 | 派子 agent | `parallel_writers ≥2`，或 Refactor / System 的第二个写者，必须隔离；第一个只提示。见 [execution.md](execution.md) |
 | H5 | 执行 shell | 不在危险命令表；推送本项目只在 ship、brainstorm、roadmap 或空闲时；不直接改门禁账本 |
 
 - H2 / H3 由 `athena ship` 强制。停止时同一 sprint 同一原因最多拦两次，第三次放行并在 issues.md 记一行，之后不再重复；换了原因、sprint 或通过一次后重新计。开了 `cross_family_review`，同族或家族未知一直拦。只读会话（`ATHENA_READONLY=1`、计划模式）不拦停止。
 - 源码树不含 `.ai_state` 和 design 的 `review_ignore`。改了源码，旧证据和旧审查就对不上。
-- `review prepare --user-approved`（第 3 轮起）仅用户亲口同意时使用。
+- 审查 3 轮内直接走；第 4 轮起要 `review prepare --user-approved`，仅用户亲口同意时使用。
 - 跨仓 sprint：design 写 `repo: "<路径>"`，`base_commit` 用那个仓的提交，证据与审查绑定那个仓。
 - docs 证据（`grep -F … <file>.md`）认源码树内的 markdown 与 `.ai_state/docs/**`。
 

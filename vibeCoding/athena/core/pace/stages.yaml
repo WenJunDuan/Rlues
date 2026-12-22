@@ -11,9 +11,9 @@
     "red": "Refactor/System 或 parallel_writers ≥2：写者子 agent 隔离（H4）"
   },
   "hard": {
-    "H1": {"name": "design-first", "event": "pre_tool write", "stages": ["plan", "design", "impl"],
+    "H1": {"name": "design-first", "event": "pre_tool write（提示）；ship 拒绝", "stages": ["plan", "design", "impl"],
            "paths": ["Bugfix", "Quick", "Feature", "Refactor", "System"],
-           "does": "仓库内、.ai_state 外的写入需当前 sprint design.md ≥1 条非占位 `- ACn:`"},
+           "does": "仓库内、.ai_state 外的写入提示一次：当前 sprint design.md 要有 ≥1 条非占位 `- ACn:`；没有则 ship 拒绝"},
     "H2": {"name": "evidence", "event": "stop", "stages": ["ship"],
            "paths": ["Hotfix", "Bugfix", "Quick", "Feature", "Refactor", "System"],
            "does": "主仓 .runtime/evidence/<sprint>.jsonl 有 provable exit 0 记录且 tree_sha = 当前源码树"},
@@ -22,7 +22,7 @@
            "does": "review.json 的结论与发现满足 reviewer 合同的放行条件，tree_sha 与 AC 摘要匹配当前"},
     "H4": {"name": "isolation", "event": "pre_tool agent", "stages": [],
            "paths": ["Refactor", "System"],
-           "does": "红区或 parallel_writers ≥2：写者子 agent 须 worktree 隔离；豁免 h4_worktree"},
+           "does": "parallel_writers ≥2 或红区第二个写者须 worktree 隔离，红区第一个只提示；豁免 h4_worktree"},
     "H5": {"name": "shell", "event": "pre_tool bash", "stages": [],
            "paths": [],
            "does": "危险命令表；推送本项目仓库在 plan/design/impl/runtime-verify/polish/review 拦"}
@@ -31,7 +31,7 @@
     "A2": "R/S runtime-verify 与 polish 记录",
     "A3": "R/S ≥5 文件改动未更新 architecture/（base_commit 锚定）", "A4": "承诺记账闭合",
     "A5": "design 在实现开始后改动（基线已有 design）", "A6": "_index 指针存在",
-    "A7": "梳理阈值（热层 >3、issues >40、_index >3 KB、queue.md / SPRINTS.md >16 KB 且有已完成行、.ai_state 跟踪文件 >200 KB，archive/ 月包 YYYY-MM.tar.* 豁免）", "A8": "豁免将到期/无效",
+    "A7": "梳理阈值（热层 >3、issues >40、_index >3 KB、queue.md / SPRINTS.md >16 KB 且有已完成行、.runtime 有过期文件、.ai_state 跟踪文件 >200 KB，archive/ 月包 YYYY-MM.tar.* 豁免）", "A8": "豁免将到期/无效",
     "A9": "Bugfix 复现测试在 red 记录后被改（flag bugfix_test_lock）",
     "A11": "design 有 stretch: 缺 baseline: / budget:"
   },

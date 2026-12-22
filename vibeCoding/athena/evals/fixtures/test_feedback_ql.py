@@ -145,9 +145,9 @@ class ReviewR1(Fixture):
             with self.subTest(platform=platform):
                 forged = call(platform, 'write', self.root, file=self.root / '.ai_state/.runtime/evidence/x-feat.jsonl')
                 self.assertTrue(forged.blocked, 'idle: the ledger is still written only by athena')
-                self.assertTrue(call(platform, 'write', wt, file=wt / 'app.js').blocked, 'mapped paused sprint without AC')
+                self.assertTrue(call(platform, 'write', wt, file=wt / 'app.js').hint('H1'), 'mapped paused sprint without AC')
                 other = self.worktree(f'proj-free-{platform}', f'free-{platform}')
-                self.assertFalse(call(platform, 'write', other, file=other / 'app.js').blocked)
+                self.assertFalse(call(platform, 'write', other, file=other / 'app.js').hint('H1'))
 
 
 class ReviewR2(Fixture):
@@ -211,21 +211,20 @@ class H1ByWorktree(Fixture):
         for platform in PLATFORMS:
             with self.subTest(platform=platform):
                 verdict = call(platform, 'write', wt, file=wt / 'app.js')
-                self.assertFalse(verdict.blocked, verdict.reason)
-        # the active sprint (template design, no AC) still gates the main checkout
-        self.assertTrue(call('cc', 'write', self.root, file=self.root / 'app.js').blocked)
+                self.assertFalse(verdict.hint('H1'), verdict.reason)
+        # the active sprint (template design, no AC) still answers for the main checkout
+        self.assertTrue(call('cc', 'write', self.root, file=self.root / 'app.js').hint('H1'))
 
-    def test_mapped_worktree_without_ac_is_blocked_naming_its_sprint(self):
+    def test_mapped_worktree_without_ac_is_told_naming_its_sprint(self):
         wt = self.worktree('proj-y', 'fix/y-bug-2')
         verdict = call('cc', 'write', wt, file=wt / 'app.js')
-        self.assertTrue(verdict.blocked)
+        self.assertTrue(verdict.hint('H1'))
         self.assertIn('y-bug', verdict.reason)
 
     def test_unmapped_worktree_falls_back_to_active_sprint(self):
         wt = self.worktree('proj-other', 'misc')
         verdict = call('cc', 'write', wt, file=wt / 'app.js')
-        self.assertTrue(verdict.blocked)
-        self.assertIn('H1', verdict.reason)
+        self.assertTrue(verdict.hint('H1'))
 
 
 class TidyKeepsPaused(unittest.TestCase):

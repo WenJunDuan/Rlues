@@ -217,8 +217,8 @@ class DataHeredocs(unittest.TestCase):
 class Isolation(unittest.TestCase):
     def test_web_fetch_is_read_only(self):
         root = project(tmpdir(self), path='Refactor', stage='impl')
-        self.assertFalse(call('cc', 'agent', root, type='web-fetch', task='read a page').blocked)
-        self.assertTrue(call('cc', 'agent', root, type='general-purpose', task='write code').blocked)
+        self.assertFalse(call('cc', 'agent', root, type='web-fetch', task='read a page').hint('H4'))
+        self.assertTrue(call('cc', 'agent', root, type='general-purpose', task='write code').hint('H4'))
 
 
 if __name__ == '__main__':
