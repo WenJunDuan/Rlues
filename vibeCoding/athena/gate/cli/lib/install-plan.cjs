@@ -95,13 +95,14 @@ function mergeSettings(currentText, proposedText, version) {
   return `${JSON.stringify(out, null, 2)}\n`;
 }
 
+/** installed.json of the previous install; {} on a first install or when unreadable. */
+function installedState(home) {
+  try { return JSON.parse(fs.readFileSync(path.join(home, '.athena/installed.json'), 'utf8')) || {}; } catch (_) { return {}; }
+}
+
 /** Only recorded package content proves ownership; old user backups do not. */
 function installedRulesIndex(home) {
-  try {
-    const installed = JSON.parse(fs.readFileSync(path.join(home, '.athena/installed.json'), 'utf8'));
-    const file = installed.files.find(f => f.path === '.claude/rules/_index.md');
-    return file && file.package_content || '';
-  } catch (_) { return ''; }
+  return (installedState(home).files || []).find(f => f.path === '.claude/rules/_index.md')?.package_content || '';
 }
 
 /** Merge the package table and append the remaining user content. */
@@ -144,10 +145,7 @@ function userRulesIndex(currentText, previousText) {
 
 /** Files the previous install recorded for these platforms (outside ~/.athena). */
 function installedFiles(home, platforms) {
-  try {
-    const installed = JSON.parse(fs.readFileSync(path.join(home, '.athena/installed.json'), 'utf8'));
-    return (installed.files || []).filter(f => platforms.includes(f.kind) && typeof f.path === 'string' && /^\.(claude|codex|agents)\//.test(f.path));
-  } catch (_) { return []; }
+  return (installedState(home).files || []).filter(f => platforms.includes(f.kind) && typeof f.path === 'string' && /^\.(claude|codex|agents)\//.test(f.path));
 }
 
 /**
@@ -157,10 +155,8 @@ function installedFiles(home, platforms) {
 function carriedOver(home, platforms) {
   const others = ['cc', 'cx'].filter(kind => !platforms.includes(kind));
   const files = installedFiles(home, others).filter(f => fs.existsSync(path.join(home, f.path)));
-  let hooks = {};
-  try { hooks = JSON.parse(fs.readFileSync(path.join(home, '.athena/installed.json'), 'utf8')).hooks || {}; } catch (_) { /* first install */ }
   return { files, platforms: others.filter(kind => files.some(f => f.kind === kind)),
-    hooks: Object.fromEntries(Object.entries(hooks).filter(([rel]) => files.some(f => f.path === rel))) };
+    hooks: Object.fromEntries(Object.entries(installedState(home).hooks || {}).filter(([rel]) => files.some(f => f.path === rel))) };
 }
 
 function mergeHooksFile(currentText, proposedText) {
@@ -283,8 +279,7 @@ function plan(home, platforms, dist) {
   }
   // Product skills now ship as inactive project packs. Retire only files recorded
   // by a previous install; apply stashes them for rollback, including local edits.
-  let previous = [];
-  try { previous = JSON.parse(fs.readFileSync(path.join(home, '.athena/installed.json'), 'utf8')).files || []; } catch (_) {}
+  const previous = installedState(home).files || [];
   const retiring = new Set(actions.filter(a => a.action === 'retire').map(a => a.dest));
   for (const file of previous) {
     const rel = file.path;
