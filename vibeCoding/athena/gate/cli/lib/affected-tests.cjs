@@ -20,11 +20,48 @@ function imports(test, text) {
   return [...text.matchAll(SPEC)].map(([, spec]) => bare(spec.startsWith('.') ? path.posix.join(path.posix.dirname(test), spec) : spec.replace(/^[@#~][^/]*\//, '')));
 }
 
-/** A command that names the file or a directory above it, or runs a whole suite, covers the test. */
+const RUNNER = /\b(?:test|vitest|jest|pytest|unittest|mocha|playwright)\b/;
+// Options that run part of the named files, whatever else the command names.
+const PARTIAL = /^(?:PYTEST_ADDOPTS=|--(?:test-name-pattern|test-skip-pattern|test-only|test-shard|testNamePattern|testPathPatterns?|shard|changed|changedSince|onlyChanged|onlyFailures|last-failed|lf|stepwise|sw|deselect|f?grep(?:-invert)?)(?:=|$))/;
+const PARTIAL_SHORT = { pytest: /^-[qvsxl]*[km]/, unittest: /^-[vqfcb]*k/, jest: /^-[tof]/, vitest: /^-t/, mocha: /^-[gf]/, playwright: /^-g/, test: /^-[tkg]/ };
+// Options that leave files out: only a file named outright is covered then.
+const LEAVES_OUT = /^--(?:ignore(?:-glob)?|exclude|testPathIgnorePatterns|project|selectProjects)(?:=|$)/;
+const SWITCH = /^(?:-[qvxslfb]+|--(?:verbose|quiet|silent|bail|coverage)?)$/;
+
+/** One simple command: does it provably run all of `test`? Unsure means no: the hint stays. */
+function runs(segment, test) {
+  const words = segment.replace(/\d*(?:&>|>>?|<)&?\s*[^\s]*/g, ' ').split(/[\s'"]+/).filter(Boolean);
+  let at = words.findIndex((w, i) => words[i - 1] === '-m' && /^(?:pytest|unittest)$/.test(w));
+  if (at < 0) {
+    at = words.findIndex(w => {
+      const name = path.posix.basename(w);
+      return w === '--test' || name === 'vitest.mjs' || !w.startsWith('-') && !w.includes('=') && !CODE.test(name) && RUNNER.test(name);
+    });
+  }
+  const runner = at < 0 ? '' : path.posix.basename(words[at]).match(RUNNER)[0];
+  const args = words.slice(at + 1);
+  if (words.some(w => PARTIAL.test(w)) || (words[at] !== '--test' && args.some(w => PARTIAL_SHORT[runner]?.test(w)))) return false;
+  let whole = Boolean(runner);
+  let partOnly = false;
+  const named = [];
+  for (const [i, word] of args.entries()) {
+    const prev = args[i - 1] || '';
+    const value = prev.startsWith('-') && !prev.includes('=') && !SWITCH.test(prev); // may be that option's value
+    if (word.startsWith('-')) { if (LEAVES_OUT.test(word)) partOnly = true; continue; }
+    if (value && LEAVES_OUT.test(prev)) continue; // left out, not named
+    if (runner === 'unittest' && prev === '-p') { if (word === 'test*.py') continue; partOnly = true; }
+    named.push(word.replace(/^(?:\.{1,2}\/)+/, '').replace(/\/$/, ''));
+    if (word.includes('/') || runner === 'unittest' && /^(?:-s|--start-directory)$/.test(prev)) whole = false;
+    else if (!value && !/^(?:run|watch|discover|\.|\d+)$/.test(word) && word !== words[at] && !(runner === 'playwright' && word === 'test')) whole = false;
+  }
+  const stem = path.posix.basename(test).replace(CODE, '');
+  if (named.some(w => w === test || test.endsWith(`/${w}`) || w.endsWith(`/${test}`) || runner === 'unittest' && w.split('.').pop() === stem)) return true;
+  return !partOnly && (whole || named.some(w => w && `/${test}`.includes(`/${w}/`)));
+}
+
+/** A command covers a test when one of its parts names the file or a directory above it, or runs a whole suite, unfiltered. */
 function covers(command, test) {
-  const words = command.split(/[\s'"]+/).filter(w => w && !w.startsWith('-'));
-  return words.some(w => w.includes(path.posix.basename(test)) || test.startsWith(`${w.replace(/^\.\//, '').replace(/\/$/, '')}/`))
-    || !words.some(w => TEST.test(w) || w.includes('/')) && /\b(?:test|vitest|jest|pytest|unittest)\b/.test(command);
+  return command.split(/&&|\|\|?|;|\n/).some(segment => runs(segment, test));
 }
 
 /** changes: `git diff --name-status` rows; commands: evidence commands on this tree. */
@@ -41,4 +78,4 @@ function uncovered(root, changes, commands) {
   });
 }
 
-module.exports = { uncovered };
+module.exports = { uncovered, covers };

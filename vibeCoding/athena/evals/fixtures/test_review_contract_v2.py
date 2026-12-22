@@ -78,10 +78,55 @@ class AffectedTests(unittest.TestCase):
         self.assertNotIn('deep.test.js', out.stderr)
         _, packet = prepared(self, root)
         self.assertIn(self.HEADING, packet)
+        ok(self, athena('run', '--covers', 'AC1', '--', 'node', '--test', '--test-name-pattern=a', 'tests/app.test.js', cwd=root))
+        self.assertIn('tests/app.test.js', ok(self, athena('review', 'prepare', cwd=root)).stderr, 'a filtered run is not the whole file')
         ok(self, athena('run', '--covers', 'AC1', '--', 'node', '--test', 'tests/app.test.js', cwd=root))
         out = ok(self, athena('review', 'prepare', cwd=root))
         self.assertNotIn('app.test.js', out.stderr)
         self.assertNotIn(self.HEADING, prepared(self, root)[1])
+
+
+class AffectedCoverage(unittest.TestCase):
+    """Which commands prove an old test ran: anything narrowed by a filter does not."""
+
+    def covered(self, cases):
+        driver = ("const a=require(process.argv[1]);const c=JSON.parse(require('fs').readFileSync(0,'utf8'));"
+                  "process.stdout.write(JSON.stringify(c.map(([cmd,test])=>a.covers(cmd,test))));")
+        run = subprocess.run(['node', '-e', driver, str(GATE / 'cli/lib/affected-tests.cjs')], input=json.dumps(cases), text=True, capture_output=True, check=True)
+        return json.loads(run.stdout)
+
+    def test_filtered_runs_do_not_cover(self):
+        js, py = 'tests/app.test.js', 'evals/test_app.py'
+        cases = [
+            ('pytest -k smoke', py), ('pytest -ksmoke', py), ('pytest -qk smoke evals', py), ('python -m pytest -m fast', py), ('pytest --lf', py),
+            ('pytest evals/test_app.py -k smoke', py), ('pytest evals/test_app.py::test_one', py), ('pytest --deselect evals/test_app.py::test_x', py),
+            ('pytest --ignore=evals/test_app.py', py), ('python -m unittest -k smoke', py), ("python -m unittest discover -s evals -p 'test_z*.py'", py),
+            ('python -m unittest test_app.Case.test_one', py), ('PYTEST_ADDOPTS="-k smoke" pytest', py),
+            ('vitest run -t login', js), ('npx vitest run tests/app.test.js -t login', js), ('vitest run --testNamePattern=login', js),
+            ('npx vitest run tests/app.test.js:12', js), ('vitest run --shard=1/2', js), ('vitest --changed main', js), ('vitest run --project web', js),
+            ('vitest run panel', js), ('npm test -- -t login', js), ('jest -t login', js), ('jest --testPathPattern=login', js), ('jest -o', js),
+            ('bun test -t login', js), ('node --test --test-name-pattern=login tests/app.test.js', js), ('node --test --test-name-pattern login', js),
+            ('node --test-skip-pattern=slow --test tests/', js), ('node --test --test-only tests/app.test.js', js), ('node --test tests/other.test.js', js),
+            ('mocha test --grep login', js), ('npm test -- -t a && node --test tests/other.test.js', js),
+        ]
+        for case, got in zip(cases, self.covered(cases)):
+            with self.subTest(case=case):
+                self.assertFalse(got)
+
+    def test_unfiltered_runs_still_cover(self):
+        js, py = 'tests/app.test.js', 'evals/test_app.py'
+        cases = [
+            ('pytest', py), ('pytest -q -x', py), ('python -m pytest', py), ('pytest evals', py), ('pytest evals/test_app.py -q > /tmp/k.log', py),
+            ('python3 -m unittest discover -s evals', py), ('python3 -m unittest discover -s evals -t .', py), ('python -m unittest test_app -v', py),
+            ("python -m unittest discover -s evals -p 'test*.py'", py), ('python -m unittest discover -s evals -p test_app.py', py),
+            ('npm test', js), ('npm run test', js), ('npm test --workspace web', js), ('npx vitest run', js), ('vitest run --maxWorkers 2', js),
+            ('vitest run --project web tests/app.test.js', js), ('npx vitest run tests --maxWorkers=2', js), ('bun run test', js),
+            ('node --test', js), ('node --test ./tests/app.test.js', js), ('node --test --test-concurrency=2 tests/', js),
+            ('npm test -- -t a && npm test', js), ('CI=1 npm test 2>&1 | tail -5', js),
+        ]
+        for case, got in zip(cases, self.covered(cases)):
+            with self.subTest(case=case):
+                self.assertTrue(got)
 
 
 class ReworkNeedsBlocker(unittest.TestCase):
