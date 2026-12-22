@@ -5,7 +5,7 @@
 // HANDOFF.md old sections → archive/handoff-<month>.md (advisory over 6 KB).
 const fs = require('fs');
 const path = require('path');
-const { requireCtx, flags, today } = require('./lib/common.cjs');
+const { requireCtx, flags, today, atomicWrite } = require('./lib/common.cjs');
 const archive = require('./lib/archive.cjs');
 const issues = require('../lib/issues.cjs');
 const ledger = require('../lib/ledger.cjs');
@@ -262,8 +262,18 @@ function main(argv, io) {
     if (p.remaining > ledgers.MAX_BYTES) report.push(`${name}: unfinished/unknown content retained above limit; manual triage needed`);
     if (!dry && p.moved) {
       fs.mkdirSync(path.dirname(p.target), { recursive: true });
-      fs.writeFileSync(p.target, p.cold);
-      fs.writeFileSync(p.file, p.hot);
+      if (fs.readFileSync(p.file, 'utf8') !== p.original ||
+          (fs.existsSync(p.target) ? fs.readFileSync(p.target, 'utf8') : '') !== p.prior) {
+        throw new Error(`${name}: ledger changed during planning; nothing written`);
+      }
+      const existed = fs.existsSync(p.target);
+      atomicWrite(p.target, p.cold);
+      try { atomicWrite(p.file, p.hot); }
+      catch (error) {
+        if (existed) atomicWrite(p.target, p.prior);
+        else fs.unlinkSync(p.target);
+        throw error;
+      }
       touched.push(archive.stateRel(ctx, name), archive.stateRel(ctx, path.relative(ctx.aiState, p.target)));
     }
   }

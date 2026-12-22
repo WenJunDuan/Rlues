@@ -5,7 +5,7 @@ const path = require('path');
 const MAX_BYTES = 16 * 1024;
 const NAMES = ['queue.md', 'SPRINTS.md'];
 const DONE = new Set(['done', 'shipped', 'dropped', 'completed', 'closed', '完成', '已完成', '已交付', '已放弃']);
-const read = file => { try { return fs.readFileSync(file, 'utf8'); } catch (_) { return ''; } };
+const read = file => { try { return fs.readFileSync(file, 'utf8'); } catch (error) { if (error.code === 'ENOENT') return ''; throw error; } };
 const cells = line => line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(s => s.trim());
 const separator = line => /^\|/.test(line || '') && cells(line).every(v => /^:?-+:?$/.test(v));
 const clean = text => text.replace(/[`*_]/g, '').trim().toLowerCase();
@@ -14,11 +14,12 @@ const head = text => clean(text).split(/\s*[·（(:：]\s*|\s+/)[0];
 const TASK = /^([ \t]*(?:[-*]|\d+[.)])[ \t]+)\[([ xX])\]/;
 const STATUS = /([;—][ \t]*status[ \t]*[:=][ \t]*)([\w-]+)(?=[ \t]*$)/i;
 
-function records(text) {
+function records(text, strictTables = false) {
   const lines = text.split(/(?<=\n)/);
   const out = [];
   const headers = new Set();
   let statusCol = -1;
+  let width = 0;
   // Independent pass: list scanning can jump over a fence opener before a blank line.
   const fenced = new Set();
   let fence = null;
@@ -31,14 +32,19 @@ function records(text) {
   });
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    if (fenced.has(i)) { statusCol = -1; continue; }
+    if (fenced.has(i) || /^(?: {4}|\t)/.test(line)) { statusCol = -1; continue; }
     if (/^\|/.test(line)) {
       const c = cells(line);
-      const header = c.findIndex(v => /^(status|状态)$/i.test(clean(v)));
-      if (separator(lines[i + 1])) { statusCol = header; headers.add(i); headers.add(i + 1); continue; }
-      if (separator(line)) continue;
-      const done = statusCol >= 0 && DONE.has(head(c[statusCol] || ''));
-      out.push({ start: i, end: i + 1, text: line, done, statusCol });
+      if (separator(lines[i + 1])) {
+        const cols = c.map((v, col) => /^(status|状态)$/i.test(clean(v)) ? col : -1).filter(col => col >= 0);
+        width = c.length;
+        statusCol = cols.length === 1 && (!strictTables || cells(lines[i + 1]).length === width) ? cols[0] : -1;
+        headers.add(i); headers.add(i + 1); i += 1; continue;
+      }
+      if (separator(line)) { statusCol = -1; continue; }
+      const col = strictTables && c.length !== width ? -1 : statusCol;
+      const done = col >= 0 && DONE.has(head(c[col] || ''));
+      out.push({ start: i, end: i + 1, text: line, done, statusCol: col });
     } else if (/^(?:[-*]|\d+[.)])\s+/.test(line) || TASK.test(line)) {
       statusCol = -1;
       let end = i + 1;
@@ -52,7 +58,7 @@ function records(text) {
       // code examples and continuation blocks are ambiguous and stay hot.
       const status = line.trimEnd().match(STATUS);
       const simple = end === i + 1;
-      out.push({ start: i, end, text: block, done: simple && (TASK.exec(line)?.[2].toLowerCase() === 'x' || Boolean(status && DONE.has(clean(status[2])))) });
+      out.push({ start: i, end, text: block, done: !strictTables && simple && (TASK.exec(line)?.[2].toLowerCase() === 'x' || Boolean(status && DONE.has(clean(status[2])))) });
       i = end - 1;
     } else statusCol = -1;
   }
@@ -81,7 +87,7 @@ function sprintCompletion(aiState, slug) {
   let text;
   try { text = fs.readFileSync(file, 'utf8'); }
   catch (error) { if (error.code === 'ENOENT') return null; throw error; }
-  const { lines, entries } = records(text);
+  const { lines, entries } = records(text, true);
   const name = slug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const matches = new RegExp(`(^|[^\\w/.-])${name}(?![\\w-]|\\.[\\w.-])`);
   for (const row of entries) {
@@ -94,31 +100,50 @@ function sprintCompletion(aiState, slug) {
   }
   return null;
 }
-function counts(text) {
-  const entries = records(text).entries;
+function counts(text, strictTables) {
+  const entries = records(text, strictTables).entries;
   return { total: entries.length, unfinished: entries.filter(r => !r.done).length };
 }
 function summary(aiState) {
   return Object.fromEntries(NAMES.map(name => {
     const hot = read(path.join(aiState, name));
     const cold = read(path.join(aiState, 'archive', 'ledgers', name));
-    const h = counts(hot), a = counts(cold);
+    const strict = name === 'SPRINTS.md';
+    const h = counts(hot, strict), a = counts(cold, strict);
     return [name, { total: h.total + a.total, unfinished: h.unfinished + a.unfinished }];
   }));
 }
 function plan(aiState, name) {
   const file = path.join(aiState, name), text = read(file);
   if (Buffer.byteLength(text) <= MAX_BYTES) return null;
-  const { lines, entries, headers } = records(text);
+  const strict = name === 'SPRINTS.md';
+  const { lines, entries, headers } = records(text, strict);
   const moving = entries.filter(r => r.done);
   const remove = new Set(moving.flatMap(r => Array.from({ length: r.end - r.start }, (_, n) => r.start + n)));
   const hot = lines.filter((_, i) => !remove.has(i)).join('');
   const target = path.join(aiState, 'archive', 'ledgers', name);
-  // Copy the document's table headers too, so archived status cells keep their meaning.
-  const cold = read(target) + '\n' + lines.filter((line, i) => remove.has(i) || headers.has(i)).join('');
-  const before = counts(text), old = counts(read(target)), after = counts(hot), archived = counts(cold);
-  if (before.total + old.total !== after.total + archived.total || before.unfinished + old.unfinished !== after.unfinished + archived.unfinished) throw new Error(`${name}: ledger reconciliation failed; nothing written`);
-  return { file, target, hot, cold, moved: moving.length, remaining: Buffer.byteLength(hot) };
+  const prior = read(target);
+  // Keep headers with their rows, and preserve boundaries between tables and list blocks.
+  let addition = '';
+  for (let i = 0; i < lines.length; i++) {
+    if (headers.has(i) && headers.has(i + 1)) addition += '\n';
+    if (remove.has(i) || headers.has(i)) addition += lines[i];
+    else if (!lines[i].trim()) addition += lines[i];
+  }
+  const cold = prior + '\n\n' + addition;
+  const equal = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  const fail = () => { throw new Error(`${name}: ledger line reconciliation failed; nothing written`); };
+  // Verify the entire hot file and each archived row, including whitespace and duplicates.
+  const retained = hot.split(/(?<=\n)/);
+  let at = 0;
+  for (let i = 0; i < lines.length; i++) {
+    if (!remove.has(i) && lines[i] !== retained[at++]) fail();
+  }
+  if (at !== retained.length && hot !== '') fail();
+  if (!equal(records(addition, strict).entries.map(r => r.text), moving.map(r => r.text))) fail();
+  const before = counts(text, strict), old = counts(prior, strict), after = counts(hot, strict), archived = counts(cold, strict);
+  if (before.total + old.total !== after.total + archived.total || before.unfinished + old.unfinished !== after.unfinished + archived.unfinished) fail();
+  return { file, target, hot, cold, prior, original: text, moved: moving.length, remaining: Buffer.byteLength(hot) };
 }
 function queue(aiState) {
   return records(read(path.join(aiState, 'queue.md'))).entries.filter(r => !r.done).map(r => r.text.trim());
