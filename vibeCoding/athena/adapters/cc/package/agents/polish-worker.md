@@ -2,6 +2,7 @@
 name: polish-worker
 description: Refactor/System polish 阶段写者：runtime-verify 之后、review 之前，在既有实现 worktree 做有界清理。
 model: inherit
+effort: medium
 permissionMode: default
 tools: [Read, Write, Edit, Bash, Grep, Glob]
 skills: [polish]

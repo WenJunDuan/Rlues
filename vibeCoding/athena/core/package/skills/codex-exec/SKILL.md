@@ -25,8 +25,8 @@ printf '%s\n' "$(command cat "$brief")" | node "$skill/scripts/brief-lint.mjs" |
 ## 只读审查
 
 ```sh
-codex exec -m <model> -c model_reasoning_effort=high -s read-only -C <repo> \
+ATHENA_READONLY=1 codex exec -m <model> -c model_reasoning_effort=high -s read-only -C <repo> \
   --output-last-message /tmp/<proj>/rv-<slug>.md "<审查简报>" < /dev/null > /tmp/<proj>/rv-<slug>.log 2>&1
 ```
 
-列 packet、限定 diff、检查点、上轮发现与已接受的 design 取舍。按 reviewer 合同回报。经验见 [lessons.md](references/lessons.md)。
+`ATHENA_READONLY=1` 让 ship 阶段的停止钩子不拦只读会话（G-098：回报被钩子应答覆盖）。列 packet、限定 diff、检查点、上轮发现与已接受的 design 取舍。按 reviewer 合同回报。经验见 [lessons.md](references/lessons.md)。

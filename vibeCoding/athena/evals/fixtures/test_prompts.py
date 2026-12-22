@@ -207,6 +207,8 @@ class Prompts(unittest.TestCase):
                     self.assertIn('skills: [polish]', head)
                 self.assertNotIn('architect-doc', head)
                 self.assertNotRegex(head, r'(?m)^model:(?![ \t]*inherit\b)')
+                # without it a sub-agent inherits the main session's level (code.claude.com sub-agents)
+                self.assertIn({'architect': 'effort: high', 'reviewer': 'effort: high'}.get(name, 'effort: medium'), head)
         execution = (self.out('claude') / '.claude/skills/pace/references/execution.md').read_text(encoding='utf-8')
         self.assertIn('不带 `model:`', execution)
         self.assertIn('commit 署名按你会话的 attribution 规则', execution)

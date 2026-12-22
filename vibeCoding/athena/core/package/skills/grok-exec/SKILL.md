@@ -35,7 +35,7 @@ grok 是外部执行器：没有本端子 agent 的门禁挂载，它的自测�
 
 ## 只读任务
 
-同一命令，简报写「完整报告直接输出到最终回复，不写文件」；主 agent 落盘到 sprint log 或 docs。
+同一命令前加 `ATHENA_READONLY=1`，简报写「完整报告直接输出到最终回复，不写文件」；主 agent 落盘到 sprint log 或 docs。
 
 ## 已知坑
 

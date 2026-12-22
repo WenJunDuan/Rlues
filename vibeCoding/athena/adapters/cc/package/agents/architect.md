@@ -2,6 +2,7 @@
 name: architect
 description: design 阶段只读架构审议：返回方案、备选、权衡、风险与验收影响，由主 agent 落盘。
 model: inherit
+effort: high
 permissionMode: plan
 tools: [Read, Grep, Glob, Bash]
 disallowedTools: [Write, Edit, Agent]
