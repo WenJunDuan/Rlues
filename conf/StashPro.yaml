@@ -74,7 +74,6 @@ http:
     - "-*.boc.cn"
     - "-*.cmbchina.com"
     - "weather-data.apple.com"
-    - "*.githubusercontent.com"
     - "boxjs.com"
 
 # ==========================================
@@ -103,9 +102,20 @@ dns:
     - https://223.5.5.5/dns-query
     - https://223.6.6.6/dns-query
 
+  # 境外加密 DoH 防污染（当本地解析命中非 CN IP 时自动采用境外加密结果）
+  fallback:
+    - https://1.1.1.1/dns-query
+    - https://8.8.8.8/dns-query
+
+  fallback-filter:
+    geoip: true
+    geoip-code: CN
+    ipcidr:
+      - 240.0.0.0/4
+
   nameserver-policy:
     "+.home.arpa": system
-    "+.ts.net": system
+    "+.ts.net": 100.100.100.100
     "router.synology.com": system
     "router.asus.com": system
     "routerlogin.net": system
@@ -199,6 +209,14 @@ dns:
     - "*.boc.cn"
     - "cmbchina.com"
     - "*.cmbchina.com"
+
+# ==========================================
+# 内置代理（Tailscale 原生出站，首次使用可在 Stash UI 中网页登录认证）
+# ==========================================
+proxies:
+  - name: ts-home
+    type: tailscale
+    hostname: stash-ios
 
 # ==========================================
 # 远程代理集 (订阅)
@@ -377,12 +395,6 @@ proxy-groups:
       - 🇺🇸 美国节点
       - 🇰🇷 韩国节点
       - 🗺️ 其它区域
-
-  - name: 🏠 Tailnet
-    type: select
-    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Domestic.png
-    proxies:
-      - DIRECT
 
   - name: ᨒ ོ ☼ 手动选择
     type: select
@@ -931,9 +943,7 @@ rule-providers:
 # 分流规则（匹配顺序严格对齐最新 Surge）
 # ==========================================
 rules:
-  # ===== 1. Tailscale 内网与局域网 =====
-  - DOMAIN-SUFFIX,ts.net,🏠 Tailnet
-  - IP-CIDR,100.64.0.0/10,🏠 Tailnet,no-resolve
+  # ===== 1. 局域网（Tailscale 内网由原生 ts-home 自动注入路由）=====
   - DOMAIN-SUFFIX,local,DIRECT
   - DOMAIN-SUFFIX,localhost,DIRECT
   - DOMAIN-SUFFIX,home.arpa,DIRECT

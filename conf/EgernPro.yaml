@@ -4,6 +4,7 @@ block_quic: true
 hijack_dns:
   - "*:53"
 geoip_db_url: https://raw.githubusercontent.com/NobyDa/geoip/release/Private-GeoIP-CN.mmdb
+asn_db_url: https://cdn.jsdelivr.net/gh/xishang0128/geoip@release/GeoLite2-ASN.mmdb
 proxy_latency_test_url: https://cp.cloudflare.com/generate_204
 direct_latency_test_url: http://connectivitycheck.platform.hicloud.com/generate_204
 udp_latency_test_url: www.apple.com@1.1.1.1
@@ -156,6 +157,7 @@ bypass_tunnel_proxy:
   - "*.home.arpa"
 real_ip_domains:
   - "*.arpa"
+  - "*.ts.net"
   - "*.srv.nintendo.net"
   - "*.stun.playstation.net"
   - xbox.*.microsoft.com
@@ -208,7 +210,7 @@ raw_tcp_hosts:
 proxies:
   - tailscale:
       name: ts-home
-      interactive_login: false
+      interactive_login: true
       control_url: https://controlplane.tailscale.com
       hostname: Egern-ios
       derp_only: false

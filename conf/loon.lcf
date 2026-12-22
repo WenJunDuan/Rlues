@@ -131,7 +131,7 @@ bytedance.com = server:"h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query"
 ts-home = tailscale,hostname=loon-iphone,accept-routes=true,accept-dns=true,magic-dns=true,exit-node=none
 
 [Remote Proxy]
-Subscription = http://192.168.31.2:3331/Hglld6HeaFxUIGg4DOjcpXrjBHk76W2iGMfh5aTK/download/collection/multAirport?target=Loon,parser-enabled=true,udp=true,enabled=true
+Subscription = http://192.168.31.2:3331/Hglld6HeaFxUIGg4DOjcpXrjBHk76W2iGMfh5aTK/download/collection/multAirport?target=Loon,parser-enabled=true,udp=true,block-quic=true,server-dns="quic://223.5.5.5,https://223.6.6.6/dns-query",enabled=true
 
 [Remote Filter]
 # 过滤掉流量/官网/已弃用等提示节点，并把 US-Frontier 归入专属 AI 筛选器（对齐 Surge）
@@ -183,7 +183,6 @@ IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
 IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
 DOMAIN-SUFFIX,home.arpa,DIRECT
 DOMAIN-SUFFIX,local,DIRECT
-DOMAIN-SUFFIX,ts.net,ts-home
 DOMAIN-SUFFIX,tailscale.com,DIRECT
 DOMAIN-SUFFIX,tailscale.io,DIRECT
 DOMAIN-WILDCARD,xbox.*.microsoft.com,🌐 全球直连
@@ -286,19 +285,19 @@ https://ruleset.skk.moe/List/ip/china_ip.conf, policy=🌐 全球直连, tag=Chi
 [Remote Rewrite]
 
 [Script]
-# generic script-path=https://raw.githubusercontent.com/Loon0x00/LoonScript/main/MediaCheck/check.js, timeout=300, tag=流媒体-解锁查询, img-url=https://raw.githubusercontent.com/erdongchanyo/icon/main/Policy-Filter/GMedia.png
+generic script-path=https://raw.githubusercontent.com/Loon0x00/LoonScript/main/MediaCheck/check.js, timeout=300, tag=流媒体-解锁查询, img-url=https://raw.githubusercontent.com/erdongchanyo/icon/main/Policy-Filter/GMedia.png
 
 [Remote Script]
 
 [Plugin]
 https://gist.githubusercontent.com/xiyuliu509/49ae65da4a3162f57ada1269c1690f55/raw, policy=🜸 节点选择, enabled=false
-https://kelee.one/Tool/Loon/Lpx/Google.lpx, enabled=false
-https://kelee.one/Tool/Loon/Lpx/AppleWeatherEnhancer.lpx, enabled=false
-https://kelee.one/Tool/Loon/Lpx/BoxJs.lpx, enabled=false
-https://kelee.one/Tool/Loon/Lpx/Sub-Store.lpx, policy=DIRECT, enabled=false
-https://kelee.one/Tool/Loon/Lpx/Remove_ads_by_keli.lpx, enabled=false
+https://kelee.one/Tool/Loon/Lpx/Google.lpx, enabled=true
+https://kelee.one/Tool/Loon/Lpx/AppleWeatherEnhancer.lpx, enabled=true
+https://kelee.one/Tool/Loon/Lpx/BoxJs.lpx, enabled=true
+https://kelee.one/Tool/Loon/Lpx/Sub-Store.lpx, policy=DIRECT, enabled=true
+https://kelee.one/Tool/Loon/Lpx/Remove_ads_by_keli.lpx, enabled=true
 https://kelee.one/Tool/Loon/Lpx/BlockAdvertisers.lpx, enabled=false
-https://kelee.one/Tool/Loon/Lpx/Block_HTTPDNS.lpx, enabled=false
+https://kelee.one/Tool/Loon/Lpx/Block_HTTPDNS.lpx, enabled=true
 
 [Mitm]
 hostname = -*.icloud.com, -gateway.icloud.com, -gateway.icloud.com.cn, -apple-relay.cloudflare.com, -*.apple-relay.cloudflare.com, -apple-relay.fastly-edge.com, -*.apple-relay.fastly-edge.com, -apple-relay.apple.com, -*.apple-relay.apple.com, -abchina.com, -*.abchina.com, -abchina.com.cn, -*.abchina.com.cn, -95599.cn, -*.95599.cn, -icbc.com.cn, -*.icbc.com.cn, -ccb.com, -*.ccb.com, -ccb.cn, -*.ccb.cn, -boc.cn, -*.boc.cn, -cmbchina.com, -*.cmbchina.com
