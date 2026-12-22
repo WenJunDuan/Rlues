@@ -12,6 +12,12 @@
 
 归档位置可在 `_index.md` 设 `sprint_archive`：相对路径或专用绝对目录，写入其 `YYYY-MM/slug`；`monthly` 直接写进月包（拒收 Git 忽略的文件）。默认 `archive/sprints/`。改之前先把旧归档迁过去。
 
+## sprint 命令
+
+- 开：`athena sprint start <roadmap>/<item> [--path P]`，或 `--req <file> --path P --slug S`；然后在 design.md 写 `- ACn:` 行。
+- 切阶段 `athena sprint stage <id>`；中断用 `pause --resume-when`、`resume <slug>`、`drop <slug> --reason`。resume 失败先看报错里的活跃 sprint，不要接着 drop。
+- ship 是最后一次写入：之后再改源码，证据与审查作废。
+
 ## 恢复中断
 
 1. `athena status --brief` 加 HANDOFF 顶段；要细节再 `athena status`。
