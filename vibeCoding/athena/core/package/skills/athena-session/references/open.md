@@ -20,7 +20,7 @@
 3. SPRINTS 的刀名与状态，含暂停和未合入的分支。
 4. roadmap 中 pending / deferred 的条目。
 
-已交付的以 `athena status --archive --json` 和 git log 为准。未做与部分列进刀单并标来源；已在别处做完的补标 done。来源超过约 10 KB 就派只读子 agent 对账，主 agent 抽查。刀单前写一行对账结论：核了哪些来源，补了几刀。
+已交付的以 `athena status --archive --json` 和 git log 为准。未做与部分列进刀单并标来源；已在别处做完的写上证据销账。来源超过约 10 KB 就派只读子 agent 对账，主 agent 抽查。刀单前写一行对账结论：核了哪些来源，补了几刀。
 
 ## 排刀
 
