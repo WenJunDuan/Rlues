@@ -18,3 +18,13 @@ class ReviewLocations(unittest.TestCase):
 
     def test_packet_contract_advertises_nonfile_locations(self):
         self.assertIn('<evidence|packet|design>:<id|—>', (GATE / 'cli/review.cjs').read_text())
+
+    def test_ac3_bare_severity_inside_fences(self):
+        for fence in ('```', '~~~'):
+            with self.subTest(fence=fence):
+                output = f'{fence}text\nP1 = 10\nP2: value\nVERDICT: FAIL\n{fence}\nVERDICT: PASS\n'
+                run = self.parse(output)
+                self.assertEqual(run.returncode, 0, run.stderr)
+                self.assertEqual(json.loads(run.stdout), {'verdict': 'PASS', 'findings': []})
+        self.assertIn('malformed finding', self.parse('P1 = 10\nVERDICT: PASS\n').stderr)
+        self.assertIn('unterminated code fence', self.parse('```\nP1 = 10\nVERDICT: PASS\n').stderr)

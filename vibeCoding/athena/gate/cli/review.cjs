@@ -93,7 +93,7 @@ function prepare(argv, io) {
     '## Evidence on this tree', '', ...(valid.length ? valid.map(r => `- ${r.id} ${r.kind} exit ${r.exit} covers ${(r.covers || []).join(',') || '—'}: ${r.command}`) : ['- none yet (H2 will refuse ship)']), '',
     ...(claims.length ? ['## Transcribed claims (verify, do not trust)', '', ...claims, ''] : []),
     '## Reviewer contract (v2)', '', CONTRACT_V2, '',
-    '## Output contract', '', 'Findings lines `- [Pn][tag] <file>:<line> — <text>` or `- [Pn] <file>:<line> — <text>` (P0–P3). Evidence, packet and design locations may use `<evidence|packet|design>:<id|—>`. A P1 line names its AC (`AC2`, or location `design:AC2`).',
+    '## Output contract', '', 'Findings lines `- [Pn][tag] <file>:<line> — <text>` or `- [Pn] <file>:<line> — <text>` (P0–P3; line ranges like `file:10-20` are accepted). Evidence, packet and design locations may use `<evidence|packet|design>:<id|—>`. A P1 line names its AC (`AC2`, or location `design:AC2`).',
     `Optional tags: ${[...FINDING_TAGS].join(', ')}.`,
     'Then exactly one line `VERDICT: PASS|CONCERNS|REWORK|FAIL`, with up to 5 summary lines. If the review is incomplete, use `VERDICT: FAIL` and explain what is missing. No run id, no timestamps, no frontmatter.', '',
   ].join('\n');
@@ -119,10 +119,12 @@ function parseOutput(text) {
       if (!m) throw refuse(`malformed verdict line: "${line.trim().slice(0, 80)}" (must be exactly \`VERDICT: PASS|CONCERNS|REWORK|FAIL\`)`, null, SAMPLE);
       verdicts.push(m[1]);
     }
-    if (!SEVERITY_MARKER.test(line.normalize('NFKC'))) continue;
+    const normalized = line.normalize('NFKC');
+    // Bare severity words can be source code; formatted findings must still be outside fences.
+    if (!SEVERITY_MARKER.test(normalized) || (fence && /^\s*p\d+(?![a-z0-9])/i.test(normalized))) continue;
     const m = outsideFence ? line.match(FINDING_LINE) : null;
     const loc = m?.[3];
-    const validLocation = SPECIAL_LOCATION.test(loc) ? /^\w+:[^\s:]+$/ : /^.+:\d+(?::\d+)?$/;
+    const validLocation = SPECIAL_LOCATION.test(loc) ? /^\w+:[^\s:]+$/ : /^.+:\d+(?:[:-]\d+)?$/;
     if (!loc || !validLocation.test(loc)) throw refuse(`malformed finding line: "${line.trim().slice(0, 80)}" (expected a severity, optional tag, location and text)`, null, SAMPLE);
     const [, sev, tag, , detail] = m;
     if (tag && !FINDING_TAGS.has(tag)) throw refuse(`unknown finding tag "${tag}" (allowed: ${[...FINDING_TAGS].join(', ')})`, null, SAMPLE);
@@ -182,7 +184,7 @@ function publishReview(ctx, record, ledger, tokens) {
   try { fs.mkdirSync(lock); }
   catch (error) {
     if (error.code !== 'EEXIST') throw error;
-    throw refuse(`review run ${run} is locked for acceptance`, acceptCmd(run));
+    throw refuse(`review run ${run} is locked for acceptance; if no accept is running, use rmdir on ${lock} and retry`, acceptCmd(run));
   }
   try {
     // A retry can find the batch even when the previous attempt failed to publish the receipt.

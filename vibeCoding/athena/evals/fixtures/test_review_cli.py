@@ -162,6 +162,39 @@ class ReviewFlow(unittest.TestCase):
         receipt = json.loads((state / 'sprints/s-x/review.json').read_text(encoding='utf-8'))
         self.assertEqual(receipt['findings'][0]['loc'], 'app.js:1:5')
 
+    def test_ac3_finding_range_is_preserved(self):
+        root = v2project(tmpdir(self))
+        ready(self, root)
+        ok(self, athena('review', 'prepare', cwd=root))
+        output = '- [P1] app.js:10-20 — AC1 broken\nVERDICT: REWORK\n'
+        result = accept(root, output)
+        self.assertEqual(result.returncode, 3, result.stderr)
+        receipt = json.loads((root / '.ai_state/sprints/s-x/review.json').read_text())
+        self.assertEqual(receipt['findings'][0]['loc'], 'app.js:10-20')
+        ledger = json.loads((root / '.ai_state/findings.jsonl').read_text())
+        self.assertEqual((ledger['file'], ledger['line'], ledger['severity']), ('app.js', 10, 'P1'))
+        self.assertIn(output.splitlines()[0], ok(self, athena('review', 'show', cwd=root)).stdout)
+
+    def test_ac3_stale_accept_lock_hint_and_retry(self):
+        root = v2project(tmpdir(self))
+        ready(self, root)
+        prep = ok(self, athena('review', 'prepare', cwd=root)).stdout
+        run = re.search(r'^run (\S+)', prep, re.M).group(1)
+        state = root / '.ai_state'
+        lock = state / f'.runtime/review/{run}.accept.lock'
+        lock.mkdir()
+        result = accept(root, PASS_OUT)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn('rmdir', result.stderr)
+        self.assertIn(str(lock), result.stderr)
+        self.assertIn('no accept is running', result.stderr)
+        self.assertTrue(lock.is_dir())
+        self.assertFalse((state / 'sprints/s-x/review.json').exists())
+        self.assertFalse((state / 'findings.jsonl').exists())
+        lock.rmdir()
+        ok(self, accept(root, PASS_OUT))
+        self.assertFalse(lock.exists())
+
     def test_accept_refuses_when_findings_cannot_be_written(self):
         root = v2project(tmpdir(self))
         ready(self, root)
