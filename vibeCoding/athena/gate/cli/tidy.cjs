@@ -47,9 +47,9 @@ function closeMonthLocked(ctx, dry, report, touched) {
   if (dry) return;
   const target = path.join(ctx.aiState, 'archive', `issues-${today().slice(0, 7)}.md`);
   fs.mkdirSync(path.dirname(target), { recursive: true });
-  if (!fs.existsSync(target)) fs.writeFileSync(target, `# Closed issues ${today().slice(0, 7)}\n\n| id | 类型 | 级别 | 一句话 | 发现于 | 去向 | 状态 |\n|---|---|---|---|---|---|---|\n`);
-  fs.appendFileSync(target, `${moving.map(issues.archiveRow).join('\n')}\n`);
-  fs.writeFileSync(file, lines.filter(l => !moving.includes(l)).join('\n'), 'utf8');
+  const prior = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : `# Closed issues ${today().slice(0, 7)}\n\n| id | 类型 | 级别 | 一句话 | 发现于 | 去向 | 状态 |\n|---|---|---|---|---|---|---|\n`;
+  atomicWrite(target, prior + `${moving.map(issues.archiveRow).join('\n')}\n`);
+  atomicWrite(file, lines.filter(l => !moving.includes(l)).join('\n'));
   touched.push(archive.stateRel(ctx, 'issues.md'), archive.stateRel(ctx, path.relative(ctx.aiState, target)));
 }
 
@@ -193,10 +193,11 @@ function rotateFindingsLocked(ctx, dry, report, touched) {
   if (dry) return;
   fs.mkdirSync(path.join(ctx.aiState, 'archive'), { recursive: true });
   for (const [m, rows] of months) {
-    fs.appendFileSync(path.join(ctx.aiState, 'archive', `findings-${m}.jsonl`), `${rows.join('\n')}\n`, 'utf8');
+    const target = path.join(ctx.aiState, 'archive', `findings-${m}.jsonl`);
+    atomicWrite(target, (fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : '') + `${rows.join('\n')}\n`);
     touched.push(archive.stateRel(ctx, `archive/findings-${m}.jsonl`));
   }
-  fs.writeFileSync(file, lines.slice(n).map(l => `${l}\n`).join(''), 'utf8');
+  atomicWrite(file, lines.slice(n).map(l => `${l}\n`).join(''));
   touched.push(archive.stateRel(ctx, 'findings.jsonl'));
 }
 
@@ -240,8 +241,8 @@ function archiveHandoff(ctx, dry, report, touched) {
       try { prior = fs.readFileSync(target, 'utf8'); } catch (_) { /* first archive this month */ }
       const sep = !prior || prior.endsWith('\n\n') ? '' : prior.endsWith('\n') ? '\n' : '\n\n';
       fs.mkdirSync(path.dirname(target), { recursive: true });
-      fs.appendFileSync(target, sep + lines.filter((_, i) => old.has(i)).join(''), 'utf8');
-      fs.writeFileSync(file, hot, 'utf8');
+      atomicWrite(target, prior + sep + lines.filter((_, i) => old.has(i)).join(''));
+      atomicWrite(file, hot);
       touched.push(archive.stateRel(ctx, 'HANDOFF.md'), archive.stateRel(ctx, `archive/handoff-${month}.md`));
     }
   }
@@ -252,6 +253,7 @@ function main(argv, io) {
   const { flags: f } = flags(argv, { 'dry-run': 'bool' });
   const ctx = requireCtx(io);
   const dry = Boolean(f['dry-run']);
+  const packMonths = archive.packable(ctx);
   const report = [];
   const touched = [];
   // Validate every ledger plan before the first ledger mutation.
@@ -285,10 +287,10 @@ function main(argv, io) {
   closeMonth(ctx, dry, report, touched);
   archiveHandoff(ctx, dry, report, touched);
   rotateFindings(ctx, dry, report, touched);
-  for (const name of archive.packable(ctx)) {
+  for (const name of packMonths) {
     const why = archive.packProblems(ctx, name);
     if (why.length) { report.push(`pack skipped: ${why.join('; ')}`); continue; }
-    report.push(`pack archive/sprints/${name}/ → archive/${name}.tar.${archive.hasZstd() ? 'zst' : 'gz'}`);
+    report.push(`pack ${path.relative(ctx.aiState, archive.packSource(ctx, name))}/ → ${path.relative(ctx.aiState, archive.packDestination(ctx, name))}`);
     if (!dry) touched.push(...archive.pack(ctx, name).stage);
   }
   hotLimit(ctx, dry, report, touched);

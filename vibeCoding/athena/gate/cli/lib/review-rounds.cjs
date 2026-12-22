@@ -6,6 +6,7 @@ const path = require('path');
 const { today, UsageError } = require('./common.cjs');
 const { pathspec } = require('../../lib/tree-sha.cjs');
 const { git } = require('../../lib/context.cjs');
+const archive = require('./archive.cjs');
 const { readJsonl } = require('../../lib/ledger.cjs');
 
 const MAX_DEFERRED_FINDINGS = 3;
@@ -107,11 +108,12 @@ function metrics(ctx) {
   const logs = [];
   const add = (dir) => { try { for (const d of fs.readdirSync(dir, { withFileTypes: true })) if (d.isDirectory()) logs.push([d.name, path.join(dir, d.name, 'log.md')]); } catch (_) { /* none */ } };
   add(path.join(ctx.aiState, 'sprints'));
-  try { for (const month of fs.readdirSync(path.join(ctx.aiState, 'archive', 'sprints'))) add(path.join(ctx.aiState, 'archive', 'sprints', month)); } catch (_) { /* none */ }
+  const entries = archive.archived(ctx, { packed: archive.storage(ctx).configured });
   const out = [];
-  for (const [slug, file] of logs.sort((a, b) => a[0].localeCompare(b[0]))) {
-    if (!fs.existsSync(file)) continue;
-    const log = fs.readFileSync(file, 'utf8');
+  const records = [...logs.filter(([, file]) => fs.existsSync(file)).map(([slug, file]) => [slug, fs.readFileSync(file, 'utf8')]),
+    ...entries.map(entry => [entry.slug, archive.readArchivedLog(entry)])];
+  for (const [slug, log] of records.sort((a, b) => a[0].localeCompare(b[0]))) {
+    if (log === null) continue;
     const tokens = [...rounds(log).values()].filter(n => n !== null);
     out.push(`${slug}  rounds ${rounds(log).size}  tokens ${tokens.length ? tokens.reduce((a, b) => a + b, 0) : '—'}  wall ${wall(log)}`);
   }

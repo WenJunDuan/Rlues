@@ -164,8 +164,13 @@ function brief(ctx, limit = 5) {
 }
 
 function main(argv, io) {
-  const { flags: f } = flags(argv, { json: 'bool', brief: 'bool', limit: 'value', metrics: 'bool' });
+  const { flags: f } = flags(argv, { json: 'bool', archive: 'bool', brief: 'bool', limit: 'value', metrics: 'bool' });
   const ctx = requireCtx(io);
+  if (f.archive) {
+    const entries = archive.archived(ctx);
+    io.stdout.write(f.json ? JSON.stringify(entries, null, 2) + '\n' : entries.map(e => `${e.slug}  ${e.path}\n`).join(''));
+    return 0;
+  }
   if (f.metrics) { io.stdout.write(`${['sprint  review rounds  reviewer tokens  wall clock (log start → shipped)', ...metrics(ctx), ...rolling(ctx)].join('\n')}\n`); return 0; }
   if (f.brief && f.json) throw new UsageError('--brief and --json are mutually exclusive');
   const limit = f.limit === undefined ? 5 : Number(f.limit);

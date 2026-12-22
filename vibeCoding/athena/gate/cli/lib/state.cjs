@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const frontmatter = require('../../lib/frontmatter.cjs');
+const { atomicWrite } = require('./common.cjs');
 
 const ALIASES = {
   sprint: ['sprint', 'current_sprint_slug'],
@@ -102,7 +103,7 @@ function setFields(file, values) {
       range[1] += 1;
     }
   }
-  fs.writeFileSync(file, crlf ? lines.join('\r\n') : lines.join('\n'), 'utf8');
+  atomicWrite(file, crlf ? lines.join('\r\n') : lines.join('\n'));
 }
 
 function readIndex(aiState) {
@@ -170,7 +171,7 @@ function setItem(file, slug, values) {
       item.end += 1;
     }
   }
-  fs.writeFileSync(file, lines.join(crlf ? '\r\n' : '\n'), 'utf8');
+  atomicWrite(file, lines.join(crlf ? '\r\n' : '\n'));
   return item.data;
 }
 
@@ -208,7 +209,7 @@ function queueRemove(aiState, slug, ref = '') {
   const lines = text.split('\n');
   const word = (s) => new RegExp(`(^|[^\\w/.-])${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`);
   const removed = lines.filter(l => /^\s*(?:[-*]|\d+[.)]|\|)/.test(l) && (word(slug).test(l) || (ref && word(ref).test(l))));
-  if (removed.length) fs.writeFileSync(file, lines.filter(l => !removed.includes(l)).join('\n'), 'utf8');
+  if (removed.length) atomicWrite(file, lines.filter(l => !removed.includes(l)).join('\n'));
   return removed;
 }
 

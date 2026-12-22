@@ -5,7 +5,7 @@
 const tracker = require('../lib/tracker.cjs');
 const fs = require('fs');
 const path = require('path');
-const { requireCtx, flags, today } = require('./lib/common.cjs');
+const { requireCtx, flags, today, atomicWrite } = require('./lib/common.cjs');
 const state = require('./lib/state.cjs');
 const { sprintCompletion } = require('./lib/hot-ledgers.cjs');
 const archive = require('./lib/archive.cjs');
@@ -99,7 +99,7 @@ async function main(argv, io) {
   }
   let line = null;
   if (!problems.length) {
-    try { line = exportRow(ctx, design, fm, criteria, valid, evidence.read(ctx), gap?.ids || [], archive.archiveRel(slug, now), now); } catch (error) { problems.push(error.message); }
+    try { line = exportRow(ctx, design, fm, criteria, valid, evidence.read(ctx), gap?.ids || [], archive.archiveRel(ctx, slug, now), now); } catch (error) { problems.push(error.message); }
   }
   if (problems.length) { io.stderr.write(`athena ship: refused — ${problems.join('; ')}\n`); return 1; }
   if (line.omitted.length) io.stderr.write(`advisory digest: ${line.omitted.join(', ')} left out of the 2 KB digest line (see evidence.yaml in the archive)\n`);
@@ -110,19 +110,20 @@ async function main(argv, io) {
   });
   const sprintRow = sprintCompletion(ctx.aiState, slug);
   if (opts['dry-run']) { io.stdout.write(`dry-run: would archive ${slug}${months.length ? ` and pack ${months.join(', ')}` : ''}\n${text}`); return 0; }
-  fs.writeFileSync(path.join(ctx.sprintDir, 'evidence.yaml'), text, 'utf8');
-  fs.appendFileSync(path.join(ctx.sprintDir, 'log.md'), `- ${today()} shipped (evidence ${valid[valid.length - 1].id}${review ? `, review ${review.run || 'PASS'}` : ''}) at=${now.toISOString()}\n`);
+  atomicWrite(path.join(ctx.sprintDir, 'evidence.yaml'), text);
+  const logFile = path.join(ctx.sprintDir, 'log.md');
+  atomicWrite(logFile, (fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8') : '') + `- ${today()} shipped (evidence ${valid[valid.length - 1].id}${review ? `, review ${review.run || 'PASS'}` : ''}) at=${now.toISOString()}\n`);
+  const moved = archive.archiveSprint(ctx, slug, now);
   if (itemsPath) {
     // `after`: the commit this ship lands on top of (the agent commits the state with the change).
     state.setItem(itemsPath, item, { status: 'done', done: { after: git(ctx.mainRoot, ['rev-parse', '--short', 'HEAD']) || '', review: (review && review.run) || '' } });
   }
-  const moved = archive.archiveSprint(ctx, slug, now);
   archive.digest(ctx, line.row, now);
   state.queueRemove(ctx.aiState, slug, itemsPath ? `${roadmap}/${item}` : '');
   state.setFields(path.join(ctx.aiState, '_index.md'), { path: '', stage: '', sprint: '', next_action: '', route_push: `${today()} shipped ${slug}` });
   const packed = months.map(name => archive.pack(ctx, name));
   if (sprintRow) {
-    fs.writeFileSync(sprintRow.file, sprintRow.text, 'utf8');
+    atomicWrite(sprintRow.file, sprintRow.text);
     io.stdout.write(`SPRINTS.md: ${sprintRow.row}\n`);
   }
   io.stdout.write(`shipped ${slug} → ${moved.rel}${packed.length ? `; packed ${packed.map(p => p.rel).join(', ')}` : ''}\nstate changed (not staged); commit it with the change: git add -A .ai_state\n`);
