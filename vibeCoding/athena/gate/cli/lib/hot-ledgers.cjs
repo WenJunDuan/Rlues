@@ -90,7 +90,9 @@ function doneLine(line, statusCol) {
     const parts = body.split(/(?<!\\)\|/);
     const col = statusCol + 1;
     if (parts[col] === undefined) return line;
-    parts[col] = parts[col].replace(/^([ \t]*).*?([ \t]*)$/, '$1done$2');
+    // Shipping is a merge, not a release: a ledger kept in Chinese says so, and the row waits in the open part.
+    const word = /[\u4e00-\u9fff]/.test(parts[col]) ? '已合入' : 'done';
+    parts[col] = parts[col].replace(/^([ \t]*).*?([ \t]*)$/, `$1${word}$2`);
     return parts.join('|') + eol;
   }
   if (TASK.test(line)) return line.replace(TASK, '$1[x]');

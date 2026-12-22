@@ -13,6 +13,8 @@ const evidence = require('../lib/evidence.cjs');
 const archive = require('./lib/archive.cjs');
 const ledgers = require('./lib/hot-ledgers.cjs');
 const view = require('./lib/ledger-view.cjs');
+const ledgerCheck = require('./lib/ledger-check.cjs');
+const said = require('./lib/said.cjs');
 const { idle } = require('../lib/context.cjs');
 const { tree, reviewIgnore } = require('../core.cjs');
 const h1 = require('../rules/h1-design.cjs');
@@ -188,13 +190,15 @@ function brief(ctx, limit = 5) {
   out.push(`waiting (${waiting.length}):`);
   for (const w of waiting.slice(0, 3)) out.push(`  ${clip(w, 140)}`);
   if (waiting.length > 3) out.push('  … athena status');
+  const half = ledgerCheck.summary(ctx);
+  if (half) out.push(half);
   out.push(`HANDOFF: ${clip(handoff || '(none)', 230)}`);
   return out.join('\n') + '\n';
 }
 
 function main(argv, io) {
   const { flags: f } = flags(argv, { json: 'bool', archive: 'bool', brief: 'bool', limit: 'value', metrics: 'bool',
-    sections: 'bool', section: 'value', where: 'value' });
+    sections: 'bool', section: 'value', where: 'value', check: 'bool', report: 'value', said: 'value' });
   const ctx = requireCtx(io);
   if (f.archive) {
     const entries = archive.archived(ctx);
@@ -202,6 +206,12 @@ function main(argv, io) {
     return 0;
   }
   if (f.metrics) { io.stdout.write(`${['sprint  review rounds  reviewer tokens  wall clock (log start → shipped)', ...metrics(ctx), ...rolling(ctx)].join('\n')}\n`); return 0; }
+  if (f.check || f.report !== undefined || f.said !== undefined) {
+    const result = f.said === undefined ? ledgerCheck.check(ctx, f.report && path.resolve(io.cwd, f.report))
+      : said.print(ctx.mainRoot, f.said === 'latest' ? f.said : path.resolve(io.cwd, f.said), io.env.HOME);
+    io.stdout.write(`${result.text}\n`);
+    return result.code;
+  }
   if (f.sections || f.section !== undefined || f.where !== undefined) return ledger(ctx, f, io);
   if (f.brief && f.json) throw new UsageError('--brief and --json are mutually exclusive');
   const limit = f.limit === undefined ? 5 : Number(f.limit);

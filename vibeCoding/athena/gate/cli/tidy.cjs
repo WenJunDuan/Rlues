@@ -17,6 +17,7 @@ const advisory = require('../rules/advisory.cjs');
 
 const ledgers = require('./lib/hot-ledgers.cjs');
 const retention = require('./lib/retention.cjs');
+const { lost } = require('./lib/ledger-check.cjs');
 const { runtimeRetention, archiveDocs, foldQueue, sectionIndex, neverCleaned } = require('./lib/tidy-layers.cjs');
 const { git } = require('../lib/context.cjs');
 
@@ -212,6 +213,12 @@ function main(argv, io) {
   const { flags: f } = flags(argv, { 'dry-run': 'bool', layout: 'bool', purge: 'bool' });
   const ctx = requireCtx(io);
   const dry = Boolean(f['dry-run']);
+  // Never tidy a ledger that has just lost a row: moving more rows around would bury it.
+  const gone = lost(ctx, { uncommittedOnly: true });
+  if (gone.length) {
+    io.stderr.write(`athena tidy: refused — ${gone.length} row(s) left SPRINTS.md since the last commit without saying where they went:\n${gone.map(r => `  ${r.name} [${r.status}] ${[...r.text].slice(0, 80).join('')}`).join('\n')}\nPut them back, or write where each went (完成 / 作废 / 并入 / 暂停), then run it again.\n`);
+    return 1;
+  }
   const packMonths = archive.packable(ctx);
   const report = reporter();
   const touched = [];

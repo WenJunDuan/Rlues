@@ -11,6 +11,8 @@ const USAGE = `usage: athena <command> [args]
   status --sections                    sections of SPRINTS.md: rows to do, line range, size
   status --section <name> [--brief]    print one section (or one line per row)
   status --where <row>                 what is being done, and where this row sits in the order
+  status --check [--report <file>]     rows lost, half-done work, rows done elsewhere; or a report's leftovers without a row
+  status --said latest|<session file>  every message the user sent in a session, those sent mid-run included
   status --metrics                     per sprint: review rounds, reviewer tokens, wall clock
   sprint start|stage|pause|resume|drop open and move sprints (athena sprint for details)
   sprint start --issue <n> [--path P] [--slug S]  claim a tracker issue and start a sprint
