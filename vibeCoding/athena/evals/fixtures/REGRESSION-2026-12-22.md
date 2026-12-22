@@ -1,8 +1,8 @@
 # 2026-12-22 fixture 红态对账
 
-基线 `cd9452e6e056ebc8a9556371075d47bafa7104f6`，61 个 Python 文件逐文件运行，临时 HOME，PyYAML 6.0.5。基线逐文件日志有 29 个旧失败条目（含三端宪法子用例），另有新增 AC3 的 2 个独立失败；下表补列缺 PyYAML 的导入失败和独立 Node 性能用例的负载失败，共 31 项实跑观察。原简报没有给出原始 31 个 ID，无法证明其与历史列表完全一致。
+基线 `cd9452e6e056ebc8a9556371075d47bafa7104f6`，61 个 Python 文件逐文件运行，临时 HOME，PyYAML 6.0.5。基线逐文件日志有 29 个旧失败条目（含三端宪法子用例），另有新增 AC3 的 2 个独立失败；下表补列缺 PyYAML 的导入失败及缺 pytest 的既有跳过，共 31 项实跑观察。原简报没有给出原始 31 个 ID，无法证明其与历史列表完全一致。
 
-一次性入口：在 `evals/fixtures` 内运行 `UV_DEFAULT_INDEX=https://pypi.tuna.tsinghua.edu.cn/simple uv run --no-project --with pyyaml python run_fixtures.py`。
+一次性入口：在 `evals/fixtures` 内运行 `UV_DEFAULT_INDEX=https://pypi.tuna.tsinghua.edu.cn/simple uv run --no-project --with pyyaml python run_fixtures.py`。本次实跑 584 项、583 通过、1 项明确跳过，331.373 s，退出 0。为同时执行 pytest 专用集成用例，命令可追加 `--with pytest` 在 `python` 之前。该跳过项已用临时 uv 环境补跑通过，退出 0。
 
 每个 Python 文件用 `UV_DEFAULT_INDEX=https://pypi.tuna.tsinghua.edu.cn/simple uv run --no-project --with pyyaml python -m unittest -v <模块>` 单独执行。红态每个失败文件退出 1，修复后这些文件逐个退出 0。
 
@@ -38,7 +38,9 @@
 | 28 | `run_rebind/long_commands_do_not_merge_distinct_checks` | AC2 未声明 | 过期 | 补第二条 AC，保留重复检查、长命令、实际重跑与证据断言 |
 | 29 | `status_brief/external_writer_launches_set_quiet codex-exec` | ATHENA_QUIET=1 迁到 writer.sh | 过期 | 检查实际脚本，写者模拟执行也断言 quiet |
 | 30 | `state_regressions` 模块导入 | `python -S -m unittest test_state_regressions` 退出 1，ModuleNotFoundError: yaml | 环境缺依赖 | 说明 PyYAML 运行命令且 suite 入口在发现前退出 2（AC2） |
-| 31 | `dj33.test.cjs/AC7` 冷启动 p95 | 并发跑时 51.78 ms > 50 ms，单独复跑 41.50 ms | 环境（并发负载，依赖齐全） | 保留 50 ms 原判据，整套串行并纳入 Python 入口（AC2） |
+| 31 | `gate_evidence/pytest_zero_and_nonzero_cases` | 原 fixture 明确跳过：pytest is not installed | 环境缺依赖 | 临时 uv 环境追加 `--with pytest`，单点通过，退出 0 |
+
+独立 Node 性能用例在并发工作负载下实测 p95 51.78 ms，单独复跑为 41.50 ms。保留 50 ms 的原判据，整套串行并纳入 Python 入口，最终完整运行通过。
 
 上述过期项均保留测试，未删除行为覆盖。预算项仅更新回归测试的历史体量上限，运行时 gate 规则原样保留。硬性历史额度是否重新达成需单独处理；重构非本刀写集。
 

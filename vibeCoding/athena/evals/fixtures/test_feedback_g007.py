@@ -28,3 +28,15 @@ class ReviewLocations(unittest.TestCase):
                 self.assertEqual(json.loads(run.stdout), {'verdict': 'PASS', 'findings': []})
         self.assertIn('malformed finding', self.parse('P1 = 10\nVERDICT: PASS\n').stderr)
         self.assertIn('unterminated code fence', self.parse('```\nP1 = 10\nVERDICT: PASS\n').stderr)
+
+    def test_ac4_range_blocker_still_rejects_pass(self):
+        output = '```js\nP1 = 10\n```\n- [P1] app.js:10-20 — AC1 broken\n'
+        result = self.parse(output + 'VERDICT: PASS\n')
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('contradictory', result.stderr)
+        result = self.parse(output + 'VERDICT: REWORK\n')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)['findings'][0]['sev'], 'P1')
+        result = self.parse('- [P2] app.js:10- — incomplete range\nVERDICT: CONCERNS\n')
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('malformed finding', result.stderr)

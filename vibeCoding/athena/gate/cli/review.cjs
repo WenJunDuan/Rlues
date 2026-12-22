@@ -102,10 +102,7 @@ function prepare(argv, io) {
   return 0;
 }
 
-/**
- * A line led by a severity marker must be a valid finding line outside code fences.
- * Only a single exact verdict line outside code fences can select the verdict.
- */
+// Only a single exact verdict line outside code fences can select the verdict.
 function parseOutput(text) {
   const verdicts = [];
   const findings = [];
