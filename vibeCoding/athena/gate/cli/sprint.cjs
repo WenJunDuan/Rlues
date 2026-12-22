@@ -99,10 +99,7 @@ async function start(argv, io) {
   }
   fs.writeFileSync(path.join(dir, 'log.md'), state.render('log.md', fields));
   if (roadmap) state.setItem(state.itemsFile(ctx.aiState, roadmap), item, { status: 'active', sprint: slug });
-  const created = [];
-  for (const name of ['issues.md', 'queue.md']) {
-    if (!fs.existsSync(path.join(ctx.aiState, name))) { fs.copyFileSync(path.join(state.templatesDir(), name), path.join(ctx.aiState, name)); created.push(name); }
-  }
+  state.ensureLedgers(ctx.aiState);
   const stage = route === 'Hotfix' ? 'impl' : 'design';
   state.setFields(path.join(ctx.aiState, '_index.md'), {
     path: route, stage, sprint: slug, roadmap: roadmap || undefined,

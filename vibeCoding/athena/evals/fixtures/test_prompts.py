@@ -448,7 +448,7 @@ class Rules103(unittest.TestCase):
         for harness_only in ('dep-guard', 'contract-parity'):
             self.assertNotIn(harness_only, verify, 'harness-only lines belong to project rules')
         opened = (self.REFS / 'open.md').read_text(encoding='utf-8')
-        for needle in ('往前至少 3 段交接', 'docs/research', 'SPRINTS / queue', 'roadmap 中 pending / deferred', '已交付、部分、未做、作废', '对账结论'):
+        for needle in ('往前至少 3 段交接', 'docs/research', 'SPRINTS 的刀名与状态', 'roadmap 中 pending / deferred', '已交付、部分、未做、作废', '对账结论'):
             self.assertIn(needle, opened)
 
     def test_ac3_no_local_only_rule_files(self):

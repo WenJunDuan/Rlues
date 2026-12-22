@@ -1,5 +1,5 @@
 'use strict';
-// athena init: create .ai_state v2 (_index, issues, queue, sprints/, roadmap/, archive/) in the main
+// athena init: create .ai_state v2 (_index, issues, SPRINTS, sprints/, roadmap/, archive/) in the main
 // checkout of a git repository, and ignore .ai_state/.runtime/. An existing _index.md is never
 // overwritten: v1 state goes through `athena migrate --to 10.1`, v2 state is already initialised.
 const fs = require('fs');
@@ -33,16 +33,14 @@ function main(argv, io) {
     io.stderr.write(v2 ? 'athena init: already initialised — `athena status`\n' : 'athena init: .ai_state is v1 — `athena migrate --to 10.1 --dry-run` first\n');
     return 1;
   }
-  const plan = ['_index.md', 'issues.md', 'queue.md', 'sprints/', 'roadmap/', 'archive/', '.gitignore: .ai_state/.runtime/'];
+  const plan = ['_index.md', 'issues.md', 'SPRINTS.md', 'sprints/', 'roadmap/', 'archive/', '.gitignore: .ai_state/.runtime/'];
   if (f['dry-run']) { io.stdout.write(`would create in ${A}:\n${plan.map(p => `  ${p}`).join('\n')}\n`); return 0; }
   for (const dir of ['sprints', 'roadmap', 'archive']) {
     fs.mkdirSync(path.join(A, dir), { recursive: true });
     const keep = path.join(A, dir, '.gitkeep');
     if (!fs.readdirSync(path.join(A, dir)).length) fs.writeFileSync(keep, '');
   }
-  for (const name of ['issues.md', 'queue.md']) {
-    if (!fs.existsSync(path.join(A, name))) fs.copyFileSync(path.join(state.templatesDir(), name), path.join(A, name));
-  }
+  state.ensureLedgers(A);
   fs.writeFileSync(index, state.render('_index.md', { version: STATE_VERSION })); // last: its presence means "initialised"
   const ignore = path.join(top, '.gitignore');
   let gi = fs.existsSync(ignore) ? fs.readFileSync(ignore, 'utf8') : '';

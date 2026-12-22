@@ -1,5 +1,6 @@
 'use strict';
 // athena status [--json]: the human view, generated on the spot (ai-state-v2 §3.7).
+// --sections / --section / --where read part of a big SPRINTS.md without printing all of it.
 const fs = require('fs');
 const path = require('path');
 const { requireCtx, flags, UsageError } = require('./lib/common.cjs');
@@ -11,6 +12,7 @@ const advisory = require('../rules/advisory.cjs');
 const evidence = require('../lib/evidence.cjs');
 const archive = require('./lib/archive.cjs');
 const ledgers = require('./lib/hot-ledgers.cjs');
+const view = require('./lib/ledger-view.cjs');
 const { idle } = require('../lib/context.cjs');
 const { tree, reviewIgnore } = require('../core.cjs');
 const h1 = require('../rules/h1-design.cjs');
@@ -86,6 +88,33 @@ function sprintView(ctx) {
   return { acs, ship_precheck: precheck(ctx, sha, ignore, acs) };
 }
 
+/** Next rows to do: SPRINTS.md is the ledger when it holds any; queue.md is read only without it. */
+function upcoming(ctx) {
+  const next = view.file(ctx.aiState).endsWith('SPRINTS.md') ? view.next(view.load(ctx.aiState)) : [];
+  return next.length ? next.map(r => view.line(r)) : ledgers.queue(ctx.aiState);
+}
+
+/** One ledger question answered: the section list, one section (or its rows in brief), or a row's place in the order. */
+function ledger(ctx, f, io) {
+  const file = path.relative(ctx.mainRoot, view.file(ctx.aiState));
+  const text = view.load(ctx.aiState);
+  const list = (sections) => sections.map(s => `${s.level === 3 ? '  ' : ''}${view.short(s.title)}  未完 ${view.size(s)}  ${file}:${s.start}-${s.end}  ${s.bytes} B\n`).join('');
+  if (f.sections) { io.stdout.write(list(view.sections(text)) || `${file}: no sections\n`); return 0; }
+  if (f.where !== undefined) {
+    const at = view.where(text, f.where);
+    if (!at) { io.stderr.write(`athena status: no row to do is named "${f.where}" in ${file}\n`); return 1; }
+    const now = at.now.map(r => view.short(r.name)).join('、') || '（无）';
+    io.stdout.write(`在做：${now}\n${view.short(at.row.name)} [${at.row.status}] 第 ${at.at} / ${at.total}，${file}:${at.row.line}（${view.short(at.row.section)}）\n前一个：${at.before ? view.short(at.before.name) : '（无）'}\n后一个：${at.after ? view.short(at.after.name) : '（无）'}\n`);
+    return 0;
+  }
+  const hits = view.find(text, f.section);
+  if (!hits.length) { io.stderr.write(`athena status: no section matches "${f.section}" in ${file}; list them with athena status --sections\n`); return 1; }
+  if (hits.length > 1) { io.stdout.write(`${hits.length} sections match; name one:\n${list(hits)}`); return 1; }
+  const s = hits[0];
+  io.stdout.write(f.brief ? `${view.short(s.title)}  未完 ${view.size(s)}\n${view.rows(text).filter(r => r.line >= s.start && r.line <= s.end).map(r => `  ${view.line(r, 60)}\n`).join('')}` : `${view.body(text, s)}\n`);
+  return 0;
+}
+
 /** Everything status and session-start show. */
 function collect(ctx) {
   const items = state.allItems(ctx.aiState);
@@ -105,7 +134,7 @@ function collect(ctx) {
       .map(h => ({ ref: `sprint ${h.slug}`, when: h.resume_when })),
   ].map(w => ({ ...w, ready: state.resumeReady(ctx.aiState, w.when, items) }));
   let queue = [];
-  queue = ledgers.queue(ctx.aiState).slice(0, 10);
+  queue = upcoming(ctx).slice(0, 10);
   const roadmaps = {};
   for (const it of items) {
     const r = (roadmaps[it.roadmap] = roadmaps[it.roadmap] || {});
@@ -141,7 +170,7 @@ function brief(ctx, limit = 5) {
   const urgent = open.filter(r => /^P[01]$/i.test(r.sev));
   const out = [`active: ${clip(ctx.sprint || 'idle', 180)} ${clip(ctx.stage, 60)}`];
   let queue = [], handoff = '';
-  queue = ledgers.queue(ctx.aiState);
+  queue = upcoming(ctx);
   try { handoff = fs.readFileSync(path.join(ctx.aiState, 'HANDOFF.md'), 'utf8').split('\n').find(l => /^#{1,6}\s+/.test(l) && !/^#\s+(?:handoff|交接)\s*$/i.test(l)) || ''; } catch (_) { /* optional */ }
   out.push(`queue (first ${limit}):`);
   for (const q of queue.slice(0, limit)) out.push(`  ${clip(q.trim(), Math.floor(420 / Math.max(1, limit)))}`);
@@ -164,7 +193,8 @@ function brief(ctx, limit = 5) {
 }
 
 function main(argv, io) {
-  const { flags: f } = flags(argv, { json: 'bool', archive: 'bool', brief: 'bool', limit: 'value', metrics: 'bool' });
+  const { flags: f } = flags(argv, { json: 'bool', archive: 'bool', brief: 'bool', limit: 'value', metrics: 'bool',
+    sections: 'bool', section: 'value', where: 'value' });
   const ctx = requireCtx(io);
   if (f.archive) {
     const entries = archive.archived(ctx);
@@ -172,6 +202,7 @@ function main(argv, io) {
     return 0;
   }
   if (f.metrics) { io.stdout.write(`${['sprint  review rounds  reviewer tokens  wall clock (log start → shipped)', ...metrics(ctx), ...rolling(ctx)].join('\n')}\n`); return 0; }
+  if (f.sections || f.section !== undefined || f.where !== undefined) return ledger(ctx, f, io);
   if (f.brief && f.json) throw new UsageError('--brief and --json are mutually exclusive');
   const limit = f.limit === undefined ? 5 : Number(f.limit);
   if (!Number.isInteger(limit) || limit < 1 || limit > 10) throw new UsageError('--limit must be 1..10');

@@ -8,6 +8,9 @@ const path = require('path');
 const USAGE = `usage: athena <command> [args]
   init [--dry-run]                     create .ai_state v2 in a new project
   status [--json|--brief [--limit N]]                      route, hot sprints, queue, waiting items, issues, exemptions
+  status --sections                    sections of SPRINTS.md: rows to do, line range, size
+  status --section <name> [--brief]    print one section (or one line per row)
+  status --where <row>                 what is being done, and where this row sits in the order
   status --metrics                     per sprint: review rounds, reviewer tokens, wall clock
   sprint start|stage|pause|resume|drop open and move sprints (athena sprint for details)
   sprint start --issue <n> [--path P] [--slug S]  claim a tracker issue and start a sprint

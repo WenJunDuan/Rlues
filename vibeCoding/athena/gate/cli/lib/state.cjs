@@ -199,6 +199,17 @@ function resumeReady(aiState, when, items = allItems(aiState)) {
   return hit ? DONE.has(String(hit.data.status)) : false;
 }
 
+/**
+ * Create the ledgers a project lacks: issues.md, and SPRINTS.md unless it still keeps a queue.md.
+ * Returns the names created; `queue` in _index points at the ledger that exists.
+ */
+function ensureLedgers(aiState) {
+  const has = (name) => fs.existsSync(path.join(aiState, name));
+  const created = ['issues.md', ...(has('queue.md') ? [] : ['SPRINTS.md'])].filter(name => !has(name));
+  for (const name of created) fs.copyFileSync(path.join(templatesDir(), name), path.join(aiState, name));
+  return created;
+}
+
 // ---- queue.md ---------------------------------------------------------------------------
 
 /** Remove queue lines naming the sprint slug or its <roadmap>/<item> (ship / drop). Returns removed lines. */
@@ -213,4 +224,4 @@ function queueRemove(aiState, slug, ref = '') {
   return removed;
 }
 
-module.exports = { render, setFields, readIndex, spelling, itemsFile, readItems, setItem, allItems, resumeReady, queueRemove, DONE, templatesDir };
+module.exports = { render, setFields, readIndex, spelling, itemsFile, readItems, setItem, allItems, resumeReady, ensureLedgers, queueRemove, DONE, templatesDir };

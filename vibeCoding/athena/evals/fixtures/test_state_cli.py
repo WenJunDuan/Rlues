@@ -302,7 +302,7 @@ class Migration(unittest.TestCase):
         self.assertTrue((s / 'docs/requirements/req.md').is_file())
         self.assertTrue(list((s / 'archive').glob('2026-07.tar.*')), 'months outside the retention window are packed')
         self.assertIn('status: "paused"', (s / 'sprints/2026-09-02-half/design.md').read_text())
-        for name in ('issues.draft.md', 'issues.md', 'queue.md', 'docs/reports/migration.md'):
+        for name in ('issues.draft.md', 'issues.md', 'SPRINTS.md', 'docs/reports/migration.md'):
             self.assertTrue((s / name).is_file(), name)
         self.assertIn('.ai_state/.snapshots/', (root / '.gitignore').read_text())
         self.assertNotIn('.ai_state/.snapshots/config-events.jsonl', git(root, 'ls-files').stdout)

@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const MAX_BYTES = 16 * 1024;
 const NAMES = ['queue.md', 'SPRINTS.md'];
-const DONE = new Set(['done', 'shipped', 'dropped', 'completed', 'closed', '完成', '已完成', '已交付', '已放弃']);
+const DONE = new Set(['done', 'shipped', 'dropped', 'completed', 'closed', '完成', '已完成', '已交付', '已放弃', '作废', '已作废', '并入', '已并入']);
 const read = file => { try { return fs.readFileSync(file, 'utf8'); } catch (error) { if (error.code === 'ENOENT') return ''; throw error; } };
 const cells = line => line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(s => s.trim());
 const separator = line => /^\|/.test(line || '') && cells(line).every(v => /^:?-+:?$/.test(v));
@@ -14,13 +14,8 @@ const head = (text, strict) => clean(text).split(strict ? /\s*[·（(:：]\s*/ :
 const TASK = /^([ \t]*(?:[-*]|\d+[.)])[ \t]+)\[([ xX])\]/;
 const STATUS = /([;—][ \t]*status[ \t]*[:=][ \t]*)([\w-]+)(?=[ \t]*$)/i;
 
-function records(text, strictTables = false) {
-  const lines = text.split(/(?<=\n)/);
-  const out = [];
-  let statusCol = -1;
-  let width = 0;
-  let tableStart = -1;
-  // Independent pass: list scanning can jump over a fence opener before a blank line.
+/** Line indexes inside (or delimiting) fenced code blocks. */
+function fences(lines) {
   const fenced = new Set();
   let fence = null;
   lines.forEach((line, i) => {
@@ -30,6 +25,27 @@ function records(text, strictTables = false) {
       if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length && !line.slice(marker[0].length).trim()) fence = null;
     } else if (marker) { fenced.add(i); fence = marker[1]; }
   });
+  return fenced;
+}
+
+/** Headings outside code blocks: {level, title, line} (0-based line). */
+function headings(text) {
+  const lines = text.split(/(?<=\n)/);
+  const fenced = fences(lines);
+  return lines.flatMap((line, i) => {
+    const m = fenced.has(i) ? null : line.match(/^(#{1,6})\s+(.+?)\s*$/);
+    return m ? [{ level: m[1].length, title: m[2], line: i }] : [];
+  });
+}
+
+function records(text, strictTables = false) {
+  const lines = text.split(/(?<=\n)/);
+  const out = [];
+  let statusCol = -1;
+  let width = 0;
+  let tableStart = -1;
+  // Independent pass: list scanning can jump over a fence opener before a blank line.
+  const fenced = fences(lines);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (fenced.has(i) || /^(?: {4}|\t)/.test(line)) { statusCol = -1; continue; }
@@ -114,12 +130,18 @@ function summary(aiState) {
     return [name, { total: h.total + a.total, unfinished: h.unfinished + a.unfinished }];
   }));
 }
-function plan(aiState, name) {
+/** 1-based first lines of the finished entries of a ledger. */
+function finishedLines(aiState, name) {
+  return records(read(path.join(aiState, name)), name === 'SPRINTS.md').entries.filter(r => r.done).map(r => r.start + 1);
+}
+/** What leaves the hot ledger: every finished entry of a ledger over MAX_BYTES, else only those in `due` (1-based lines). */
+function plan(aiState, name, due = new Set()) {
   const file = path.join(aiState, name), text = read(file);
-  if (Buffer.byteLength(text) <= MAX_BYTES) return null;
+  const big = Buffer.byteLength(text) > MAX_BYTES;
+  if (!big && !due.size) return null;
   const strict = name === 'SPRINTS.md';
   const { lines, entries } = records(text, strict);
-  const moving = entries.filter(r => r.done);
+  const moving = entries.filter(r => r.done && (big || due.has(r.start + 1)));
   const remove = new Set(moving.flatMap(r => Array.from({ length: r.end - r.start }, (_, n) => r.start + n)));
   const hot = lines.filter((_, i) => !remove.has(i)).join('');
   const target = path.join(aiState, 'archive', 'ledgers', name);
@@ -148,6 +170,6 @@ function plan(aiState, name) {
   return { file, target, hot, cold, prior, original: text, moved: moving.length, remaining: Buffer.byteLength(hot) };
 }
 function queue(aiState) {
-  return records(read(path.join(aiState, 'queue.md'))).entries.filter(r => !r.done).map(r => r.text.trim());
+  return records(read(path.join(aiState, 'queue.md'))).entries.filter(r => !r.done && r.statusCol !== -1).map(r => r.text.trim());
 }
-module.exports = { MAX_BYTES, NAMES, records, summary, plan, queue, sprintCompletion };
+module.exports = { MAX_BYTES, NAMES, DONE, head, cells, headings, records, count: (text) => counts(text, true), finishedLines, summary, plan, queue, sprintCompletion };

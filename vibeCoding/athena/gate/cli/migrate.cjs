@@ -91,7 +91,8 @@ function apply(ctx, p) {
   if (p.issues.length) {
     fs.writeFileSync(path.join(A, 'issues.draft.md'), `${fs.readFileSync(path.join(state.templatesDir(), 'issues.md'), 'utf8')}${p.issues.map((r, i) => `| ${r.type === 'env' ? 'E' : 'D'}-D${String(i + 1).padStart(3, '0')} | ${r.type} | — | ${r.text.replace(/\|/g, '/').slice(0, 160)} | ${r.found} | 待确认 | draft | — |`).join('\n')}\n`);
   }
-  for (const name of ['issues.md', 'queue.md']) if (!fs.existsSync(path.join(A, name))) fs.copyFileSync(path.join(state.templatesDir(), name), path.join(A, name));
+  staged.push(...state.ensureLedgers(A).map(n => archive.stateRel(ctx, n)));
+  if (fs.existsSync(path.join(A, 'queue.md'))) state.setFields(path.join(A, '_index.md'), { pointers: { queue: 'queue.md', issues: 'issues.md' } });
   archive.stagePaths(ctx, staged); // moves must be in the index before packing sees them as tracked
   const packed = archive.packable(ctx).filter(name => !archive.packProblems(ctx, name).length).map(name => archive.pack(ctx, name));
   for (const pk of packed) staged.push(...pk.stage);

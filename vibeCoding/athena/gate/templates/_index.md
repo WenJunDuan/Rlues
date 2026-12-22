@@ -10,7 +10,7 @@ route: []
 parallel_writers: 1
 exemptions: []
 flags: {}
-pointers: {queue: "queue.md", issues: "issues.md"}
+pointers: {queue: "SPRINTS.md", issues: "issues.md"}
 ---
 # Project state
 
