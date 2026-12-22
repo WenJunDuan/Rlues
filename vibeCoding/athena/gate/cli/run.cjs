@@ -12,6 +12,7 @@ const { spawnSync } = require('child_process');
 const context = require('../lib/context.cjs');
 const { AC_ID, validateCriteria } = require('../rules/h1-design.cjs');
 const attribution = require('../lib/attribution.cjs');
+const runTarget = require('./lib/run-target.cjs');
 const evidence = require('../lib/evidence.cjs');
 const { treeSha } = require('../lib/tree-sha.cjs');
 const { reviewIgnore, sourceRoot } = require('../core.cjs');
@@ -87,7 +88,7 @@ function parse(argv) {
       if (opts.covers.length) throw new Error('run: --covers 只能指定一次，多个编号用逗号分隔');
       rawCovers = String(head[++i] || '');
       opts.covers = rawCovers.split(',').map(s => s.trim());
-    } else if (head[i] === '--sprint') { opts.sprint = String(head[++i] || ''); // hot-sprint check: attribution.runOwner
+    } else if (head[i] === '--sprint') { opts.sprint = String(head[++i] || ''); // hot-sprint check: runTarget.runOwner
     } else if (head[i] === '--env') {
       const match = String(head[++i] || '').match(/^([A-Za-z_][A-Za-z0-9_]*)=([\s\S]*)$/);
       if (!match) throw new Error('run: --env takes K=V. sample: athena run --env FOO=1 -- <cmd…>');
@@ -179,8 +180,8 @@ async function execute(opts, io) {
   const assignments = Object.entries(opts.env).map(([k, v]) => `${k}=${quote(v)}`).join(' ');
   // For a shell line the env must cover all segments, and replay must retain pipefail.
   const command = assignments ? `env ${assignments} ${shell ? `bash -o pipefail -c ${quote(rawCommand)}` : rawCommand}` : rawCommand;
-  const target = attribution.targetDir(rawCommand, io.cwd);
-  const owned = attribution.runOwner(io.cwd, target, opts.sprint); // cross-repo → caller, target-bound (G-025)
+  const target = runTarget.targetDir(rawCommand, io.cwd);
+  const owned = runTarget.runOwner(io.cwd, target, opts.sprint); // cross-repo → caller, target-bound (G-025)
   const ctx = owned.ctx && { ...owned.ctx, cwd: path.resolve(io.cwd) };
   const recording = Boolean(ctx && ctx.sprint);
   if (opts.covers.length) {
@@ -190,7 +191,7 @@ async function execute(opts, io) {
   const ignore = recording ? reviewIgnore(ctx) : [];
   const root = recording ? sourceRoot(ctx) : null;
   const before = recording ? treeSha(root, ignore) : null;
-  const targetBefore = recording && owned.bind ? attribution.gitState(target) : null;
+  const targetBefore = recording && owned.bind ? runTarget.gitState(target) : null;
   const options = { cwd: io.cwd, env: { ...(io.env || process.env), ...opts.env }, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 };
   const ssh = shell ? null : sshVm(opts.cmd, options.env);
   const child = await runCommand(opts, io, shell, rawCommand, ssh, options);
@@ -204,7 +205,7 @@ async function execute(opts, io) {
     return { exit, record: null };
   }
   const after = treeSha(root, ignore);
-  const targetAfter = targetBefore && attribution.gitState(target);
+  const targetAfter = targetBefore && runTarget.gitState(target);
   const docs = !ssh && docsAssertion(rawCommand, io.cwd, ctx, root, before);
   const body = docs || ssh ? null : evidence.scriptBody(rawCommand, io.cwd);
   const kind = docs ? 'docs' : (evidence.classify(ssh ? ssh.remote : body || rawCommand) || 'other');
@@ -228,7 +229,7 @@ async function execute(opts, io) {
 // Re-run commands with a historical PASS, carrying covers. Skip only if the latest attempt
 // is already a provable PASS on this tree; any failed/unprovable replay makes rebind exit 1.
 async function rebind(io, sprint) {
-  const ctx = (sprint === null ? attribution.owner(context.load(io.cwd), io.cwd) : attribution.runOwner(io.cwd, io.cwd, sprint)).ctx;
+  const ctx = (sprint === null ? attribution.owner(context.load(io.cwd), io.cwd) : runTarget.runOwner(io.cwd, io.cwd, sprint)).ctx;
   if (!ctx || !ctx.sprint) { io.stderr.write('[athena run] --rebind: no active sprint, nothing to rebind\n'); return 2; }
   const ignore = reviewIgnore(ctx);
   const tree = treeSha(sourceRoot(ctx), ignore);

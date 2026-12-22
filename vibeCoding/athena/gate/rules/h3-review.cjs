@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { writerDispatches } = require('../lib/attribution.cjs');
 
 const REVIEW_PATHS = new Set(['Bugfix', 'Feature', 'Refactor', 'System']);
 const SEVERITIES = new Set(['P0', 'P1', 'P2', 'P3']);
@@ -20,11 +21,7 @@ function familyName(value) {
  * Never guessed from the calling platform (a Claude session may ship what Codex wrote); '' = an unknown author.
  */
 function authorFamilies(ctx, data) {
-  const out = (data?.author?.families || []).map(familyName);
-  try {
-    const writer = JSON.parse(fs.readFileSync(path.join(ctx.sprintDir, 'external-writer.json'), 'utf8'));
-    for (const window of [writer, ...(writer.previous || [])]) out.push(familyName(window.family));
-  } catch (error) { if (error.code !== 'ENOENT') out.push(''); }
+  const out = [...(data?.author?.families || []), ...writerDispatches(ctx).map(window => window.family)].map(familyName);
   return out.length ? [...new Set(out)] : [''];
 }
 
