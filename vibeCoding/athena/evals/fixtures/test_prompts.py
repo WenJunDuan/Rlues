@@ -258,8 +258,8 @@ class Prompts(unittest.TestCase):
 
     def test_pd1_session_skill_shape(self):
         # 10.10: athena-session keeps the session layer only; how to work lives in pace.
-        refs = ('open', 'models', 'unattended', 'collab', 'close', 'closing-review')
-        work = ('routes', 'stack', 'writers', 'supervise', 'verify', 'merge-review', 'instruction-audit')
+        refs = ('open', 'models', 'unattended', 'collab', 'user', 'close', 'closing-review')
+        work = ('intake', 'routes', 'stack', 'writers', 'supervise', 'verify', 'merge-review', 'release', 'context', 'instruction-audit')
         for platform, skills in (('claude', '.claude/skills'), ('codex', '.codex/skills'), ('pi', 'plugin/skills'),
                                  ('claude-plugin', 'skills'), ('codex-plugin', 'skills')):
             skill = self.out(platform) / skills / 'athena-session'
@@ -293,13 +293,14 @@ class Prompts(unittest.TestCase):
         self.assertIn('先用表格和用户核对 5 类', refs_text['open'])
 
     def test_pace_is_the_trunk(self):
-        """10.10 AC1: one screen, eight steps, each with an exit condition, an athena command and what to read next."""
+        """10.10 AC1 / AC11: one screen, every step of a piece of work, each with an exit condition, an athena command and what to read next."""
         import json
         text = (self.out('claude') / '.claude/skills/pace/SKILL.md').read_text(encoding='utf-8')
         cells = lambda section: [[c.strip() for c in l.strip('|').split('|')] for l in
                                  text.split(f'## {section}\n')[1].split('\n## ')[0].splitlines() if l.startswith('|')][2:]
         steps = cells('主干')
-        self.assertEqual([s[0] for s in steps], ['1 定目标', '2 选路径与技术栈', '3 拆分并行', '4 实现与监督', '5 验证', '6 审查', '7 收尾清理', '8 依赖与补丁'])
+        self.assertEqual([s[0] for s in steps], ['0 收任务', '1 定目标', '2 选路径与技术栈', '3 拆分并行', '4 实现与监督', '5 验证',
+                                                    '6 审查', '7 发布与观察', '8 收尾清理', '9 依赖与补丁'])
         for step in steps:
             with self.subTest(step=step[0]):
                 self.assertEqual(len(step), 5)
@@ -320,6 +321,25 @@ class Prompts(unittest.TestCase):
                     self.assertEqual(path in stage.get('optional_paths', []), f"[{stage['id']}]" in row)
         # and the constitution sends the reader here first
         self.assertRegex((self.out('claude') / '.claude/CLAUDE.md').read_text(encoding='utf-8'), r'流程见 \S+/pace；')
+
+    def test_each_reference_says_when_to_read_it_and_costs_stay_bounded(self):
+        """10.10 AC12: resident line → one screen → one file; a session reads no more than it did on 10.9.0."""
+        skills = self.out('claude') / '.claude/skills'
+        for d in ('pace', 'athena-session'):
+            for f in sorted((skills / d / 'references').glob('*.md')):
+                if f.name in ('stages.md', 'method.md'):   # generated; the product's shared card, shipped byte for byte
+                    continue
+                with self.subTest(file=f'{d}/{f.name}'):
+                    self.assertRegex(f.read_text(encoding='utf-8').split('\n')[2], r'^> 何时读：')
+        source = ATHENA / 'core/package/skills'
+        size = sum(f.stat().st_size for d in ('pace', 'athena-session') for f in (source / d).rglob('*') if f.is_file())
+        self.assertLessEqual(size, 55_000)
+        reads = {'开工': (12_186, ('athena-session/SKILL', 'athena-session/references/open', 'pace/SKILL', 'pace/references/routes')),
+                 '派一刀': (8_197, ('pace/references/writers', 'athena-session/references/models', 'pace/references/execution', 'pace/references/supervise')),
+                 '收尾': (6_557, ('athena-session/references/close', 'athena-session/references/closing-review', 'pace/references/verify'))}
+        for task, (before, files) in reads.items():
+            with self.subTest(task=task):
+                self.assertLessEqual(sum((source / f'{f}.md').stat().st_size for f in files), before)
 
     def test_task_shapes_pick_the_way(self):
         """10.10 AC4: each common task maps to a path, agents, writer / reviewer, evidence and what may be skipped."""

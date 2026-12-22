@@ -11,16 +11,18 @@ description: 选路径、派写者、验证审查、门禁拦截。
 
 | 段 | 做什么 | 过了才往下 | 命令 | 细节 |
 |---|---|---|---|---|
-| 1 定目标 | 复述目标，写 AC | 每条 AC 都想得出一个会失败的检查 | `athena sprint start` | [routes](references/routes.md)、[method](references/method.md) |
-| 2 选路径与技术栈 | 按任务形状选最短的走法；先用仓里已有的 | 路径、开几个、要交的证据定了 | `… --path <P>` | [routes](references/routes.md)、[stack](references/stack.md) |
+| 0 收任务 | 新要求当场记一行，再定插队、并入还是排队 | 刀单里有它，带来源 | `athena status --check` | [intake](references/intake.md) |
+| 1 定目标 | 复述目标，写 AC；查同类实现 | 每条 AC 都想得出一个会失败的检查 | `athena sprint start` | [routes](references/routes.md)、[method](references/method.md) |
+| 2 选路径与技术栈 | 按任务形状选最短的走法 | 路径、开几个、要交的证据定了 | `… --path <P>` | [routes](references/routes.md)、[stack](references/stack.md) |
 | 3 拆分并行 | 切成能单独验证的单元 | 写集不相交；每个写者有简报和独立检出 | `athena writer dispatch` | [writers](references/writers.md)、[execution](references/execution.md) |
 | 4 实现与监督 | 行为改动先红后绿；看写者的第一分钟 | 交回的是命令输出或产物 | `athena sprint stage impl` | [supervise](references/supervise.md) |
-| 5 验证 | 跑本刀的检查，再像用户那样实跑一条 | 每条 AC 在当前代码上有通过记录；没跑起来的不算过 | `athena run --covers AC1 -- <命令>` | [verify](references/verify.md) |
-| 6 审查 | 全新会话只读对照 AC | 没有阻断项，其余记债 | `athena review prepare`、`accept` | [merge-review](references/merge-review.md) |
-| 7 收尾清理 | 记账写完再 ship，之后不再改源码；合入后删工作区和被替代的代码 | 账与代码同一提交 | `athena ship`、`athena tidy` | [close](../athena-session/references/close.md) |
-| 8 依赖与补丁 | 一次升一个，安全补丁优先 | 受影响的测试通过，绕行代码删了 | `athena run` | [stack](references/stack.md) |
+| 5 验证 | 本刀的检查加一条功能实跑 | 每条 AC 在当前代码上有通过记录；没跑起来的不算过 | `athena run --covers AC1 -- <命令>` | [verify](references/verify.md) |
+| 6 审查 | 全新会话只读对照 AC；多刀时结尾集中审 | 没有阻断项，其余记债 | `athena review prepare`、`accept` | [merge-review](references/merge-review.md) |
+| 7 发布与观察 | 写好怎么退回再发；回读线上 | 真环境里看过产物 | `athena status --check` | [release](references/release.md) |
+| 8 收尾清理 | 记账写完再 ship，之后不改源码；删工作区和被替代的代码 | 账与代码同一提交 | `athena ship`、`athena tidy` | [close](../athena-session/references/close.md) |
+| 9 依赖与补丁 | 一次升一个，安全补丁优先 | 受影响的测试通过，绕行代码删了 | `athena run` | [stack](references/stack.md) |
 
-不是每件事都走八段：小事能跳哪几段，看 [routes](references/routes.md)「任务形状」。
+小事能跳哪几段，看 [routes](references/routes.md)「任务形状」。
 
 ## 六条路径
 
@@ -39,9 +41,9 @@ description: 选路径、派写者、验证审查、门禁拦截。
 
 ## 被拦时
 
-| 拦你的 | 动作 |
+| 编号 | 动作 |
 |---|---|
-| H1 | 在 design.md 补一条 `- ACn:` |
+| H1（写的时候提示，ship 时拒绝） | 在 design.md 补一条 `- ACn:` |
 | H2 | 在当前代码上重跑 `athena run`；记为不可证明的，照 reason 改写命令 |
 | H3 | 重新 prepare → 审查 → accept |
 | H4 | 给写者独立检出；目标在仓库外用豁免 |
@@ -50,4 +52,4 @@ description: 选路径、派写者、验证审查、门禁拦截。
 
 H2 / H3 没有豁免，其余见 [gates.md](references/gates.md)。
 
-别的场景：状态文件、sprint 命令、中断恢复、读大刀单看 [state.md](references/state.md)；真实 VM 验证 [athena-vm](../athena-vm/SKILL.md)；更新架构档 [architect-doc](../architect-doc/SKILL.md)（System 完成、Refactor ≥5 文件、新增子系统）；[决策记录](references/decisions.md)；[全栈切片准入](references/fullstack-contract.md)；[平台差异](references/platform.md)；[给提示词瘦身](references/instruction-audit.md)。
+别的场景：状态文件、sprint 命令、中断恢复看 [state.md](references/state.md)；上下文、选工具看 [context.md](references/context.md)；真实 VM 验证 [athena-vm](../athena-vm/SKILL.md)；更新架构档 [architect-doc](../architect-doc/SKILL.md)（System 完成、Refactor ≥5 文件、新增子系统）；[决策记录](references/decisions.md)；[全栈切片准入](references/fullstack-contract.md)；[平台差异](references/platform.md)；[给提示词瘦身](references/instruction-audit.md)。

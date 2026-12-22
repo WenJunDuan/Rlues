@@ -15,16 +15,11 @@ triggered_by_sprint: ""
 
 ### 对外提供
 
-- REST endpoints (列关键路径):
-  - `POST /auth/login`
-  - `GET /users/{id}`
-  - ...
+- REST endpoints (列关键路径): `POST /auth/login`
 
 ### 对外依赖
 
-- Auth 子系统 (verify JWT)
-- DB 子系统 (CRUD)
-- Cache 子系统 (热数据)
+- 子系统 (用来做什么)
 
 ## 数据模型
 
@@ -39,7 +34,6 @@ triggered_by_sprint: ""
 [环境变量 / 配置文件项]
 
 - `API_PORT=8080`
-- `JWT_SECRET=...`
 
 ## 约束与例外
 
@@ -49,4 +43,3 @@ triggered_by_sprint: ""
 ## 演进历史 (引用 decisions/)
 
 - {date}: 引入 RS256 → `decisions/jwt-rs256.md`
-- {date}: 加 refresh token → `decisions/jwt-refresh.md`

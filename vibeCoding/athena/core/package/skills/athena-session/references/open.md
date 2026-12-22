@@ -1,8 +1,10 @@
 # 开场
 
+> 何时读：用户说「开工」；要排刀。
+
 ## 读（合计 ≤12 KB，不整读账本）
 
-1. `athena status --brief`。
+1. `athena status --brief`；有「half done」就 `athena status --check`，做了一半的先处理。
 2. `.ai_state/HANDOFF.md` 最新一段：`grep -n '^# '` 定位，`sed -n '<起>,<止>p'` 只读那段；多仓每个账本都查。
 3. 刀单的在做分区：`athena status --sections` 看有哪些，再 `--section "<名>"` 只取那段。
 4. 各工作仓库 `git status --short`、`git worktree list`、`git branch --no-merged`；接了 issue tracker 的仓 `athena issue pull` 一次。
@@ -26,4 +28,4 @@
 
 - 预警和债务排最前；每个工作仓库每会话一刀依赖升级（[stack.md](../../pace/references/stack.md)）。
 - 用户说「按推荐」即执行；可逆的先按推荐做，事后列出。
-- 计划确认后立即派满写者，主 agent 自己的刀与写者并行。
+- 用户说过「看过再开工」就等确认；确认后立即派满写者，主 agent 自己的刀与写者并行。

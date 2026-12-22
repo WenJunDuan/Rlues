@@ -1,5 +1,7 @@
 # 全栈垂直切片准入
 
+> 何时读：要开始前后端加数据库的真实验收。
+
 流程由 biz-delivery-loop 编排 quantum-codegen、quantum-data 与 Convention Pack；并行与整合见 [execution.md](execution.md)。
 
 ## 准入

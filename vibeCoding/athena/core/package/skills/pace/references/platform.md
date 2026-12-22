@@ -1,5 +1,7 @@
 # 平台差异
 
+> 何时读：换平台时行为不一样；装、查、退回 athena。
+
 门禁核、CLI、stages 三端相同。
 
 | 项 | Claude Code | Codex | Pi |

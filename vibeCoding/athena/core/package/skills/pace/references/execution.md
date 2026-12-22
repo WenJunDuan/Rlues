@@ -1,6 +1,8 @@
 # 派工字段、隔离、外部写者
 
-写入分区以 [stages.md](stages.md)「写入分区」为准：黄区默认主 agent 直做，红区写者隔离。开几个、怎样切、简报怎么写见 [writers.md](writers.md)。
+> 何时读：派工消息怎么填；要不要隔离；外部写者怎么登记和接回。
+
+写入分区以 [stages.md](stages.md)「写入分区」为准：黄区默认主 agent 直做，红区写者隔离。
 
 ## 隔离
 
@@ -16,10 +18,10 @@
 
 ## 外部写者
 
-`athena writer dispatch --tool <名> --family <家族> --model <模型>` 登记，交回后 `athena writer collect`：只做快进，有未跟踪文件就拒绝（`--allow-untracked` 放行）。CLI 不启动外部工具。做法见 `codex-exec`、`grok-exec`。
+`athena writer dispatch --tool <名> --family <家族> --model <模型>` 登记，交回后 `athena writer collect`：只做快进，有未跟踪文件就拒绝（`--allow-untracked` 放行）。CLI 不启动外部工具，启动用 `codex-exec`、`grok-exec`。
 
-外部写者的自测不算证据，主 agent 在主仓 `athena run` 复跑。余额耗尽（402）立即停派，记 `athena issue add --type env`。
+外部写者的自测不算证据，主 agent 在主仓 `athena run` 复跑。
 
 ## 整合
 
-主 agent 是唯一合入者。各工作区分别通过不等于整合通过，在最终代码上重跑再送审。CLI 只写 `.ai_state`、不 stage，提交实现时 `git add -A .ai_state` 一并提交。
+主 agent 是唯一合入者。各工作区分别通过不等于整合通过。CLI 只写 `.ai_state`、不 stage，提交实现时 `git add -A .ai_state` 一并提交。

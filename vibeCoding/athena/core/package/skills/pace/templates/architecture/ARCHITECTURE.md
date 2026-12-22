@@ -40,24 +40,18 @@ graph TD
 
 ```mermaid
 sequenceDiagram
-    User->>Frontend: 登录请求
-    Frontend->>API: POST /auth/login
-    API->>Auth: 签发 JWT
-    Auth->>DB: 写 session
-    Auth-->>Frontend: 返回 token
+    User->>Frontend: 请求
+    Frontend->>API: 调用
 ```
 
 ## 边界 (本项目**不**做的事)
 
 [明确写出来, 防止 scope creep]
 
-- 不做: OAuth 第三方登录 (用户独立账号体系)
-- 不做: 实时推送 (轮询为主)
-- 不做: 多租户 (单租户)
+- 不做: ... (原因)
 
 ## 关键决策 (引用 decisions/*.md)
 
 [列出 architecture 受影响的历史决策]
 
 - JWT 用 RS256 → `decisions/2026-05-25-jwt-rs256-vs-hs256.md`
-- DB 选 Postgres → `decisions/2026-04-12-postgres-vs-mongo.md`
