@@ -3,6 +3,7 @@
 const path = require('path');
 const lex = require('../lib/shell-lex.cjs');
 const words = require('../lib/shell-words.cjs');
+const vars = require('../lib/shell-vars.cjs');
 const project = require('../lib/git-project.cjs');
 const context = require('../lib/context.cjs');
 const policy = require('./shell-policy.cjs');
@@ -139,7 +140,7 @@ function commandPrefix(parsed, index) {
 function analyzeSubstitutions(command, depth, policyState, heredocBody = false) {
   const actions = [];
   for (const span of (heredocBody ? heredocSubstitutions(command) : words.findSubstitutions(command))) {
-    if (span.end < 0) return { danger: 'unparsable command substitution' };
+    if (span.end < 0) return { danger: '反引号或 $( 没有配对，无法判断会执行什么', fix: '文本里的反引号放进单引号；长文本先用 Write 写成文件再引用' };
     const nested = analyze(span.inner, depth + 1, policyState);
     if (nested.danger) return nested;
     for (const action of nested.actions) actions.push({ ...action, contexts: [...(heredocBody ? [] : [command.slice(0, span.start)]), ...(action.contexts || [])] });
@@ -162,10 +163,12 @@ function analyze(command, depth = 0, policyState = {}) {
     if (body.danger) return body;
     actions.push(...body.actions.map(p => ({ ...p, contexts: [words.stripComments(masked.slice(0, span.start)), ...(p.contexts || [])] })));
   }
-  const parsed = words.parse(active);
+  const parsed = vars.annotate(words.parse(active), active, command);
   for (const [itemIndex, item] of parsed.entries()) {
     const name = item.name;
     const values = item.args.map(token => token.value);
+    // Every value an argument provably takes (same-command variables, literal loops); unproven words stay as written.
+    const seen = item.args.flatMap(token => token.options || [token.value]);
     const state = item.env.ATHENA_SESSION_END === '1' ? { current: policyState.current } : policyState;
     const wrapped = name === 'athena' && values[0] === 'run' && values.includes('--');
     const argv = wrapped ? values.slice(values.indexOf('--') + 1) : [];
@@ -177,17 +180,18 @@ function analyze(command, depth = 0, policyState = {}) {
       actions.push(...nested.actions.map(p => ({ ...p, contexts: [commandPrefix(parsed, itemIndex + 1), ...(p.contexts || [])] })));
     }
     if (item.forwarded != null) continue;
-    const launch = policy.launchError(name, values, state.current);
-    if (launch) return { danger: launch };
-    const broad = state.warnings && policy.broadCheck(name, values);
+    const launch = policy.launchError(name, seen, state.current);
+    if (launch) return { danger: launch, fix: '--model 写字面型号；型号要查时先单独跑 `grok models`' };
+    const broad = state.warnings && policy.broadCheck(name, seen);
     if (broad && !state.warnings.length && state.current()?.stage !== 'ship') {
       state.warnings.push({ rule: 'R18', message: broad + ' 会跑整组。会话中途只跑本刀单点，根全量留到会话末。' });
     }
     if (writesLedger(item)) return { danger: 'shell write to the evidence ledger or review.json (only athena writes them)' };
     if (name === 'rm' && hasRecursiveForce(values)) {
-      if (values.some(dangerousTarget)) return { danger: 'recursive force removal of root/home' };
+      if ([...values, ...seen].some(dangerousTarget)) return { danger: 'recursive force removal of root/home', fix: '写出要删的具体子目录' };
       const end = values.indexOf('--');
-      const targets = values.filter((v, i) => (end >= 0 && i > end) || !v.startsWith('-'));
+      const targets = item.args.filter((t, i) => (end >= 0 && i > end) || !t.value.startsWith('-'))
+        .flatMap(t => t.options || [t.value]);
       actions.push({ command: active, index: itemIndex, kind: 'rm', targets });
     }
     if (name === 'dd' && values.some(value => /^of=\/dev\/(?:sd|nvme|xvd|disk)/.test(value))) return { danger: 'raw block-device write' };
@@ -201,8 +205,8 @@ function analyze(command, depth = 0, policyState = {}) {
       actions.push({ command: active, index: itemIndex, kind: 'reset' });
     }
     if (name === 'git' && words.gitSubcommand(item.args) === 'push') {
-      const danger = pushError(values.slice(values.indexOf('push') + 1));
-      if (danger) return { danger };
+      const danger = pushError(seen.slice(seen.indexOf('push') + 1));
+      if (danger) return { danger, fix: '改推普通快进；确需改写远端历史请用户执行' };
       actions.push({ command: active, index: itemIndex, kind: 'push', allowPush: item.env.ATHENA_ALLOW_PUSH === '1' });
     }
   }
@@ -215,8 +219,12 @@ function analyze(command, depth = 0, policyState = {}) {
   return { actions, push: gitPushes.length > 0, allowPush: gitPushes.every(p => p.allowPush) };
 }
 
+const UNRESOLVED_FIX = '写绝对路径（git -C /abs …）；变量在命令最前面用字面值赋一次（S=/abs; …），不接在 && 后面；循环写 for x in a b；'
+  + '$(…) 取值、source 之后的变量和循环体里的 cd 认不出，拆成单独一条命令';
+
 /** Only pushes need the target project's sprint stage. */
 function actionTargets(action, cwd, start, ctx) {
+  if (action.kind === 'rm' && action.targets.every(value => path.isAbsolute(value) && !/[$`]/.test(value))) return [{ ctx, dir: start }];
   let dirs = [start];
   for (const prefix of action.contexts || []) {
     const targets = dirs.map(dir => project.commandTarget(prefix, cwd, dir));
@@ -235,22 +243,22 @@ function check(ev, current, warnings = []) {
   const command = String(ev.command || '');
   if (!command) return null;
   const verdict = analyze(command, 0, { current, warnings });
-  if (verdict.danger) return { rule: 'H5', reason: `H5 shell safety: ${verdict.danger}` };
+  if (verdict.danger) return { rule: 'H5', reason: `H5 shell safety: ${verdict.danger}。改法：${verdict.fix || '换不破坏数据的写法；确需执行请用户来做'}` };
   for (const action of verdict.actions) {
     if (action.allowPush) continue;
     const ctx = action.kind === 'push' ? current() : null;
     for (const target of actionTargets(action, ev.cwd, ev.workdir || ev.cwd, ctx)) {
-      if (target.uncertain) return { rule: 'H5', reason: 'H5 ' + action.kind + ': target repository is unresolved; entire command was not executed. Use an explicit path.' };
+      if (target.uncertain) return { rule: 'H5', reason: `H5 ${action.kind}: 看不出目标目录（target is unresolved），整条命令未执行。改法：${UNRESOLVED_FIX}` };
       const { ctx: owner, dir } = target;
       if (action.kind !== 'push') {
         const error = action.kind === 'reset' ? policy.resetError(dir)
           : policy.removalError(dir, action.targets, context.git(ev.cwd, ['rev-parse', '--show-toplevel']));
-        if (error) return { rule: 'H5', reason: 'H5 shell safety: ' + error };
+        if (error) return { rule: 'H5', reason: `H5 shell safety: ${error}` };
         continue;
       }
       if (owner && (owner.invalid || !PUSH_OK_STAGES.has(owner.stage))) {
         const why = owner.invalid ? `state unknown (${owner.invalid})` : `stage=${owner.stage}`;
-        return { rule: 'H5', reason: `H5 push: ${why}; pushing this project waits for ship (or idle). Unrelated repositories are judged by their own stage; entire command was not executed. Split the push into a separate tool call.` };
+        return { rule: 'H5', reason: `H5 push: ${why}; pushing this project waits for ship (or idle). Unrelated repositories are judged by their own stage; entire command was not executed. 改法：先 athena ship（或 sprint pause），再单独一条命令推送` };
       }
     }
   }

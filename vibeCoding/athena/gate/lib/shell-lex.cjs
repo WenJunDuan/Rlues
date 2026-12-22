@@ -34,6 +34,14 @@ const TOKEN = `(?:${WORD}|\\$${NAME}|[0-9]?(?:>>|>)(?:${WORD}|&[0-9])?|[0-9]?<${
 const FIRST_LINE = new RegExp(
   `^(${TOKEN})(?:[ \\t]+${TOKEN})*[ \\t]*<<(-?)[ \\t]*(?:'(${NAME})'|"(${NAME})"|(${NAME}))[ \\t]*$`
 );
+// `cat` / `tee` only copy a quoted body, so their line may also name the file through a variable or a
+// quoted path, and redirect after the delimiter. Still no pipe, list or substitution. Interpreters
+// (python3, node, …) keep the grammar above.
+const PART = `(?:[\\p{L}\\p{N}_.,/=+:@%~-]|\\$${NAME}|\\$\\{${NAME}\\}|'[^'\\n]*'|"(?:[^"\\\\\`$\\n]|\\$${NAME}|\\$\\{${NAME}\\})*")+`;
+const INTO = `[0-9]?(?:>>|>)(?:&[0-9]|[ \\t]*${PART})`;
+const WRITE_LINE = new RegExp(
+  `^((?:/[\\w./-]*/)?(?:cat|tee))(?:[ \\t]+(?:${INTO}|${PART}))*[ \\t]*<<(-?)[ \\t]*(?:'(${NAME})'|"(${NAME})")(?:[ \\t]*${INTO})*[ \\t]*$`, 'u'
+);
 
 /**
  * The narrow-form heredoc a command opens, as { start, end, quoted } offsets into
@@ -50,7 +58,8 @@ function simpleHeredoc(command) {
   const text = String(command || '');
   const firstBreak = text.indexOf('\n');
   if (firstBreak < 0) return null;
-  const match = FIRST_LINE.exec(text.slice(0, firstBreak));
+  const line1 = text.slice(0, firstBreak);
+  const match = FIRST_LINE.exec(line1) || WRITE_LINE.exec(line1);
   if (!match) return null;
   const first = match[1];
   if (!CONSUMERS.has(first.slice(first.lastIndexOf('/') + 1))) return null;

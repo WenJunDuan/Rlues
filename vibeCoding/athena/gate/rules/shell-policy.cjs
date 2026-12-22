@@ -16,20 +16,26 @@ function ignoredCache(dest) {
 }
 
 function removalError(dir, targets, root) {
-  const roots = [root, '/tmp', os.tmpdir()].filter(Boolean).map(realExisting);
+  const temp = ['/tmp', os.tmpdir()].map(realExisting);
+  const roots = [root && realExisting(root), ...temp].filter(Boolean);
+  const below = (dest, bases) => !roots.includes(dest) && bases.some(base => inside(dest, base));
   for (const value of targets) {
+    const deny = fix => `rm -rf 只允许当前 worktree 或临时目录内的明确子路径：${value}。改法：${fix}`;
+    if (/[$`]/.test(value)) return deny('变量在命令最前面用字面值赋一次（S=/abs; rm -rf $S/x），不接在 && 后面；或直接写绝对路径');
+    // A glob after a literal prefix in the last segment only matches entries of its parent: fine below a temporary directory.
+    const glob = value.match(/^([^*?[\]{}]+)\/[^/*?[\]{}.][^/{}]*$/);
+    const vague = /^~|(?:^|\/)\.\.(?:\/|$)/.test(value);
+    if (!vague && glob && /[*?[]/.test(value) && below(realExisting(path.resolve(dir, glob[1])), temp)) continue;
+    if (vague || /[{}*?[]/.test(value)) return deny('不用 ~、.. 和通配符，逐个写出路径（临时目录的子目录内可以用 前缀-*）');
     const dest = realExisting(path.resolve(dir, value));
-    if (/^~|[$`{}*?\[]|(?:^|\/)\.\.(?:\/|$)/.test(value) ||
-        roots.includes(dest) || !(roots.some(base => inside(dest, base)) || ignoredCache(dest))) {
-      return 'rm -rf 只允许当前 worktree 或临时目录内的明确子路径：' + value;
-    }
+    if (!below(dest, roots) && !ignoredCache(dest)) return deny('别的 worktree 用 git worktree remove；其余目录请用户执行');
   }
   return null;
 }
 
 function resetError(dir) {
   const status = git(dir, ['status', '--porcelain', '--untracked-files=normal', '--ignore-submodules=none']);
-  return status === '' ? null : 'git reset --hard：' + (status === null ? '无法核实工作树状态' : '工作树有未提交改动');
+  return status === '' ? null : 'git reset --hard：' + (status === null ? '无法核实工作树状态' : '工作树有未提交改动') + '。改法：先单独跑 git stash -u（或提交），下一条命令再 reset';
 }
 
 function launchError(name, args, current) {
@@ -48,7 +54,7 @@ function launchError(name, args, current) {
     }
   }
   if (model === undefined && args.some(arg => /^(?:(?:--sandbox=)?workspace-write|--prompt-file(?:=|$))/.test(arg))) {
-    return '派写者时请用 --model 指定模型';
+    return '派写者时请用 --model 指定字面型号';
   }
   return writerError(undefined, current?.()?.parallelWriters);
 }

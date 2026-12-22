@@ -10,7 +10,7 @@ const exemptions = require('../lib/exemptions.cjs');
 const RED = new Set(['Refactor', 'System']);
 const DECLARATION = /\bworktree\s*[:=]\s*['"]?(\/[^\s'"]+)/i;
 const READ_ONLY_MARKER = /^[ \t]*readonly[ \t]*[:=][ \t]*true[ \t]*$/im;
-const READ_ONLY_TYPES = new Set(['explore', 'explorer', 'plan', 'architect', 'reviewer', 'claude-code-guide', 'statusline-setup']);
+const READ_ONLY_TYPES = new Set(['explore', 'explorer', 'plan', 'architect', 'reviewer', 'claude-code-guide', 'statusline-setup', 'web-fetch']);
 const REUSES_IMPL_WORKTREE = new Set(['polish-worker', 'polish_worker']);
 const WRITER_LIMIT = 4;
 

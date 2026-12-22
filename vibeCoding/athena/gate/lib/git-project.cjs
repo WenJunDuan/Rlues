@@ -6,6 +6,7 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const words = require('./shell-words.cjs');
+const vars = require('./shell-vars.cjs');
 
 // Any GIT_DIR-family variable anywhere redirects the repository behind -C's back.
 const REPO_REDIRECT_ENV = /\bGIT_(?:DIR|WORK_TREE|COMMON_DIR|OBJECT_DIRECTORY|ALTERNATE_OBJECT_DIRECTORIES|NAMESPACE)\b/;
@@ -52,27 +53,36 @@ function commandTarget(active, cwd, start, selected) {
   if (REPO_REDIRECT_ENV.test(active)) return strict;
   let base = start;
   let possible = [start];
-  const parsed = words.parse(active);
+  const parsed = vars.annotate(words.parse(active), active);
   const limit = contextOnly ? parsed.length - 1 : selected;
+  const every = (token, bases) => bases.flatMap(dir => (token?.options || [null]).map(value => resolveDir(value, dir)));
+  // `git -C /abs …` names its repository whatever the cwd is: no need to trace the cds before it.
+  const pick = parsed[selected];
+  const traced = !(pick?.name === 'git' && pick.args[0]?.value === '-C' && pick.args[1]?.options?.every(v => path.isAbsolute(v)));
+  // In a loop, a cd written after the command still moves its next round.
+  if (traced && pick?.segment.depth > 0 && parsed.some(p => p.name === 'cd' && p.segment.depth > 0)) return strict;
   for (let itemIndex = 0; itemIndex < parsed.length; itemIndex += 1) {
     const item = parsed[itemIndex];
+    if (!traced && itemIndex !== selected) continue;
     const values = item.args.map(token => token.value);
-    // A cd that may not run, or runs in another scope, must not move a later push (review r2/r3):
-    // subshell parens and control words (if/then/while/do/!/{ …) → strict.
-    if ([item.segment.before, item.segment.after].some(op => op === '(' || op === ')')) return strict;
-    const first = item.segment.words.find(w => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(w.value));
-    if (first && words.CONTROL.has(first.value)) return strict;
-    if (item.name === 'cd') {
+    if (traced && item.name === 'cd') {
+      // A cd that may not run, or runs in another scope, must not move a later push (review r2/r3):
+      // inside a subshell, a group or any control structure → strict. Without a cd those are harmless.
+      const lead = item.segment.words.find(w => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(w.value));
+      if (item.segment.depth !== 0 || (lead && words.CONTROL.has(lead.value))) return strict;
       // Only the shell builtin moves the directory: `nohup cd`, `timeout 5 cd`, `env cd` … run a
       // child (or fail) and leave the push in the project (review r4 P1).
       const raw = item.segment.words.map(w => w.value).filter(v => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(v));
       const builtin = raw[0] === 'cd' || (['builtin', 'command'].includes(raw[0]) && raw[1] === 'cd');
       if (!builtin) return strict;
-      const nextDirs = values.length ? possible.map(dir => resolveDir(values[0], dir)) : [os.homedir()];
-      if (nextDirs.some(dir => !dir) || !['&&', ';'].includes(item.segment.after)) return strict;
+      const nextDirs = values.length ? every(item.args[0], possible) : [os.homedir()];
+      // `cd X || exit 1`: whatever follows runs only after the cd succeeded.
+      const guarded = item.segment.after === '||' && ['exit', 'return'].includes(parsed[itemIndex + 1]?.name)
+        && [null, ';'].includes(parsed[itemIndex + 1].segment.after) && itemIndex + 1 !== selected;
+      if (nextDirs.some(dir => !dir) || !(guarded || ['&&', ';'].includes(item.segment.after))) return strict;
       // A later push reached through only && implies this cd succeeded. If an
       // earlier && can skip cd before a ;, retain both possible repositories.
-      const tail = parsed.slice(itemIndex, limit).map(p => p.segment.after);
+      const tail = guarded ? [';'] : parsed.slice(itemIndex, limit).map(p => p.segment.after);
       const conditional = item.segment.before === '||' || (item.segment.before === '&&' && tail.some(op => op !== '&&'));
       possible = conditional ? [...new Set([...possible, ...nextDirs])] : [...new Set(nextDirs)];
       base = possible[0];
@@ -80,30 +90,24 @@ function commandTarget(active, cwd, start, selected) {
     }
     if (itemIndex === selected) {
       if (item.name === 'rm') return { dir: base, dirs: possible };
-      let dir = base;
       let i = 0;
       for (; i < values.length; i += 1) {
         const value = values[i];
         if (value.startsWith('-C') && value !== '-C') return strict;
-        if (value === '-C') {
-          dir = resolveDir(values[i + 1], dir);
-          if (!dir) return strict;
-          i += 1;
-          continue;
-        }
+        if (value === '-C') { i += 1; continue; }
         if (/^--(?:git-dir|work-tree)(?:=|$)/.test(value)) return strict;
         if (['-c', '--namespace', '--config-env'].includes(value)) { i += 1; continue; }
         if (!value.startsWith('-')) break;
       }
       // Absolute -C resolves every possible cwd to the same repository. Relative
       // -C must be resolved against each possible cwd independently.
-      const dirs = possible.map(startDir => {
-        let candidate = startDir;
-        for (let n = 0; n < i; n += 1) if (values[n] === '-C') { candidate = resolveDir(values[++n], candidate); if (!candidate) return null; }
-        return candidate;
-      });
-      if (dirs.some(d => !d)) return strict;
-      return { dir, dirs: [...new Set(dirs)], dest: pushDestination(values.slice(i + 1)) };
+      let dirs = possible;
+      for (let n = 0; n < i; n += 1) {
+        if (values[n] !== '-C') continue;
+        dirs = every(item.args[++n], dirs);
+        if (dirs.some(d => !d)) return strict;
+      }
+      return { dir: dirs[0], dirs: [...new Set(dirs)], dest: pushDestination(values.slice(i + 1)) };
     }
   }
   return contextOnly ? { dir: base, dirs: possible, dest: undefined } : strict;

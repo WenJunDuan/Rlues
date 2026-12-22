@@ -87,19 +87,22 @@ function tokenize(command) {
   const tokens = [];
   let value = '';
   let quoted = false;
+  let literal = false; // holds a `$` or backtick the shell does not expand
   let quote = '';
   let escaped = false;
   const pushWord = () => {
-    if (value) tokens.push({ type: 'word', value, quoted });
+    if (value) tokens.push({ type: 'word', value, quoted, literal });
     value = '';
     quoted = false;
+    literal = false;
   };
   for (let i = 0; i < command.length; i += 1) {
     const char = command[i];
-    if (escaped) { value += char; escaped = false; continue; }
+    if (escaped) { value += char; escaped = false; literal ||= /[$`]/.test(char); continue; }
     if (char === '\\' && quote !== "'") { escaped = true; continue; }
     if (quote) {
       if (char === quote) { quote = ''; quoted = true; } else value += char;
+      literal ||= quote === "'" && /[$`]/.test(char);
       continue;
     }
     if (char === "'" || char === '"') { quote = char; quoted = true; continue; }
@@ -119,19 +122,38 @@ function tokenize(command) {
   return tokens;
 }
 
+const OPENERS = new Set(['if', 'while', 'until', 'for', 'select', 'case', '{']);
+const CLOSERS = new Set(['fi', 'done', 'esac', '}']);
+const PASS = new Set(['then', 'else', 'elif', 'do', '!', 'time']);
+
+/** Segments with `depth` (grouping and control nesting) and `gap` (every operator since the previous one). */
 function commandSegments(command) {
   const segments = [];
   let words = [];
   let before = null;
-  for (const token of tokenize(command)) {
-    if (token.type === 'word') words.push(token);
-    else {
-      if (words.length) segments.push({ words, before, after: token.value });
-      words = [];
-      before = token.value;
+  let gap = [];
+  let depth = 0;
+  const close = (after) => {
+    if (!words.length) return;
+    for (const { value } of words) {
+      if (OPENERS.has(value)) depth += 1;
+      else if (CLOSERS.has(value)) depth -= 1;
+      else if (!PASS.has(value)) break;
+      if (value === 'for' || value === 'select' || value === 'case') break;
     }
+    segments.push({ words, before, after, gap, depth });
+    words = [];
+    gap = [];
+  };
+  for (const token of tokenize(command)) {
+    if (token.type === 'word') { words.push(token); continue; }
+    close(token.value);
+    if (token.value === '(') depth += 1;
+    else if (token.value === ')') depth -= 1;
+    gap.push({ op: token.value, depth });
+    before = token.value;
   }
-  if (words.length) segments.push({ words, before, after: null });
+  close(null);
   return segments;
 }
 
