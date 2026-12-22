@@ -155,8 +155,7 @@ class Breaker(unittest.TestCase):
         self.assertFalse(call('cc', 'stop', root, session='r').blocked)
         (root / 'app.js').write_text('changed\n', encoding='utf-8')
         self.assertEqual([call('cc', 'stop', root, session='r').blocked for _ in range(3)], [True, True, False])
-        design_first = project(tmpdir(self), path='Feature', stage='impl')
-        self.assertTrue(all(call('cc', 'write', design_first, file=design_first / 'app.js').blocked for _ in range(5)))
+        self.assertTrue(all(call('cc', 'bash', root, command='rm -rf /', session='r').blocked for _ in range(5)))
 
 
 class Injection(unittest.TestCase):
@@ -174,9 +173,9 @@ class Injection(unittest.TestCase):
                 self.assertIn('exemption h4_worktree', context)
                 self.assertIn('Q-001', context)
         self.assertEqual(call('cc', 'prompt', root).context, '', 'nothing queued → no per-turn noise')
-        call('cc', 'agent', root, type='polish-worker')
-        self.assertIn('polish-worker', call('cc', 'prompt', root).context)
-        self.assertEqual(call('cc', 'prompt', root).context, '', 'queued advisories are delivered once')
+        call('pi', 'bash', root, command="cat > f <<'E'\nE")
+        self.assertIn('0 bytes', call('pi', 'prompt', root).context, 'Pi reads a tool hint with its next prompt')
+        self.assertEqual(call('pi', 'prompt', root).context, '', 'queued advisories are delivered once')
 
 
 if __name__ == '__main__':

@@ -55,7 +55,7 @@ class QuietSession(unittest.TestCase):
         for platform in PLATFORMS:
             with self.subTest(platform=platform):
                 (state / '.runtime/tidy-notice.json').unlink(missing_ok=True)   # A7 is given once a day
-                call('cc', 'bash', root, command="cat > f <<'E'\nE")
+                call('pi', 'bash', root, command="cat > f <<'E'\nE")   # queued: Pi has no per-call context
                 quiet = call(platform, 'session', root, env={'ATHENA_QUIET': '1'})
                 self.assertFalse(quiet.blocked)
                 self.assertEqual(quiet.context, '[athena] path=Feature stage=design sprint=s-x')

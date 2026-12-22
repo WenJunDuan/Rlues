@@ -75,7 +75,7 @@ async function main(argv, io) {
   const valid = evidence.valid(ctx, ctx.tree, { ignore });
   const covered = coverage(criteria, valid);
   const gap = h2.coverageGap(ctx, covered.filter(ac => !ac.ids.length).map(ac => ac.id));
-  const refusals = [verdict && withRef(verdict).reason, gap && !gap.exemption && gap.reason].filter(Boolean);
+  const refusals = [h1.missing(ctx, design), verdict && withRef(verdict).reason, gap && !gap.exemption && gap.reason].filter(Boolean);
   if (refusals.length) { io.stderr.write(`athena ship: refused — ${refusals.join('; ')}\n`); return 1; }
   if (gap?.exemption) io.stderr.write(`advisory evidence: ${gap.reason} (skip_ac_coverage until ${gap.exemption.entry.until})\n`);
   const reads = archive.runtimeReads(ctx, `sprints/${ctx.sprint}`);

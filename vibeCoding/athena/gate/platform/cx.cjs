@@ -68,7 +68,7 @@ function agentDef(type) {
 function normalize(payload, argEvent) {
   const p = cc.obj(payload);
   const b = cc.base(p, argEvent, 'cx');
-  const ev = { platform: 'cx', event: b.event, raw_event: b.raw_event, cwd: b.cwd, workdir: b.workdir, session_id: b.session_id, readonly: b.readonly };
+  const ev = { platform: 'cx', event: b.event, raw_event: b.raw_event, cwd: b.cwd, workdir: b.workdir, session_id: b.session_id, hint_id: b.hint_id, readonly: b.readonly };
   ev.tool = toolKind(p.tool_name);
   const input = b.input;
   if (ev.tool === 'bash' && shellPatch(input)) ev.tool = 'write';

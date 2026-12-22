@@ -18,11 +18,10 @@ class H1DesignFirst(unittest.TestCase):
     def assert_all(self, root, target, expected, label):
         for platform, verdict in self.write(root, target).items():
             with self.subTest(label=label, platform=platform):
-                self.assertEqual(verdict.blocked, expected, verdict.reason)
-                if expected:
-                    self.assertIn('H1', verdict.reason)
+                self.assertFalse(verdict.blocked, 'design-first is a hint; `athena ship` refuses (10.10)')
+                self.assertEqual(verdict.hint('H1'), expected, verdict.reason)
 
-    def test_missing_design_blocks_and_valid_design_allows(self):
+    def test_missing_design_is_told_and_valid_design_is_quiet(self):
         root = project(tmpdir(self), path='Feature', stage='impl')
         self.assert_all(root, root / 'app.js', True, 'no design')
         (sprint_dir(root) / 'design.md').write_text(GOOD_DESIGN, encoding='utf-8')
@@ -62,14 +61,14 @@ class H1DesignFirst(unittest.TestCase):
     def test_cx_apply_patch_any_target_inside_repo_counts(self):
         root = project(tmpdir(self), path='Feature', stage='impl')
         mixed = [str(root / '.ai_state/notes.md'), 'src/new.js']
-        self.assertTrue(call('cx', 'write', root, file=mixed).blocked)
+        self.assertTrue(call('cx', 'write', root, file=mixed).hint('H1'))
         only_state = [str(root / '.ai_state/notes.md')]
-        self.assertFalse(call('cx', 'write', root, file=only_state).blocked)
+        self.assertFalse(call('cx', 'write', root, file=only_state).hint('H1'))
         move = {'hook_event_name': 'PreToolUse', 'cwd': str(root), 'tool_name': 'apply_patch',
                 'tool_input': {'input': '*** Begin Patch\n*** Update File: .ai_state/a.md\n*** Move to: lib/a.js\n*** End Patch\n'}}
         proc = subprocess.run(['node', str(GATE / 'hook.cjs'), 'PreToolUse', '--platform', 'cx'], input=json.dumps(move),
                               text=True, capture_output=True, env=ENV)
-        self.assertEqual(proc.returncode, 2, 'a Move target inside the repo is an implementation write')
+        self.assertIn('advisory H1:', proc.stderr, 'a Move target inside the repo is an implementation write')
 
     def test_worktree_write_reads_main_checkout_state(self):
         tmp = tmpdir(self)
@@ -77,11 +76,29 @@ class H1DesignFirst(unittest.TestCase):
         git(root, 'worktree', 'add', '-q', str(tmp / 'wt'))
         for platform in PLATFORMS:
             with self.subTest(platform=platform):
-                self.assertTrue(call(platform, 'write', tmp / 'wt', file=tmp / 'wt/app.js').blocked)
+                self.assertTrue(call(platform, 'write', tmp / 'wt', file=tmp / 'wt/app.js').hint('H1'))
         (sprint_dir(root) / 'design.md').write_text(GOOD_DESIGN, encoding='utf-8')
         for platform in PLATFORMS:
             with self.subTest(platform=platform, design='main'):
-                self.assertFalse(call(platform, 'write', tmp / 'wt', file=tmp / 'wt/app.js').blocked)
+                self.assertFalse(call(platform, 'write', tmp / 'wt', file=tmp / 'wt/app.js').hint('H1'))
+
+
+    def test_told_once_per_session_and_ship_refuses(self):
+        root = project(tmpdir(self), path='Quick', stage='impl')
+        (sprint_dir(root) / 'design.md').write_text('---\nstatus: active\n---\n\n- AC1: TODO\n', encoding='utf-8')
+        for platform in PLATFORMS:
+            with self.subTest(platform=platform):
+                told = [call(platform, 'write', root, file=root / 'app.js', session=f'one-{platform}') for _ in range(3)]
+                self.assertEqual([v.hint('H1') for v in told], [True, False, False])
+        self.assertIn('合法形态', call('cc', 'write', root, file=root / 'app.js').context, 'the caller reads it with the call')
+        self.assertIn('H1 design-first', call('pi', 'prompt', root).context, 'Pi has no per-call context: next prompt')
+        self.assertEqual(green(root).returncode, 0)
+        set_index(root, stage='ship')
+        ship = athena('ship', cwd=root)
+        self.assertEqual(ship.returncode, 1)
+        self.assertIn('design.md has no acceptance line', ship.stderr)
+        (sprint_dir(root) / 'design.md').write_text(GOOD_DESIGN, encoding='utf-8')
+        self.assertNotIn('no acceptance line', athena('ship', cwd=root).stderr)
 
 
 class H2H3Ship(unittest.TestCase):
@@ -248,8 +265,11 @@ class H4Isolation(unittest.TestCase):
         root = project(tmp, path='System', stage='impl', design=GOOD_DESIGN)
         for platform in ('cc', 'cx'):
             with self.subTest(platform=platform):
-                verdict = call(platform, 'agent', root, type='generator', task='implement AC1')
-                self.assertTrue(verdict.blocked)
+                one = f'writers-{platform}'
+                first = call(platform, 'agent', root, type='generator', task='implement AC1', session=one)
+                self.assertTrue(first.hint('H4'), 'one writer overwrites nobody: told, not held')
+                verdict = call(platform, 'agent', root, type='generator', task='implement AC2', session=one)
+                self.assertTrue(verdict.blocked, 'a second one in the same checkout can')
                 self.assertIn('H4', verdict.reason)
                 self.assertFalse(call(platform, 'agent', root, type='explorer', task='read').blocked)
                 self.assertFalse(call(platform, 'agent', root, type='polish-worker').blocked)
@@ -260,7 +280,7 @@ class H4Isolation(unittest.TestCase):
             with self.subTest(platform=platform, declared='worktree'):
                 self.assertFalse(call(platform, 'agent', root, type='generator', task=task).blocked)
                 bogus = f'worktree: {tmp}/not-a-worktree\nimplement'
-                self.assertTrue(call(platform, 'agent', root, type='generator', task=bogus).blocked)
+                self.assertTrue(call(platform, 'agent', root, type='generator', task=bogus).hint('H4'))
         other = tmp / 'other-repo'
         other.mkdir()
         git(other, 'init', '-q')
@@ -271,7 +291,7 @@ class H4Isolation(unittest.TestCase):
                 cross = f'worktree: {tmp / "other-wt"}\nimplement AC1'
                 self.assertFalse(call(platform, 'agent', root, type='generator', task=cross).blocked)
                 main_checkout = f'worktree: {other}\nimplement AC1'
-                self.assertTrue(call(platform, 'agent', root, type='generator', task=main_checkout).blocked)
+                self.assertTrue(call(platform, 'agent', root, type='generator', task=main_checkout).hint('H4'))
 
     def test_yellow_zone_needs_isolation_only_with_parallel_writers(self):
         root = project(tmpdir(self), path='Feature', stage='impl', design=GOOD_DESIGN)
@@ -335,6 +355,7 @@ class H4Isolation(unittest.TestCase):
     def test_exemption_with_expiry(self):
         from datetime import datetime, timedelta, timezone
         root = project(tmpdir(self), path='Refactor', stage='impl', design=GOOD_DESIGN)
+        set_index(root, parallel_writers=2)
         soon = (datetime.now(timezone.utc).date() + timedelta(days=3)).isoformat()
         past = (datetime.now(timezone.utc).date() - timedelta(days=1)).isoformat()
         far = (datetime.now(timezone.utc).date() + timedelta(days=40)).isoformat()
@@ -375,7 +396,8 @@ process.stdout.write(JSON.stringify(core.handle(ev)));
 
     def test_hard_rule_crash_blocks(self):
         root = project(tmpdir(self), path='Feature', stage='impl', design=GOOD_DESIGN)
-        for target, tool in (('rules/h1-design.cjs', 'write'), ('rules/h5-shell.cjs', 'bash')):
+        self.assertEqual(self.run_with_broken('rules/h1-design.cjs', root, 'pre_tool', 'write')['decision'], 'allow', 'a hint never breaks a write')
+        for target, tool in (('rules/h5-shell.cjs', 'bash'),):
             with self.subTest(target=target):
                 result = self.run_with_broken(target, root, 'pre_tool', tool)
                 self.assertEqual(result['decision'], 'block')

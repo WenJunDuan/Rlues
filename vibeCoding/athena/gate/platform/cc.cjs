@@ -9,7 +9,7 @@ const frontmatter = require('../lib/frontmatter.cjs');
 
 const EVENTS = {
   SessionStart: 'session_start', UserPromptSubmit: 'prompt', PreToolUse: 'pre_tool',
-  Stop: 'stop', PreCompact: 'compact', PostCompact: 'compact',
+  Stop: 'stop',
 };
 const CONTEXT_EVENTS = new Set(['SessionStart', 'UserPromptSubmit', 'PreToolUse']);
 const WRITE_TOOLS = new Set(['edit', 'write', 'multiedit', 'notebookedit']);
@@ -39,20 +39,22 @@ function base(payload, argEvent, platform) {
   const input = obj(payload.tool_input);
   const cwd = path.resolve(String(payload.cwd || process.cwd()));
   const workdir = typeof input.workdir === 'string' && input.workdir ? path.resolve(cwd, input.workdir) : null;
-  return { platform, raw_event: raw, event: EVENTS[raw] || 'other', input, cwd, workdir, session_id: payload.session_id ? String(payload.session_id) : '',
+  const event = raw === 'SessionStart' && payload.source === 'compact' ? 'compact' : EVENTS[raw] || 'other';
+  return { platform, raw_event: raw, event, input, cwd, workdir, session_id: payload.session_id ? String(payload.session_id) : '',
+    hint_id: [payload.session_id, payload.agent_id].filter(Boolean).join('/'), // a sub-agent shares the session id but not the context
     readonly: process.env.ATHENA_READONLY === '1' || payload.permission_mode === 'plan' };
 }
 
 function normalize(payload, argEvent) {
   const b = base(obj(payload), argEvent, 'cc');
-  const ev = { platform: 'cc', event: b.event, raw_event: b.raw_event, cwd: b.cwd, workdir: b.workdir, session_id: b.session_id, readonly: b.readonly };
+  const ev = { platform: 'cc', event: b.event, raw_event: b.raw_event, cwd: b.cwd, workdir: b.workdir, session_id: b.session_id, hint_id: b.hint_id, readonly: b.readonly };
   ev.tool = toolKind(payload.tool_name);
   const input = b.input;
   if (ev.tool === 'write') ev.paths = [input.file_path, input.notebook_path, input.path].filter(Boolean).map(p => path.resolve(b.workdir || b.cwd, String(p)));
   if (ev.tool === 'bash') ev.command = String(input.command || '');
   if (ev.tool === 'agent') {
     const type = String(input.subagent_type || input.agent_type || '');
-    ev.agent = { type, isolation: input.isolation, task: String(input.prompt || input.description || ''), write_set: input.write_set,
+    ev.agent = { type, isolation: input.isolation, model: input.model, effort: input.effort, task: String(input.prompt || input.description || ''), write_set: input.write_set,
       def: agentDef(path.join(os.homedir(), '.claude', 'agents'), type) };
   }
   return ev;

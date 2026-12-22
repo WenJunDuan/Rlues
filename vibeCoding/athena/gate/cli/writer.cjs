@@ -11,12 +11,13 @@ const { requireCtx, flags, UsageError } = require('./lib/common.cjs');
 const state = require('./lib/state.cjs');
 const { idle, SAFE_SLUG } = require('../lib/context.cjs');
 const { withLock } = require('../lib/pid-lock.cjs');
-const { writerError } = require('../rules/h4-isolation.cjs');
+const { writerError, writerLimit } = require('../rules/h4-isolation.cjs');
 
 const USAGE = `usage:
   athena writer dispatch --tool <name> --family <anthropic|openai|xai|…> [--model <m>] [--brief <file>] [--branch <name>]
   athena writer collect [--keep-worktree] [--allow-untracked]
-  athena writer status [--json]`;
+  athena writer status [--json]
+  athena writer limit <1-8> [--until <YYYY-MM-DD>]   writers allowed at once; default 4, a change lasts until tomorrow`;
 const DISPATCH = 'athena writer dispatch --tool <name> --family <family>';
 
 /** A refusal: exit code + the command that moves things forward (every non-zero exit names one). */
@@ -69,7 +70,7 @@ function checkDispatch(ctx, model) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     if (entry.isDirectory() && load({ ...ctx, sprintDir: path.join(dir, entry.name) })?.status === 'dispatched') running++;
   }
-  const error = writerError(model, Math.max(running, ctx.parallelWriters || 0));
+  const error = writerError(model, Math.max(running, ctx.parallelWriters || 0), writerLimit(ctx));
   if (error) throw new UsageError(error);
 }
 
@@ -262,9 +263,20 @@ function status(argv, io) {
   return 0;
 }
 
+/** The number is the user's call for a session, so it expires by itself. */
+function limit(argv, io) {
+  const { flags: f, rest } = flags(argv, { until: 'str' });
+  const max = Number(rest[0]);
+  const until = f.until || new Date(Date.now() + 24 * 3600 * 1000).toISOString().slice(0, 10);
+  if (rest.length !== 1 || !Number.isInteger(max) || max < 1 || max > 8 || !/^\d{4}-\d{2}-\d{2}$/.test(until)) throw new UsageError(USAGE);
+  state.setFields(indexFile(requireCtx(io)), { writer_limit: { max, until } });
+  io.stdout.write(`writers at once: ${max} until ${until}, then 4 again\n`);
+  return 0;
+}
+
 function main(argv, io) {
   const [sub, ...rest] = argv;
-  const table = { dispatch, collect, status };
+  const table = { dispatch, collect, status, limit };
   if (!table[sub]) { io.stderr.write(`${USAGE}\nnext: ${DISPATCH}\n`); return 2; }
   try { return table[sub](rest, io); } catch (error) {
     if (error instanceof Refusal) { io.stderr.write(`athena writer ${sub}: ${error.message}\nnext: ${error.next}\n`); return error.code; }

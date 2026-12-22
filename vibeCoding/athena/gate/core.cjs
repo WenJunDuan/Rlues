@@ -13,6 +13,7 @@ const h1 = require('./rules/h1-design.cjs');
 const h4 = require('./rules/h4-isolation.cjs');
 const h5 = require('./rules/h5-shell.cjs');
 const { withRef } = require('./lib/refs.cjs');
+const hints = require('./lib/hints.cjs');
 
 const allow = (extra = {}) => ({ decision: 'allow', warnings: [], ...extra });
 const block = (verdict, warnings = []) => ({ decision: 'block', rule: verdict.rule, reason: withRef(verdict).reason, warnings });
@@ -61,6 +62,14 @@ function ledgerWrite(ev, ctx) {
   return guarded.length ? { rule: 'H2', reason: `H2 ledger: ${guarded.map(f => path.relative(ctx.mainRoot, f)).join(', ')} is written only by \`athena run\` / \`athena review accept\`` } : null;
 }
 
+/** H1 as a hint: never blocks a write, never breaks one either. */
+function designFirst(ev, ctx, options) {
+  try {
+    const verdict = h1.check(ev, ctx, options);
+    return verdict ? [{ rule: 'H1', message: `${verdict.reason}。先补 AC 再写更省返工；没有 AC 时 athena ship 会拒绝` }] : [];
+  } catch (_) { return []; }
+}
+
 /** Gate pit "cat alias heredoc 0 bytes": `cat > f <<EOF` with an empty body truncates f (warn only). */
 function emptyCatHeredoc(command) {
   try {
@@ -73,35 +82,54 @@ function emptyCatHeredoc(command) {
   return [];
 }
 
+/**
+ * Hints of a tool call: each rule once per session, inside the session's byte budget. Claude Code and Codex
+ * read them with the call; Pi cannot, so they wait for its next prompt.
+ */
+function tell(ev, current, found) {
+  if (!found.length) return allow();
+  const ctx = current();
+  const fresh = ctx ? found.filter(w => hints.first(ctx, ev.hint_id ?? ev.session_id, w.key || w.rule, w.message)) : found;
+  return allow({ context: fresh.map(w => w.message).join('\n') || undefined, warnings: fresh.map(w => ({ rule: w.rule, message: w.message, shown: ev.platform !== 'pi' })) });
+}
+
+/** A dispatch that leaves the model or effort to inheritance (the main session's, usually the dearest). */
+function unnamedModel(ev) {
+  const { type, model, effort, def } = ev.agent;
+  if (ev.platform !== 'cc' || type === 'fork' || type.includes(':') || (h4.READ_ONLY_TYPES.has(type.toLowerCase()) && !def)) return [];
+  const miss = [!model && 'model', !effort && !def?.effort && 'effort'].filter(Boolean);
+  return miss.length ? [{ rule: 'dispatch', message: `派给 ${type || '子代理'} 时没写 ${miss.join('、')}，会继承主会话的档位。按 athena-session 的 models.md 每次写明` }] : [];
+}
+
 function preTool(ev, current) {
   if (ev.tool === 'bash') {
     const warnings = [];
     const verdict = hard('H5', () => h5.check(ev, current, warnings));
     if (verdict) return block(verdict);
-    return allow({ context: warnings[0]?.message, warnings: [...warnings.map(w => ({ ...w, shown: true })), ...emptyCatHeredoc(ev.command)] });
+    return tell(ev, current, [...warnings, ...emptyCatHeredoc(ev.command)]);
   }
   const ctx = current();
   if (ev.tool === 'agent' && ev.agent && h4.isWriter(ev.agent)) {
     const model = ev.platform === 'cx' ? ev.agent.model ?? ev.agent.def?.model : undefined;
-    const reason = h4.writerError(model, ctx?.parallelWriters);
+    const reason = h4.writerError(model, ctx?.parallelWriters, h4.writerLimit(ctx));
     if (reason) return block({ rule: 'H4', reason });
   }
   if (!ctx) return allow();
   if (ev.tool === 'write' && context.idle(ctx)) {
     // idle: the ledger stays athena-only; a mapped linked worktree is judged by its own sprint (review r1)
-    const verdict = hard('H2', () => ledgerWrite(ev, ctx)) || hard('H1', () => h1.check(ev, ctx, { mappedOnly: true }));
-    return verdict ? block(verdict) : allow();
+    const verdict = hard('H2', () => ledgerWrite(ev, ctx));
+    return verdict ? block(verdict) : tell(ev, current, designFirst(ev, ctx, { mappedOnly: true }));
   }
-  if (context.idle(ctx)) return allow();
+  if (context.idle(ctx)) return ev.tool === 'agent' && ev.agent ? tell(ev, current, unnamedModel(ev)) : allow();
   if (ev.tool === 'write') {
-    const verdict = hard('H2', () => ledgerWrite(ev, ctx)) || hard('H1', () => h1.check(ev, ctx));
-    return verdict ? block(verdict) : allow({ warnings: h1.shapeWarnings(ctx) });
+    const verdict = hard('H2', () => ledgerWrite(ev, ctx));
+    return verdict ? block(verdict) : tell(ev, current, designFirst(ev, ctx));
   }
   if (ev.tool === 'agent') {
     let result;
     try { result = h4.check(ev, ctx); } catch (error) { result = { verdict: { rule: 'H4', reason: `H4 internal fail-closed error: ${error.message}` } }; }
-    const warnings = result.warn ? [{ rule: 'H4', message: result.warn }] : [];
-    return result.verdict ? block(result.verdict, warnings) : allow({ warnings });
+    if (result.verdict) return block(result.verdict);
+    return tell(ev, current, [...(result.warn ? [{ rule: 'H4', message: result.warn }] : []), ...(ev.agent ? unnamedModel(ev) : [])]);
   }
   return allow();
 }
@@ -152,7 +180,30 @@ function constitution(ev) {
 
 const LANGUAGE = '回复用户时只用中文。';
 
-/** Context injected at session start / prompt / after compaction. */
+const INSERTED = '用户中途新说的事：先在刀单记一行，再按 pace 的 intake.md 决定插队、并入还是排队，并回一句「在做 / 下一个 / 你这件排哪」。收尾前用 athena status --said latest 逐句对一遍';
+
+/** A user prompt: what waited since the last one, and — once, from the second prompt on — how to take in new asks. */
+function prompted(ev, ctx, route) {
+  const quiet = process.env.ATHENA_QUIET === '1';
+  const lines = ledger.drain(ctx).slice(0, 8).map(w => `advisory ${w.rule}: ${w.message}`);
+  const again = !quiet && fs.existsSync(path.join(ctx.aiState, 'SPRINTS.md')) && !hints.first(ctx, ev.hint_id ?? ev.session_id, 'prompt');
+  if (again && hints.first(ctx, ev.hint_id ?? ev.session_id, 'inserted', INSERTED)) lines.push(INSERTED);
+  return allow({ context: lines.length ? [route, LANGUAGE, ...lines].join('\n').slice(0, 2000) : quiet ? LANGUAGE : undefined });
+}
+
+/** After compaction: what was in progress, and whether anything was written down shortly before. */
+function resumeLines(ctx) {
+  try {
+    const view = require('./cli/lib/ledger-view.cjs');
+    const [now, next] = [true, false].map(on => view.next(view.load(ctx.aiState)).filter(r => view.ACTIVE.test(r.status) === on));
+    const files = [view.file(ctx.aiState), path.join(ctx.aiState, 'HANDOFF.md'), ...(ctx.sprintDir ? [path.join(ctx.sprintDir, 'log.md')] : [])];
+    const minutes = Math.floor((Date.now() - Math.max(0, ...files.map(f => fs.statSync(f, { throwIfNoEntry: false })?.mtimeMs || 0))) / 60000);
+    return [...(now.length ? [`在做：${now.slice(0, 6).map(r => view.short(r.name)).join('、')}`] : []), ...(next.length ? [`下一个：${view.short(next[0].name)}`] : []),
+      ...(minutes > 60 ? ['刀单、交接和日志一个多小时没更新：压缩前的决定可能没落盘，先对着 git log 和在跑的子代理补记，再继续'] : [])];
+  } catch (_) { return []; }
+}
+
+/** Context injected at session start / after compaction; a prompt gets only what is new. */
 function inject(ev, ctx) {
   const quiet = ev.event === 'session_start' && process.env.ATHENA_QUIET === '1';
   // The constitution is capped on its own; the state lines keep their 2000-char cap.
@@ -162,7 +213,9 @@ function inject(ev, ctx) {
   const route = context.idle(ctx) ? '[athena] idle — no sprint in flight.'
     : `[athena] path=${ctx.path || '?'} stage=${ctx.stage || '?'} sprint=${ctx.sprint || '?'}`;
   if (quiet) return allow({ context: route });
+  if (ev.event === 'prompt') return prompted(ev, ctx, route);
   const lines = [route, LANGUAGE];
+  if (ev.event === 'compact') lines.push(...resumeLines(ctx));
   if (ctx.index.next_action) lines.push(`next_action: ${String(ctx.index.next_action).slice(0, 160)}`);
   const active = exemptions.review(ctx).filter(x => x.status === 'active');
   for (const x of active) lines.push(`exemption ${x.entry.key} until ${x.entry.until}: ${x.entry.reason}`);
@@ -184,8 +237,7 @@ function inject(ev, ctx) {
     } catch (_) { /* injection is best-effort */ }
   }
   const text = lines.join('\n');
-  const state = ev.event === 'prompt' && !queued.length
-    ? (process.env.ATHENA_QUIET === '1' ? LANGUAGE : undefined) : text.slice(0, 2000);
+  const state = text.slice(0, 2000);
   return allow({ context: head.text ? `${head.text}\n\n${state}` : state, warnings: warn });
 }
 

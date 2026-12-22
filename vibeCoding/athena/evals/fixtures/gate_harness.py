@@ -7,6 +7,7 @@ cc and cx as a subprocess with the payload on stdin, pi in-process through `run(
 table checks all three adapters.
 """
 import atexit
+import itertools
 import json
 import os
 from pathlib import Path
@@ -53,12 +54,23 @@ class Verdict:
     def __init__(self, blocked, reason, raw, context=''):
         self.blocked, self.reason, self.raw, self.context = blocked, reason, raw, context
 
+    def hint(self, rule):
+        """Was the caller told about `rule` (never a block)? 10.10: H1 is a hint, given once per session."""
+        told = '\n'.join(self.raw.get('warnings', [])) if isinstance(self.raw, dict) else self.raw.stderr
+        return not self.blocked and f'advisory {rule}:' in told
+
     def __repr__(self):
         return f'Verdict(blocked={self.blocked}, reason={self.reason!r})'
 
 
+_SESSION = itertools.count()
+
+
 def payload(platform, intent, cwd, **kw):
+    """Without `session` each tool call is a session of its own, so a once-per-session hint never hides the next case."""
     cwd = str(cwd)
+    if intent in ('bash', 'write', 'agent'):
+        kw.setdefault('session', f'fixture-{next(_SESSION)}')
     if platform == 'pi':
         body = {'type': PI_EVENTS[intent], 'cwd': cwd}
         if intent == 'bash':

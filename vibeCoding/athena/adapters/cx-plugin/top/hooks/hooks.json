@@ -2,7 +2,7 @@
   "hooks": {
     "SessionStart": [
       {
-        "matcher": "startup|resume|clear",
+        "matcher": "startup|resume|clear|compact",
         "hooks": [
           {
             "type": "command",
@@ -45,17 +45,6 @@
             "command": "/usr/bin/env node \"${PLUGIN_ROOT}/gate/hook.cjs\" Stop --platform cx",
             "timeout": 120,
             "statusMessage": "Athena ship gate"
-          }
-        ]
-      }
-    ],
-    "PostCompact": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/usr/bin/env node \"${PLUGIN_ROOT}/gate/hook.cjs\" PostCompact --platform cx",
-            "timeout": 10
           }
         ]
       }

@@ -20,6 +20,7 @@ const USAGE = `usage: athena <command> [args]
   run --rebind [--sprint S]            re-run the latest PASS test/typecheck evidence on the current tree
   review prepare|accept|show           bind an independent review to the source tree
   ship [--dry-run]                     H2/H3, archive, items done, _index idle (stages, never commits)
+  writer limit <1-8> [--until <date>]  writers allowed at once for these days (default 4)
   writer dispatch|collect|status       external writer window: worktree, record, conflict probe, ff
   issue add|claim|close|list           the issues.md ledger (--type gate also appends to the upstream feedback ledger)
   issue pull                          open tracker issues assigned to me or unassigned agent-ok

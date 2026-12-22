@@ -321,10 +321,9 @@ class GatePits(unittest.TestCase):
         root = v2project(tmpdir(self))
         ok(self, athena('sprint', 'start', 'r/x', '--slug', 's-x', cwd=root))
         verdict = call('cc', 'write', root, file=root / 'app.js')
-        self.assertTrue(verdict.blocked)
-        self.assertIn('合法形态', verdict.reason)
-        call('cc', 'bash', root, command="cat > notes.md <<'EOF'\nEOF")
-        self.assertIn('0 bytes', call('cc', 'prompt', root).context)
+        self.assertTrue(verdict.hint('H1'))
+        self.assertIn('合法形态', verdict.context)
+        self.assertIn('0 bytes', call('cc', 'bash', root, command="cat > notes.md <<'EOF'\nEOF").context)
 
 
 class Binding(unittest.TestCase):
@@ -345,7 +344,7 @@ class Binding(unittest.TestCase):
         self.assertIn('acceptance lines changed', ok(self, athena('review', 'show', cwd=root)).stdout)
         ok(self, athena('sprint', 'stage', 'ship', cwd=root))
         self.assertIn('acceptance lines changed', call('cc', 'stop', root).reason)
-        ok(self, athena('review', 'prepare', '--user-approved', cwd=root))  # third round
+        ok(self, athena('review', 'prepare', '--user-approved', cwd=root))  # third round: needs no approval since 10.10
         old = root.parent / 'stale-output.md'
         old.write_text('VERDICT: PASS\n')
         import os

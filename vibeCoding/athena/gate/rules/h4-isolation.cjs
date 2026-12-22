@@ -6,19 +6,26 @@
 const path = require('path');
 const { git, inside } = require('../lib/context.cjs');
 const exemptions = require('../lib/exemptions.cjs');
+const hints = require('../lib/hints.cjs');
 
 const RED = new Set(['Refactor', 'System']);
 const DECLARATION = /\bworktree\s*[:=]\s*['"]?(\/[^\s'"]+)/i;
 const READ_ONLY_MARKER = /^[ \t]*readonly[ \t]*[:=][ \t]*true[ \t]*$/im;
 const READ_ONLY_TYPES = new Set(['explore', 'explorer', 'plan', 'architect', 'reviewer', 'claude-code-guide', 'statusline-setup', 'web-fetch']);
 const REUSES_IMPL_WORKTREE = new Set(['polish-worker', 'polish_worker']);
-const WRITER_LIMIT = 4;
+const WRITER_LIMIT = 4; // default; `athena writer limit <n>` changes it for a while (_index writer_limit)
 
-function writerError(model, running) {
+/** Writers allowed at once: the limit set for these days, or the default. */
+function writerLimit(ctx) {
+  const set = ctx?.index?.writer_limit;
+  return set && Number.isInteger(Number(set.max)) && String(set.until) >= new Date().toISOString().slice(0, 10) ? Number(set.max) : WRITER_LIMIT;
+}
+
+function writerError(model, running, limit = WRITER_LIMIT) {
   if (model !== undefined && !/^(?:gpt-6\.2-sol|gpt-6\.3-astra|grok-[a-zA-Z0-9][\w.-]*)$/.test(model)) {
     return 'writer --model 只允许 gpt-6.2-sol、gpt-6.3-astra 或 grok-*';
   }
-  if (running >= WRITER_LIMIT) return `写者并发上限 ${WRITER_LIMIT}，请先收回在途写者`;
+  if (running >= limit) return `写者并发上限 ${limit}，先收回在途写者；用户同意多开时 athena writer limit <n>`;
   return null;
 }
 
@@ -59,7 +66,7 @@ function check(ev, ctx) {
   const parallel = ctx.parallelWriters >= 2;
   if (!red && !parallel) return { verdict: null };
   const agent = ev.agent;
-  if (REUSES_IMPL_WORKTREE.has(agent.type)) return { verdict: null, warn: 'H4: polish-worker reuses the implementation worktree' };
+  if (REUSES_IMPL_WORKTREE.has(agent.type)) return { verdict: null };
   if (!isWriter(agent)) return { verdict: null };
   const writeSet = Array.isArray(agent.write_set) ? agent.write_set : null;
   if (writeSet && writeSet.length) {
@@ -69,9 +76,10 @@ function check(ev, ctx) {
   } else if (READ_ONLY_MARKER.test(String(agent.task || ''))) return { verdict: null }; // a declared repo write_set overrides the marker
   if (agent.isolation === 'worktree' || (agent.def && agent.def.isolation === 'worktree')) return { verdict: null };
   if (declaredIsolation(agent.task, ev.cwd)) return { verdict: null };
-  for (const key of ['h4_worktree', 'harness_target_outside_repo']) {
-    const hit = exemptions.active(ctx, key);
-    if (hit) return { verdict: null, warn: `H4 exempt by ${key} until ${hit.entry.until}: ${hit.entry.reason}` };
+  if (['h4_worktree', 'harness_target_outside_repo'].some(key => exemptions.active(ctx, key))) return { verdict: null };
+  // One writer on a red path overwrites nobody; a second one, or declared parallel writers, can.
+  if (!parallel && !ctx.invalid && hints.first(ctx, ev.hint_id ?? ev.session_id, 'H4-writer')) {
+    return { verdict: null, warn: `H4：${ctx.path} 的写者没有隔离检出。这一个放行；再派第二个要传 isolation: "worktree"（其他平台写 worktree: /abs/path），否则会互相覆盖` };
   }
   const why = ctx.invalid ? `state unknown (${ctx.invalid})` : (RED.has(ctx.path) ? `path=${ctx.path}` : `parallel_writers=${ctx.parallelWriters}`);
   return {
@@ -82,4 +90,4 @@ function check(ev, ctx) {
   };
 }
 
-module.exports = { check, writerError, isWriter, declaredIsolation, isLinkedWorktree, linkedWorktrees };
+module.exports = { check, writerError, writerLimit, READ_ONLY_TYPES, isWriter, declaredIsolation, isLinkedWorktree, linkedWorktrees };

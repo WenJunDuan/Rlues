@@ -8,6 +8,7 @@ const exemptions = require('../lib/exemptions.cjs');
 const issues = require('../lib/issues.cjs');
 const evidence = require('../lib/evidence.cjs');
 const ledgers = require('../cli/lib/hot-ledgers.cjs');
+const retention = require('../cli/lib/retention.cjs');
 const { git } = require('../lib/context.cjs');
 
 const RED = new Set(['Refactor', 'System']);
@@ -91,6 +92,9 @@ const CHECKS = {
       const plan = ledgers.plan(ctx.aiState, name);
       if (plan?.moved) notes.push(`${name} ${Buffer.byteLength(plan.original)} B (>16 KB) with ${plan.moved} finished row(s)`);
     }
+    const runtime = retention.runtimePlan(ctx);
+    const expired = [...runtime.drop, ...runtime.foreign.flatMap(g => g.files)].length;
+    if (expired) notes.push(`.runtime ${Math.round(runtime.total / 1048576)} MB with ${expired} expired file(s)`);
     // Ledger diet: tracked .ai_state files >200 KB (screenshots, PDFs, dumps). athena's own archive outputs are
     // excepted: month packs, `<ledger>-YYYY-MM` / `-YYYY-qN` packs and month files, and the archive redirect table.
     const owner = path.dirname(ctx.aiState);

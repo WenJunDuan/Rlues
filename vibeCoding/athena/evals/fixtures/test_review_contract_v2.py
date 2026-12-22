@@ -209,9 +209,9 @@ class Recheck(unittest.TestCase):
 
 
 class RoundLimit(unittest.TestCase):
-    """AC4: a third review round of one sprint needs --user-approved."""
+    """AC4: a fourth review round of one sprint needs --user-approved (10.10: three run freely, user 2026-12-22)."""
 
-    def test_third_round_is_refused_without_user_approval(self):
+    def test_fourth_round_is_refused_without_user_approval(self):
         root = v2project(tmpdir(self))
         ready(self, root)
         first, _ = prepared(self, root)
@@ -220,9 +220,12 @@ class RoundLimit(unittest.TestCase):
         prepared(self, root, '--recheck', first)
         prepared(self, root)  # re-preparing before an accept is not a new round
         self.assertEqual(accept(root, '- [P1] app.js:1 — AC1 still wrong\nVERDICT: REWORK\n').returncode, 3)
+        fix_source(self, root)
+        prepared(self, root)
+        self.assertEqual(accept(root, '- [P1] app.js:1 — AC1 wrong again\nVERDICT: REWORK\n').returncode, 3)
         refused = athena('review', 'prepare', cwd=root)
         self.assertEqual(refused.returncode, 2, refused.stderr)
-        self.assertIn('2 review rounds', refused.stderr)
+        self.assertIn('3 review rounds', refused.stderr)
         self.assertIn('--user-approved', refused.stderr)
         self.assertIn('user', refused.stderr)
         prepared(self, root, '--user-approved')
@@ -284,7 +287,7 @@ class Metrics(unittest.TestCase):
 
 
 class AcShape(unittest.TestCase):
-    """AC7: H1 warns (never blocks) on command-only ACs and on two ACs with the same command."""
+    """AC7: an AC that is only a command is refused by `athena run --covers` and `review prepare` (10.10: no hint on writes)."""
 
     def design(self, root, lines):
         ok(self, athena('sprint', 'start', 'r/x', '--slug', 's-x', cwd=root))
@@ -292,17 +295,13 @@ class AcShape(unittest.TestCase):
         design.write_text(design.read_text(encoding='utf-8') + '\n' + lines, encoding='utf-8')
         ok(self, athena('sprint', 'stage', 'impl', cwd=root))
 
-    def test_command_only_and_duplicate_commands_warn(self):
+    def test_command_only_is_refused_where_evidence_is_recorded(self):
         root = v2project(tmpdir(self))
-        self.design(root, '- AC1: `node --test a.test.cjs`\n'
-                          '- AC2: 空输入返回 400。验证: athena run --covers AC2 -- node --test b.test.cjs\n'
-                          '- AC3: 重复输入只建一条。验证: athena run --covers AC3 -- node --test b.test.cjs\n')
-        verdict = call('cc', 'write', root, file=root / 'app.js')
-        self.assertFalse(verdict.blocked, verdict.reason)
-        self.assertIn('AC1', verdict.reason)
-        self.assertIn('only a command', verdict.reason)
-        self.assertIn('AC2 and AC3', verdict.reason)
-        self.assertIn('same verification command', verdict.reason)
+        self.design(root, '- AC1: `node --test a.test.cjs`\n')
+        self.assertFalse(call('cc', 'write', root, file=root / 'app.js').blocked)
+        run = athena('run', '--covers', 'AC1', '--', 'node', '-e', '0', cwd=root)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn('AC1 请写可观测行为', run.stderr)
 
     def test_behaviour_sentences_do_not_warn(self):
         root = v2project(tmpdir(self))

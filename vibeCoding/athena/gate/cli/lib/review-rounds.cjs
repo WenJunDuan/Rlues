@@ -70,7 +70,7 @@ function recheckSections(runs, run, root, tree, ignore) {
   ];
 }
 
-const MAX_ROUNDS = 2;
+const MAX_ROUNDS = 3; // user 2026-12-22: a session ends with at most three (Opus, another family, Opus)
 const REVIEW_LOG = /^- \S+ review ([0-9a-f]{8}): (PASS|CONCERNS|REWORK|FAIL) \((\d+) findings(?:, tokens (\d+))?\)$/;
 
 /** Accepted review rounds of a sprint log: one per run (a retried accept logs the same run again). */
@@ -83,7 +83,7 @@ function rounds(log) {
   return runs;
 }
 
-/** Refuse a third accepted round of the sprint unless the user approved it (logged). */
+/** Refuse a round after the third of the sprint unless the user approved it (logged). */
 function roundGate(ctx, approved) {
   const logFile = path.join(ctx.sprintDir, 'log.md');
   const done = rounds(fs.existsSync(logFile) ? fs.readFileSync(logFile, 'utf8') : '').size;

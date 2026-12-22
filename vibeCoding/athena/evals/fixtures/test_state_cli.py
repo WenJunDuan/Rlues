@@ -87,7 +87,7 @@ class SprintLifecycle(unittest.TestCase):
         self.assertEqual((index['path'], index['stage'], index['sprint']), ('Feature', 'design', slug))
         self.assertLessEqual((root / '.ai_state/_index.md').stat().st_size, 3072)
         self.assertEqual(item(root, 'x')['status'], '"active"')
-        self.assertTrue(call('cc', 'write', root, file=root / 'app.js').blocked, 'template AC is a placeholder')
+        self.assertTrue(call('cc', 'write', root, file=root / 'app.js').hint('H1'), 'template AC is a placeholder')
         self.assertEqual(athena('sprint', 'start', 'r/y', cwd=root).returncode, 2, 'one sprint in flight')
 
     def test_bugfix_template_and_usage_errors(self):

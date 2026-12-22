@@ -22,7 +22,8 @@ class Budget(unittest.TestCase):
         files = sorted(GATE.rglob('*.cjs'))
         counts = {f.relative_to(GATE).as_posix(): len(f.read_text(encoding='utf-8').splitlines()) for f in files}
         hook_path = {k: v for k, v in counts.items() if not k.startswith('cli')}
-        self.assertLessEqual(sum(hook_path.values()), 3344, hook_path)
+        # 10.10: +20 lines — hints given once inside a byte budget, resume lines after compaction, writer limit
+        self.assertLessEqual(sum(hook_path.values()), 3364, hook_path)
         legacy_overages = {'cli/lib/archive.cjs': 381, 'cli/tidy.cjs': 306, 'cli/review.cjs': 302}
         for name, lines in counts.items():
             with self.subTest(file=name):

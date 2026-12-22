@@ -1,7 +1,7 @@
 'use strict';
-// H1 design-first (design §5.3): an implementation write (inside the repository, outside
-// .ai_state/) while a routed sprint is in plan/design/impl needs a design.md carrying at
-// least one non-placeholder acceptance line.
+// H1 design-first: an implementation write (inside the repository, outside .ai_state/) while a routed
+// sprint is in plan/design/impl should have a design.md with at least one non-placeholder acceptance
+// line. The write is only told so, once; `athena ship` refuses without one (10.10: 0 blocks in 30 days).
 const fs = require('fs');
 const path = require('path');
 const { inside, worktrees, git, PATHS } = require('../lib/context.cjs');
@@ -116,22 +116,13 @@ function checkOne(ev, ctx) {
   return null;
 }
 
+/** What `athena ship` refuses for: a routed path (Hotfix aside) whose design names no acceptance line. */
+function missing(ctx, design) {
+  return DESIGN_PATHS.has(ctx.path) && !criteria(design).length ? `H1 design-first: design.md has no acceptance line. ${LEGAL}` : null;
+}
+
 const VERIFY = /(?:验证|verify)\s*[:：]\s*(.*)$/i;
 const COMMAND = /^(?:athena|npm|npx|bun|bunx|pnpm|yarn|node|deno|python3?|pytest|uvx?|go|cargo|make|bash|sh)\s/;
 const behaviour = (text) => { const t = text.replace(VERIFY, '').replace(/`[^`]*`/g, '').trim(); return /\p{L}/u.test(t) && !COMMAND.test(t); };
-const verifyCommand = (text) => String((text.match(VERIFY) || [])[1] ?? (behaviour(text) ? '' : text))
-  .replace(/`/g, '').replace(/^athena run\s+(?:--covers\s+\S+\s+)?--\s+/, '').replace(/\s+/g, ' ').trim();
 
-/** Advisory AC shape (K2): an AC that is only a command, or two ACs sharing one verification command. */
-function shapeWarnings(ctx) {
-  if (!ctx || ctx.invalid || !STAGES.has(ctx.stage) || !DESIGN_PATHS.has(ctx.path) || !ctx.sprintDir) return [];
-  let acs;
-  try { acs = criteria(fs.readFileSync(path.join(ctx.sprintDir, 'design.md'), 'utf8')); } catch (_) { return []; }
-  const out = acs.filter(ac => !behaviour(ac.text)).map(ac => `${ac.id} is only a command; write the behaviour it proves: \`- ${ac.id}: <input/action> → <observable result>. 验证: <command>\``);
-  const byCommand = new Map();
-  for (const ac of acs) { const c = verifyCommand(ac.text); if (c) byCommand.set(c, [...(byCommand.get(c) || []), ac.id]); }
-  for (const [c, ids] of byCommand) if (ids.length > 1) out.push(`${ids.slice(0, -1).join(', ')} and ${ids[ids.length - 1]} share the same verification command (${c}); give each AC a check of its own behaviour`);
-  return out.map(message => ({ rule: 'H1', message }));
-}
-
-module.exports = { check, criteria, validateCriteria, AC_ID, placeholder, implementationTargets, shapeWarnings, LEGAL };
+module.exports = { check, criteria, validateCriteria, AC_ID, placeholder, implementationTargets, missing, LEGAL };

@@ -313,9 +313,8 @@ class ConstitutionInjection(unittest.TestCase):
         root = project(tmpdir(self), path='Refactor', stage='impl', design=GOOD_DESIGN)
         env = self.env(self.file())
         self.assertEqual(call('cc', 'prompt', root, env=env).context, '')
-        call('cc', 'agent', root, type='polish-worker', env=env)
-        queued = call('cc', 'prompt', root, env=env).context
-        self.assertIn('polish-worker', queued)
+        queued = call('cc', 'bash', root, command="cat > f <<'E'\nE", env=env).context
+        self.assertIn('0 bytes', queued)
         self.assertNotIn('工程协作约定', queued)
         self.assertFalse(call('cc', 'bash', root, command='ls', env=env).blocked)
 
@@ -413,7 +412,7 @@ class DoctorPluginForms(unittest.TestCase):
         run = self.doctor(home)
         self.assertEqual(run.returncode, 0, run.stdout)
         self.assertNotIn('plugin form only', run.stdout)
-        self.assertRegex(run.stdout, r'WARN cx: plugin form and installer form both present \(5 Athena hook\(s\) in ~/\.codex/hooks\.json\)')
+        self.assertRegex(run.stdout, r'WARN cx: plugin form and installer form both present \(4 Athena hook\(s\) in ~/\.codex/hooks\.json\)')
 
 
 if __name__ == '__main__':

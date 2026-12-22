@@ -26,7 +26,7 @@ const slash = (rel) => rel.split(path.sep).join('/');
 const PROTECTED = /(^|\/)(probe\.json|_index\.v1\.md)$|^snapshots\/|^(?!(?:archive\/)?evidence\/)(?:[^/]+\/)*baseline(?:\/[\s\S]+|[-_.][^/]*)?$/;
 const ARCHIVED = /^archive\//;
 // What athena itself writes. Anything else was put there by a person or an agent and may be the only copy.
-const OWN = /^(?:evidence|review|archive|snapshots)\/|^(?:advisories\.jsonl(?:\.cursor)?|gate-ledger\.jsonl|config-events\.jsonl|subagents[^/]*\.jsonl|tidy-notice\.json|probe\.json|_index\.v1\.md|[^/]*\.lock)$/;
+const OWN = /^(?:evidence|review|archive|snapshots)\/|^(?:advisories\.jsonl(?:\.cursor)?|gate-ledger\.jsonl|config-events\.jsonl|subagents[^/]*\.jsonl|tidy-notice\.json|hints\.json(?:\.\d+)?|probe\.json|_index\.v1\.md|[^/]*\.lock)$/;
 
 function runtimeFiles(ctx) {
   const files = [];

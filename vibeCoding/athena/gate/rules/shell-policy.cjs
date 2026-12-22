@@ -3,7 +3,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { git, inside, realExisting } = require('../lib/context.cjs');
-const { writerError } = require('./h4-isolation.cjs');
+const { writerError, writerLimit } = require('./h4-isolation.cjs');
 
 const CACHE_DIRS = new Set(['__pycache__', '.cache', '.pytest_cache', '.mypy_cache', '.ruff_cache', '.turbo', '.vite']);
 
@@ -92,7 +92,8 @@ function launchError(name, args, current) {
   if (model === undefined && args.some(arg => /^(?:(?:--sandbox=)?workspace-write|--prompt-file(?:=|$))/.test(arg))) {
     return '派写者时请用 --model 指定字面型号';
   }
-  return writerError(undefined, current?.()?.parallelWriters);
+  const ctx = current?.();
+  return writerError(undefined, ctx?.parallelWriters, writerLimit(ctx));
 }
 
 const PACKAGES = new Set(['npm', 'npx', 'pnpm', 'yarn', 'bun', 'bunx']);

@@ -141,7 +141,7 @@ class CodexWorkdir(unittest.TestCase):
                 'tool_input': {'workdir': str(tmp), 'command': '*** Begin Patch\n*** Add File: scratch.txt\n*** End Patch\n'}}
         self.assertEqual(raw_hook('cx', 'PreToolUse', body).returncode, 0, 'tmp/scratch.txt is outside the repo')
         body['tool_input']['workdir'] = str(proj)
-        self.assertEqual(raw_hook('cx', 'PreToolUse', body).returncode, 2)
+        self.assertIn('advisory H1:', raw_hook('cx', 'PreToolUse', body).stderr)
 
 
 class UnknownState(unittest.TestCase):
@@ -160,7 +160,7 @@ class UnknownState(unittest.TestCase):
             for platform in PLATFORMS:
                 with self.subTest(label=label, platform=platform):
                     self.assertTrue(call(platform, 'bash', root, command='git push origin main').blocked)
-                    self.assertTrue(call(platform, 'write', root, file=root / 'app.js').blocked)
+                    self.assertTrue(call(platform, 'write', root, file=root / 'app.js').hint('H1'))
                     self.assertFalse(call(platform, 'stop', root, session=f'{label}-{platform}').blocked, 'read-only Stop only warns (AC7)')
                     self.assertFalse(call(platform, 'write', root, file=root / '.ai_state/_index.md').blocked, 'the fix stays possible')
 
@@ -216,17 +216,17 @@ class CodexPatchShapes(unittest.TestCase):
                 ('Bash', {'command': f"apply_patch <<'EOF'\n{patch}EOF"}),
                 ('Bash', {'command': ['bash', '-lc', f"apply_patch <<'EOF'\n{patch}EOF"]}),
                 ('Bash', {'command': ['bash', '-lc', f"cd . && apply_patch <<'EOF'\n{patch}EOF"]})):
-            body = {'hook_event_name': 'PreToolUse', 'tool_name': tool_name, 'cwd': str(root), 'tool_input': tool_input}
+            body = {'hook_event_name': 'PreToolUse', 'tool_name': tool_name, 'session_id': str(tool_input), 'cwd': str(root), 'tool_input': tool_input}
             with self.subTest(tool=tool_name, shape=str(tool_input)[:40]):
                 run = raw_hook('cx', 'PreToolUse', body)
-                self.assertEqual(run.returncode, 2, run.stderr)
-                self.assertIn('H1', run.stderr)
+                self.assertIn('advisory H1:', run.stderr)
 
 
 class CodexAgents(unittest.TestCase):
     def test_isolation_field_ignored_and_definition_beats_name(self):
         tmp = tmpdir(self)
-        root = project(tmp, stage='impl', path='System', design=GOOD_DESIGN)
+        root = project(tmp, stage='impl', path='Feature', design=GOOD_DESIGN)
+        set_index(root, parallel_writers=2)
         home = tmp / 'home'
         (home / '.codex/agents').mkdir(parents=True)
         (home / '.codex/agents/explorer.toml').write_text('sandbox_mode = "workspace-write"\n')

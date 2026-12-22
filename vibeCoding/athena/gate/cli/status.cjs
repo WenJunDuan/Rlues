@@ -58,6 +58,7 @@ function precheck(ctx, sha, ignore, acs) {
   const blockers = [];
   const add = (rule, reason, fix) => blockers.push({ rule, reason, fix });
   const guard = (rule, fn) => { try { fn(); } catch (error) { add(rule, `${rule} check failed: ${error.message}`, 'athena doctor'); } };
+  guard('H1', () => { const why = h1.missing(ctx, acs.length ? acs.map(a => `- ${a.id}: ${a.text}`).join('\n') : ''); if (why) add('H1', why, 'add `- AC1: <observable result>` to design.md'); });
   guard('H2', () => { const v = h2.check(ev, ctx, sha, ignore); if (v) add('H2', v.reason, 'athena run -- <test/typecheck/build command>'); });
   guard('H3', () => { const v = h3.check(ev, ctx, sha, ignore); if (v) add('H3', v.reason, 'athena review prepare'); });
   const gap = h2.coverageGap(ctx, acs.filter(a => a.state !== 'covered').map(a => a.id));

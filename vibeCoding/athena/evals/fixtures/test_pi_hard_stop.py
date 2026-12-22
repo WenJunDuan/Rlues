@@ -122,20 +122,20 @@ class Codemode(unittest.TestCase):
         out = pi(self.root, 'tool_call', toolName='codemode', input={'code': code})
         self.assertEqual(out, {'warnings': []})
 
-    def test_nested_write_without_ac_is_blocked(self):
+    def test_nested_write_without_ac_is_told(self):
         for tool, extra in (('write', {'content': 'x'}), ('edit', {'edits': [{'oldText': '1', 'newText': '2'}]})):
             with self.subTest(tool=tool):
-                out = pi(self.root, 'tool_call', toolName=tool, parentToolCallId='call_1', toolCallId='call_1/1',
+                out = pi(self.root, 'tool_call', session_id=tool, toolName=tool, parentToolCallId='call_1', toolCallId='call_1/1',
                          input={'path': 'app.js', **extra})
-                self.assertIs(out.get('block'), True, out)
-                self.assertIn('H1', out['reason'])
+                self.assertNotIn('block', out)
+                self.assertIn('advisory H1', out['warnings'][0])
 
     def test_nested_calls_judged_like_direct_ones(self):
         nested = {'parentToolCallId': 'call_1', 'toolCallId': 'call_1/2'}
         self.assertEqual(pi(self.root, 'tool_call', toolName='read', input={'path': 'app.js'}, **nested), {'warnings': []})
         self.assertEqual(pi(self.root, 'tool_call', toolName='bash', input={'command': 'ls'}, **nested), {'warnings': []})
         direct = pi(self.root, 'tool_call', toolName='write', input={'path': 'app.js', 'content': 'x'})
-        self.assertIs(direct.get('block'), True)
+        self.assertIn('advisory H1', direct['warnings'][0])
         with_ac = project(tmpdir(self), name='ac', path='Feature', stage='impl', design=GOOD_DESIGN)
         allowed = pi(with_ac, 'tool_call', toolName='write', input={'path': 'app.js', 'content': 'x'}, **nested)
         self.assertNotIn('block', allowed)
