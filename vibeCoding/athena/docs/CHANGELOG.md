@@ -1,5 +1,16 @@
 # Athena CHANGELOG
 
+## 10.10.0 — pace 重新当主干，`.ai_state` 分层
+
+依据与逐条处置见 [记录](2026-12-22-pace-core.md)。
+
+- pace/SKILL.md 一屏讲完整条开发链，每段写做什么、过了才往下的条件、命令、细节读哪份。选栈、并行、监督、验证、合入审查、指令审计六份从 athena-session 移到 pace/references；athena-session 只管开场、分工、无人值守、协同和收尾。
+- 新增 routes.md：十种常见任务各走哪条路径、开几个、谁写谁审、最少交什么证据、哪几段能跳。
+- 补回派工四问、System 的可推翻完成条件、H1–H5 各一句动作、缺工具时的降级。
+- `athena status` 加 `--sections`、`--section <名>`（可加 `--brief`）、`--where <刀>`；开场队列改读 SPRINTS.md，没有它才读 queue.md。
+- `athena tidy` 按「归档 / 直接删 / 留下和原因」报告。了结满一周的刀单行、sprint、一次性文档移到 `archive/`；没做完或还被引用的留下。`.runtime` 里不是 athena 写的过期文件只列出，加 `--purge` 才删。`--layout` 给刀单加分区索引、并掉 queue.md，不加时只提示。
+- 新项目只建 SPRINTS.md。旧项目不用迁移。
+
 ## 10.9.0 — 按触发数据瘦身，流程按开发链重排
 
 依据与逐条处置见 [审计记录](2026-12-22-audit.md)。
