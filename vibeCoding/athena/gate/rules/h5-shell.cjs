@@ -1,5 +1,6 @@
 'use strict';
 // H5 resolves cd, workdir and git -C before judging the target of rm, reset or push.
+const os = require('os');
 const path = require('path');
 const lex = require('../lib/shell-lex.cjs');
 const words = require('../lib/shell-words.cjs');
@@ -109,7 +110,7 @@ function dangerousTarget(value) {
 
 function pushError(values) {
   const force = values.some(v => v === '--force' || /^--force-with-lease(?:=|$)/.test(v)
-    || /^-[a-zA-Z]*f[a-zA-Z]*$/.test(v) || v.startsWith('+'));
+    || /^-[a-zA-Z]*f[a-zA-Z]*$/.test(v) || v.startsWith('+') || /^--mi(?:r(?:r(?:or?)?)?)?$/.test(v)); // --mirror forces every ref and deletes the rest
   if (force) return 'git push 强制推送会改写远端历史';
   const deleting = values.includes('--delete') || values.includes('-d');
   if (values.some(v => /^:(?:refs\/heads\/)?(?:main|master)$/.test(v)
@@ -197,6 +198,7 @@ function analyze(command, depth = 0, policyState = {}) {
         .flatMap(t => t.options || [t.value]);
       actions.push({ command: active, index: itemIndex, kind: 'rm', targets });
     }
+    if (name === 'find' && values.includes('-delete')) actions.push({ command: active, index: itemIndex, kind: 'find', targets: policy.findStarts(item.args) });
     if (name === 'dd' && values.some(value => /^of=\/dev\/(?:sd|nvme|xvd|disk)/.test(value))) return { danger: 'raw block-device write' };
     if (name === 'dropdb') return { danger: 'dropdb 将执行 DROP DATABASE' };
     if (DB_CLIENTS.has(name)) {
@@ -225,9 +227,30 @@ function analyze(command, depth = 0, policyState = {}) {
 const UNRESOLVED_FIX = '写绝对路径（git -C /abs …）；变量在命令最前面用字面值赋一次（S=/abs; …），不接在 && 后面；循环写 for x in a b；'
   + '$(…) 取值、source 之后的变量和循环体里的 cd 认不出，拆成单独一条命令';
 
+/**
+ * Every directory a `find -delete` may start in when its cds sit in a subshell or loop: each earlier cd
+ * taken or not (`(cd src && find . -delete)`). null = a cd that cannot be read.
+ */
+function sweepDirs(action, start) {
+  let dirs = [start];
+  for (const [command, index] of [...(action.contexts || []).map(c => [c, Infinity]), [action.command, action.index]]) {
+    const parsed = vars.annotate(words.parse(command), command);
+    const looped = parsed[index]?.segment.depth > 0;
+    for (const [i, item] of parsed.entries()) {
+      if (item.name !== 'cd' || (i > index && !looped)) continue;
+      const to = item.args.length ? item.args[0].options : ['~'];
+      if (!to || to.some(v => /[$`]/.test(v))) return null;
+      if (to[0] === '-') continue; // back to a directory already listed
+      dirs = [...new Set([...dirs, ...dirs.flatMap(dir => to.map(v => path.resolve(dir, v.replace(/^~(?=\/|$)/, os.homedir()))))])];
+      if (dirs.length > 64) return null;
+    }
+  }
+  return dirs;
+}
+
 /** Only pushes need the target project's sprint stage. */
 function actionTargets(action, cwd, start, ctx) {
-  if (action.kind === 'rm' && action.targets.every(value => path.isAbsolute(value) && !/[$`]/.test(value))) return [{ ctx, dir: start }];
+  if (action.targets && action.targets.every(value => path.isAbsolute(value) && !/[$`]/.test(value))) return [{ ctx, dir: start }];
   let dirs = [start];
   for (const prefix of action.contexts || []) {
     const targets = dirs.map(dir => project.commandTarget(prefix, cwd, dir));
@@ -250,12 +273,14 @@ function check(ev, current, warnings = []) {
   for (const action of verdict.actions) {
     if (action.allowPush) continue;
     const ctx = action.kind === 'push' ? current() : null;
-    for (const target of actionTargets(action, ev.cwd, ev.workdir || ev.cwd, ctx)) {
+    let targets = actionTargets(action, ev.cwd, ev.workdir || ev.cwd, ctx);
+    if (action.kind === 'find' && targets[0].uncertain) targets = sweepDirs(action, ev.workdir || ev.cwd)?.map(dir => ({ dir })) || targets;
+    for (const target of targets) {
       if (target.uncertain) return { rule: 'H5', reason: `H5 ${action.kind}: 看不出目标目录（target is unresolved），整条命令未执行。改法：${UNRESOLVED_FIX}` };
       const { ctx: owner, dir } = target;
       if (action.kind !== 'push') {
         const error = action.kind === 'reset' ? policy.resetError(dir)
-          : policy.removalError(dir, action.targets, context.git(ev.cwd, ['rev-parse', '--show-toplevel']));
+          : policy[action.kind === 'find' ? 'sweepError' : 'removalError'](dir, action.targets, context.git(ev.cwd, ['rev-parse', '--show-toplevel']));
         if (error) return { rule: 'H5', reason: `H5 shell safety: ${error}` };
         continue;
       }

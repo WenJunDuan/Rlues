@@ -89,7 +89,7 @@ function commandTarget(active, cwd, start, selected) {
       continue;
     }
     if (itemIndex === selected) {
-      if (item.name === 'rm') return { dir: base, dirs: possible };
+      if (item.name === 'rm' || item.name === 'find') return { dir: base, dirs: possible };
       let i = 0;
       for (; i < values.length; i += 1) {
         const value = values[i];

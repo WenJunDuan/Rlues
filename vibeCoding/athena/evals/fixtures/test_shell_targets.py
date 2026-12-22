@@ -3,9 +3,10 @@
 The allowed forms come from real false blocks (local transcripts 2026-11-22…12-22); each relaxation
 sits next to what the same shape must never let through.
 """
+import os
 import unittest
 
-from gate_harness import PLATFORMS, call, project, tmpdir
+from gate_harness import ENV, PLATFORMS, call, project, tmpdir
 
 OUTSIDE = '/opt/athena-fixture'
 
@@ -71,6 +72,53 @@ class RemovalTargets(unittest.TestCase):
                 self.assertTrue(decide(self.root, f'S={OUTSIDE}; rm -rf $S/x', platform).blocked)
 
 
+class FindDelete(unittest.TestCase):
+    """`find <start> -delete` is a recursive removal: its start is judged like the target of rm -rf."""
+
+    def setUp(self):
+        self.root = project(tmpdir(self), path='Feature', stage='impl')
+        self.tmp = tmpdir(self)
+        (self.root / 'src').mkdir()
+
+    def test_outside_the_workspace_blocks(self):
+        t = self.tmp
+        for command in (
+            'find / -name x -delete', 'find ~ -delete', 'find ~/ -type f -delete', 'find "$HOME" -name "*.log" -delete', 'find ${HOME} -delete',
+            'H=$HOME; find $H -delete', 'cd ~ && find . -delete', 'cd / && find -delete', 'cd && find . -name x -delete', '(cd ~ && find . -delete)',
+            'find -L / -delete', 'find -f / -- -delete', 'find -H -x ~ -delete', 'find ~/* -delete', 'find /* -delete', 'find {/,src} -delete',
+            f'find {OUTSIDE} -delete', f'find src {OUTSIDE} -delete', f'cd {OUTSIDE}; find . -delete', f'find {t}/../../../../.. -delete',
+            f'find {t}/*/../../../../../.. -delete', 'find $UNKNOWN -delete', 'find $(cat f) -delete', f'for d in {t} /; do find $d -delete; done',
+            'sudo find / -delete', "bash -c 'find / -delete'", 'echo $(find ~ -delete)', '/usr/bin/find ~ -depth -delete', 'true; find ~ -print -delete | wc -l',
+            f'find {os.path.dirname(ENV["HOME"])} -delete',
+        ):
+            with self.subTest(command=command):
+                verdict = decide(self.root, command)
+                self.assertTrue(verdict.blocked, command)
+                self.assertIn('改法', verdict.reason)
+
+    def test_workspace_and_temporary_directories_pass(self):
+        t = self.tmp
+        for command in (
+            'find . -name "*.pyc" -delete', 'find -name .DS_Store -delete', 'find src app.js -type f -delete', 'find {src,tests} -name x -delete',
+            'find src/* -delete', f'find {self.root} -name x -delete', f'cd {self.root} && find . -name x -delete', 'cd src && find .. -name "*.pyc" -delete',
+            '(cd src && find . -name x -delete)', 'for d in src; do (cd $d && find . -name x -delete); done',
+            f'find {t} -delete', f'find {t}/a {t}/b* -mindepth 1 -delete', f'S={t}; find "$S" -name x -delete', f'cd {t}; find . -delete',
+            'find / -maxdepth 1 -name x', 'find ~ -name "*.log" -print', 'grep -- -delete ~/x', 'echo "find / -delete"',
+        ):
+            with self.subTest(command=command):
+                verdict = decide(self.root, command)
+                self.assertFalse(verdict.blocked, verdict.reason)
+
+    def test_a_workspace_without_git_and_all_platforms(self):
+        plain = self.tmp / 'plain'
+        plain.mkdir()
+        self.assertFalse(decide(plain, 'find . -name x -delete').blocked)
+        for platform in PLATFORMS:
+            with self.subTest(platform=platform):
+                self.assertTrue(decide(self.root, 'find ~ -delete', platform).blocked)
+                self.assertFalse(decide(self.root, 'find . -name x -delete', platform).blocked)
+
+
 class PushTargets(unittest.TestCase):
     """G-060: a push target named through a variable or a literal loop is judged by its own project."""
 
@@ -102,6 +150,18 @@ class PushTargets(unittest.TestCase):
             with self.subTest(command=command):
                 verdict = decide(self.idle, command)
                 self.assertEqual(verdict.blocked, blocked, verdict.reason)
+
+    def test_mirror_is_a_forced_push(self):
+        for command, blocked in (
+            ('git push --mirror', True), ('git push --mirror origin', True), ('git push origin --mirror', True), ('git push --mirr origin', True),
+            (f'git -C {self.other} push --mirror backup', True), ('ATHENA_ALLOW_PUSH=1 git push --mirror', True), ('F=--mirror; git push $F origin', True),
+            ('git push --no-mirror origin main', False), ('git push origin main', False), ('git clone --mirror a b', False),
+            ('git push origin mirror', False),
+        ):
+            for platform in PLATFORMS:
+                with self.subTest(command=command, platform=platform):
+                    verdict = decide(self.idle, command, platform)
+                    self.assertEqual(verdict.blocked, blocked, verdict.reason)
 
     def test_reset_through_a_variable_checks_that_tree(self):
         command = f'W={self.other}; git -C $W reset -q --hard HEAD'
