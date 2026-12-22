@@ -107,6 +107,24 @@ class Layout(unittest.TestCase):
         self.assertIn('今晚：未完 4（1 故障 2，2 收尾 2）', ledger.read_text(), 'an existing index follows the rows')
 
 
+class OldLayout(unittest.TestCase):
+    def test_a_project_from_before_10_10_works_untouched(self):
+        """AC6: queue.md only, old _index pointer, a ledger under the size limit: every command runs, no file is rewritten."""
+        root = v2project(tmpdir(self))
+        index = root / '.ai_state/_index.md'
+        index.write_text(index.read_text().replace('queue: "SPRINTS.md"', 'queue: "queue.md"'))
+        put(root, 'issues.md', '| id | 类型 |\n|---|---|\n')
+        commit(root)
+        before = {p: p.read_bytes() for p in sorted((root / '.ai_state').rglob('*')) if p.is_file() and '.runtime' not in p.parts}
+        for args in (('status',), ('status', '--brief'), ('status', '--json'), ('status', '--sections'), ('run', '--', 'node', '-e', '0'), ('tidy',), ('tidy', '--layout')):
+            with self.subTest(args=args):
+                ok(self, athena(*args, cwd=root))
+        self.assertNotIn('advisory A6', ok(self, athena('status', cwd=root)).stdout + ok(self, athena('tidy', cwd=root)).stdout)
+        self.assertEqual({p: p.read_bytes() for p in before}, before)
+        ok(self, athena('sprint', 'start', 'r/x', '--slug', 's-x', cwd=root))
+        self.assertFalse((root / '.ai_state/SPRINTS.md').exists(), 'a second ledger is not created beside queue.md')
+
+
 class FinishedAfterAWeek(unittest.TestCase):
     def test_docs_move_only_when_done_unnamed_and_old(self):
         root = v2project(tmpdir(self))
