@@ -210,7 +210,7 @@ class Prompts(unittest.TestCase):
                 # without it a sub-agent inherits the main session's level (code.claude.com sub-agents)
                 self.assertIn({'architect': 'effort: high', 'reviewer': 'effort: high'}.get(name, 'effort: medium'), head)
         execution = (self.out('claude') / '.claude/skills/pace/references/execution.md').read_text(encoding='utf-8')
-        self.assertIn('不带 `model:`', execution)
+        self.assertIn('每次写明 model 与 effort', execution)   # user 2026-12-22, models.md
         self.assertIn('commit 署名按你会话的 attribution 规则', execution)
 
     def test_ac5_consolidation_lines(self):
@@ -257,7 +257,7 @@ class Prompts(unittest.TestCase):
                 self.assertIn('athena-session', f.read_text(encoding='utf-8'))
 
     def test_pd1_session_skill_shape(self):
-        refs = ('open', 'writers', 'verify', 'merge-review', 'close', 'collab')
+        refs = ('open', 'stack', 'writers', 'supervise', 'verify', 'merge-review', 'close', 'collab')
         for platform, skills in (('claude', '.claude/skills'), ('codex', '.codex/skills'), ('pi', 'plugin/skills'),
                                  ('claude-plugin', 'skills'), ('codex-plugin', 'skills')):
             skill = self.out(platform) / skills / 'athena-session'

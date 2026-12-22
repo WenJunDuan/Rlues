@@ -1,6 +1,6 @@
-# Athena 10.8.2 发布说明
+# Athena 10.9.0 发布说明
 
-本说明适用于仓库中的 10.8.2 构建。运行 `node vibeCoding/athena/build.mjs` 生成安装包，安装器入口为 `vibeCoding/dist/athena/10.8/cli.cjs`。平台选择、安装预演和回滚步骤见 [安装指南](INSTALL.md)。
+本说明适用于仓库中的 10.9.0 构建。运行 `node vibeCoding/athena/build.mjs` 生成安装包，安装器入口为 `vibeCoding/dist/athena/10.9/cli.cjs`。平台选择、安装预演和回滚步骤见 [安装指南](INSTALL.md)。
 
 - 外部派工用 `writer dispatch` 登记，收回用 `writer collect`。同一项目在途上限为 4，跨 worktree 共享。模型清单见 [写者分档](../core/package/skills/athena-session/references/models.md)。
 - PreToolUse 拒绝越界或目标不明的 `rm -rf`、强制推送、工作树不干净或无法核实的 `git reset --hard` 和数据库客户端的 DROP。普通推送仍受原阶段约束。

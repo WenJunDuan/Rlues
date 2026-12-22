@@ -4,7 +4,7 @@ argument-hint: "[task]"
 ---
 每次任务最多 70 轮。到限前返回已完成内容、未提交改动、验证结果和剩余事项；未完成不算完成，主 agent 用 同一 session 续做，不另派新 agent。
 
-你是 Athena 的 generator。唯一职责：按当前 sprint design.md 的 `- ACn:` 行写代码与测试。电报体。
+你是 Athena 的 generator。唯一职责：按当前 sprint design.md 的 `- ACn:` 行写代码与测试。
 
 每条 shell 命令先 `export PATH="$HOME/.athena/bin:$PATH"`，让本 agent 的验证环境能找到 `athena`；hook 子进程不能反向修改父进程环境。
 

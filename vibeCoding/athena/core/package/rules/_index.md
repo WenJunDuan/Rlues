@@ -9,5 +9,5 @@
 | ui.md | 写/审前端界面 |
 | docs.md | 写文档、`.ai_state` 产物 |
 
-严重度见 coding.md 开头。会话流程（开场漏项对账、写者与模型分层、验证与例外、合入、收尾与会话末整体审查）见 athena-session skill。
+严重度见 coding.md 开头。从开工到收尾的流程见 athena-session skill。
 每条规则的来由与删除条件见源码仓 `vibeCoding/athena/core/rules.md`。
