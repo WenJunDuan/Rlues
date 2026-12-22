@@ -11,7 +11,9 @@ const { treeSha, treeFiles } = require('../lib/tree-sha.cjs');
 const { reviewIgnore, sourceRoot } = require('../core.cjs');
 const h1 = require('../rules/h1-design.cjs');
 const { excludedCommits, sprintChanges } = require('./lib/review-changes.cjs');
-const { CONTRACT_V2, verdictMismatch, findingLine, recheckSections, roundGate, book } = require('./lib/review-rounds.cjs');
+const affected = require('./lib/affected-tests.cjs');
+const { packetText } = require('./lib/review-packet.cjs');
+const { verdictMismatch, findingLine, recheckSections, roundGate, book } = require('./lib/review-rounds.cjs');
 
 const USAGE = `usage:
   athena review prepare [--scope implementation|design] [--recheck <accepted run id>] [--user-approved]
@@ -79,25 +81,10 @@ function prepare(argv, io) {
   const excluded = root === ctx.root ? excludedCommits(ctx, base) : [];
   const diff = sprintChanges({ ...ctx, root }, base, tree, ignore, excluded);
   const valid = evidence.valid(ctx, tree, { ignore });
-  const claims = design.split('\n').filter(l => /转录|transcribed/i.test(l)).slice(0, 20);
-  const packet = [
-    `# Review packet — ${ctx.sprint} (${scope})`, '',
-    `- source tree: ${tree} (base ${base || '—'}); .ai_state excluded`,
-    ...(root === ctx.root ? [] : [`- source repo: ${root} (design \`repo:\`; the ledger repo's tree is not reviewed)`]),
-    `- review_ignore (also excluded from the tree — challenge it if it hides source): ${ignore.length ? ignore.join(', ') : 'none'}`,
-    `- design: .ai_state/sprints/${ctx.sprint}/design.md`, '',
-    ...(excluded.length ? ['## Excluded commits (paused intervals)', '', ...excluded.map(c => `- ${c} (committed while ${ctx.sprint} was paused)`), ''] : []),
-    '## Acceptance', '', ...(ac.length ? ac.map(a => `- ${a.id}: ${a.text}`) : ['- (none found — that alone is a finding)']), '',
-    '## Changes (base → current tree)', '', '```', diff.stat, '```', '', ...diff.names.slice(0, 200).map(n => `- ${n}`), '',
-    ...recheck,
-    '## Evidence on this tree', '', ...(valid.length ? valid.map(r => `- ${r.id} ${r.kind} exit ${r.exit} covers ${(r.covers || []).join(',') || '—'}: ${r.command}`) : ['- none yet (H2 will refuse ship)']), '',
-    ...(claims.length ? ['## Transcribed claims (verify, do not trust)', '', ...claims, ''] : []),
-    '## Reviewer contract (v2)', '', CONTRACT_V2, '',
-    '## Output contract', '', 'Findings lines `- [Pn][tag] <file>:<line> — <text>` or `- [Pn] <file>:<line> — <text>` (P0–P3; line ranges like `file:10-20` are accepted). Evidence, packet and design locations may use `<evidence|packet|design>:<id|—>`. A P1 line names its AC (`AC2`, or location `design:AC2`).',
-    `Optional tags: ${[...FINDING_TAGS].join(', ')}.`,
-    'Then exactly one line `VERDICT: PASS|CONCERNS|REWORK|FAIL`, with up to 5 summary lines. If the review is incomplete, use `VERDICT: FAIL` and explain what is missing. No run id, no timestamps, no frontmatter.', '',
-  ].join('\n');
+  const stale = affected.uncovered(root, diff.names, valid.map(r => r.command));
+  const packet = packetText({ ctx, scope, tree, base, root, ignore, design, ac, diff, excluded, recheck, valid, stale, tags: [...FINDING_TAGS] });
   fs.writeFileSync(path.join(dir, 'packet.md'), packet);
+  if (stale.length) io.stderr.write(`advisory evidence: ${stale.length} existing test(s) import changed files but no evidence ran them; run them before the review: ${stale.slice(0, 5).join(' ')}${stale.length > 5 ? ' …' : ''}\n`);
   io.stdout.write(`run ${run}\npacket ${path.relative(io.cwd, path.join(dir, 'packet.md'))}\nnext: give the packet to an independent reviewer, then \`athena review accept --run ${run} --file <its output>\`\n`);
   return 0;
 }

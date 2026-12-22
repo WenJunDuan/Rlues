@@ -20,6 +20,7 @@ const CONTRACT_V2 = `只读。输入是 packet（AC、本刀 diff、证据）。
 - 不报：base 上已存在的问题、库的默认行为、design 里记为接受的风险。
 结论：有 P0/P1 → REWORK；最高 P2 → CONCERNS（直接收，记债）；否则 PASS。
 复核轮（packet 带「上轮发现」）：只判上轮每条 P0/P1 是 fixed 还是 not-fixed；修复 diff 新破坏某条 AC 可报 P1，其余新发现记 P3。复核只有一轮，仍 not-fixed 交还用户。
+一次报全：先把每条 AC 都判完再下结论；P0 / P1 不限条数，同一缺陷的其他位置一并列出，不留到复核轮。
 预算：只读 diff 文件及其直接依赖；不跑全量。`;
 
 /** Verdict vs. severities of parsed reviewer output (contract v2): the refusal message, or null. */

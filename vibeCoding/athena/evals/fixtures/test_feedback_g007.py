@@ -17,7 +17,7 @@ class ReviewLocations(unittest.TestCase):
         self.assertEqual(self.parse('- [P2] evidence: — missing id\nVERDICT: CONCERNS\n').returncode, 2)
 
     def test_packet_contract_advertises_nonfile_locations(self):
-        self.assertIn('<evidence|packet|design>:<id|—>', (GATE / 'cli/review.cjs').read_text())
+        self.assertIn('<evidence|packet|design>:<id|—>', (GATE / 'cli/lib/review-packet.cjs').read_text())
 
     def test_ac3_bare_severity_inside_fences(self):
         for fence in ('```', '~~~'):

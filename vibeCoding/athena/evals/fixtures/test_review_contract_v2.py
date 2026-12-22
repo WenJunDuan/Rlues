@@ -4,7 +4,7 @@ import re
 import subprocess
 import unittest
 
-from gate_harness import ATHENA, GATE, athena, call, check_file, tmpdir
+from gate_harness import git, ATHENA, GATE, athena, call, check_file, tmpdir
 from test_review_cli import accept, ready
 from test_state_cli import ok, v2project
 
@@ -16,6 +16,7 @@ CONTRACT_V2 = """只读。输入是 packet（AC、本刀 diff、证据）。只�
 - 不报：base 上已存在的问题、库的默认行为、design 里记为接受的风险。
 结论：有 P0/P1 → REWORK；最高 P2 → CONCERNS（直接收，记债）；否则 PASS。
 复核轮（packet 带「上轮发现」）：只判上轮每条 P0/P1 是 fixed 还是 not-fixed；修复 diff 新破坏某条 AC 可报 P1，其余新发现记 P3。复核只有一轮，仍 not-fixed 交还用户。
+一次报全：先把每条 AC 都判完再下结论；P0 / P1 不限条数，同一缺陷的其他位置一并列出，不留到复核轮。
 预算：只读 diff 文件及其直接依赖；不跑全量。"""
 
 REWORK_OUT = '- [P1] app.js:1 — AC1: add(1,1) returns 1\n- [P2] app.js:1 — AC1 edge case\nVERDICT: REWORK\n'
@@ -55,6 +56,32 @@ class P1NeedsAc(unittest.TestCase):
                 prepared(self, root)
                 result = accept(root, output)
                 self.assertEqual(result.returncode, 3, result.stderr)
+
+
+class AffectedTests(unittest.TestCase):
+    """D-2241 / D-2263: old tests that import a changed file are named until some evidence runs them."""
+
+    HEADING = 'Existing tests that import changed files'
+
+    def test_uncovered_importers_are_listed_and_disappear_once_run(self):
+        root = v2project(tmpdir(self))
+        (root / 'tests').mkdir()
+        (root / 'tests/app.test.js').write_text("require('node:test')('a', () => require('../app.js'));\n", encoding='utf-8')
+        (root / 'tests/other.test.js').write_text("// app is only mentioned here\nrequire('node:test')('b', () => {});\n", encoding='utf-8')
+        (root / 'tests/deep.test.js').write_text("jest.mock('../lib/app'); // another module of the same name\n", encoding='utf-8')
+        git(root, 'add', '-A')
+        git(root, 'commit', '-qm', 'tests')
+        ready(self, root)
+        out = ok(self, athena('review', 'prepare', cwd=root))
+        self.assertIn('tests/app.test.js', out.stderr)
+        self.assertNotIn('other.test.js', out.stderr)
+        self.assertNotIn('deep.test.js', out.stderr)
+        _, packet = prepared(self, root)
+        self.assertIn(self.HEADING, packet)
+        ok(self, athena('run', '--covers', 'AC1', '--', 'node', '--test', 'tests/app.test.js', cwd=root))
+        out = ok(self, athena('review', 'prepare', cwd=root))
+        self.assertNotIn('app.test.js', out.stderr)
+        self.assertNotIn(self.HEADING, prepared(self, root)[1])
 
 
 class ReworkNeedsBlocker(unittest.TestCase):
