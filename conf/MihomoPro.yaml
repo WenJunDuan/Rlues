@@ -1557,19 +1557,15 @@ rule-providers:
 # 约定：除第 16 段外，所有 RULE-SET 带 no-resolve —— fake-ip 下连接只带域名，
 #       中段若有不带 no-resolve 的 IP 规则，每个未命中域名都会被提前解析（多一次 DNS + 延迟 + 泄漏面）
 rules:
-  # 🔌 ===== 1. Tailscale / 私网 / 局域网 =====
+  # 🔌 ===== 1. Tailscale 共存（桌面端与独立客户端共存必需）与通用局域网 =====
   - PROCESS-NAME-WILDCARD,*tailscale*,DIRECT
   - PROCESS-NAME-WILDCARD,*Tailscale*,DIRECT
   - IP-CIDR,100.100.100.100/32,DIRECT,no-resolve
   - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
   - IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve
-  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
-  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
-  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
   - DOMAIN-SUFFIX,ts.net,DIRECT
   - DOMAIN-SUFFIX,tailscale.com,DIRECT
   - DOMAIN-SUFFIX,tailscale.io,DIRECT
-  - DOMAIN-KEYWORD,tailscale,DIRECT
   - RULE-SET,lan_non_ip,DIRECT
   - RULE-SET,lan_ip,DIRECT,no-resolve
 

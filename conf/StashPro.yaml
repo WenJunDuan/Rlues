@@ -235,6 +235,17 @@ proxy-providers:
 # 策略组（完整对齐最新 Surge）
 # ==========================================
 proxy-groups:
+  - name: 🏠 家庭网络
+    type: select
+    icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Domestic.png
+    proxies:
+      - ts-home
+      - DIRECT
+    ssid-policy:
+      "AirPort Extreme 5Game": DIRECT
+      cellular: ts-home
+      default: ts-home
+
   - name: 🜸 节点选择
     type: select
     icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Rocket.png
@@ -943,15 +954,8 @@ rule-providers:
 # 分流规则（匹配顺序严格对齐最新 Surge）
 # ==========================================
 rules:
-  # ===== 1. 局域网（Tailscale 内网由原生 ts-home 自动注入路由）=====
-  - DOMAIN-SUFFIX,local,DIRECT
-  - DOMAIN-SUFFIX,localhost,DIRECT
-  - DOMAIN-SUFFIX,home.arpa,DIRECT
-  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
-  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
-  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
-  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
-  - IP-CIDR6,fe80::/10,DIRECT,no-resolve
+  # ===== 1. 家庭网段与局域网（在家 Wi-Fi 直连，外出经内置 Tailscale 回家；通用 LAN 交由 Sukka 规则集）=====
+  - IP-CIDR,192.168.31.0/24,🏠 家庭网络,no-resolve
   - RULE-SET,lan-non-ip,DIRECT
   - RULE-SET,lan-ip,DIRECT,no-resolve
 

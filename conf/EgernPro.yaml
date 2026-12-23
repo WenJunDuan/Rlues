@@ -221,6 +221,13 @@ proxies:
       advertise_exit_node: false
       state: Home
 policy_groups:
+  - conditional:
+      name: 🏠 家庭网络
+      rules:
+        - ssid:
+            match: AirPort Extreme 5Game
+            policy: DIRECT
+      default_policy: ts-home
   - select:
       name: 🌐 全球直连
       policies:
@@ -439,6 +446,11 @@ policy_groups:
       filter: (?i)^(?!.*US-Frontier)(?!.*(?:(🇭🇰|香港|Hong ?Kong|\bHKG?\b)|(🇺🇸|美国|United States|America|\bUSA?\b)|(🇯🇵|日本|Japan|Tokyo|Osaka|东京|大阪|\bJPN?\b)|(🇹🇼|台湾|臺灣|台灣|Taiwan|Taipei|Taichung|Tainan|Kaohsiung|Hsinchu|Taoyuan|台北|台中|台南|高雄|新竹|桃园|桃園|彰化|\bTWN?\b|\bTPE\b|\bTSA\b|\bKHH\b|\bRMQ\b|\bTNN\b)|(🇸🇬|新加坡|Singapore|狮城|\bSGP?\b)|(🇰🇷|韩国|韓國|韓国|南韩|南韓|South[ -]?Korea|Korea|Seoul|首尔|首爾|\bKR\b|\bKOR\b|\bICN\b))).*$
       hidden: false
 rules:
+  # > 家庭网段优先于通用 LAN：在家 Wi-Fi 直连，外出经内置 Tailscale 回家（对应 Surge Ponte）
+  - ip_cidr:
+      match: 192.168.31.0/24
+      policy: 🏠 家庭网络
+      no_resolve: true
   # > 局域网
   - rule_set:
       match: https://ruleset.skk.moe/List/non_ip/lan.conf

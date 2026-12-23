@@ -1,4 +1,4 @@
-# Loon · 上游基础表和仓库补充规则（加密 DNS、Apple 二分、防 429 加密 DNS）
+# Loon · 按 Surge 思路重构（Sub-Store 订阅、家庭网段走 Tailscale、加密 DNS 与 9 大自维护规则集）
 # 适配版本: Loon iOS/tvOS ≥ 3.5.3 (1008+) / Loon4Mac ≥ 0.5.0 (1011+)
 
 [General]
@@ -9,7 +9,7 @@ fast-switch = true
 disconnect-on-policy-change = true
 # 交由 [Rule] 仅接管非 CN 的 STUN 走代理（防海外 WebRTC 漏真 IP，同时不影响国内微信/FaceTime 通话）
 disable-stun = false
-dns-reject-mode = LOOPBACKIP
+dns-reject-mode = LoopbackIP
 domain-reject-mode = DNS
 udp-fallback-mode = REJECT
 interface-mode = auto
@@ -23,7 +23,7 @@ doh-server = https://223.6.6.6/dns-query
 doh3-server = h3://223.5.5.5/dns-query
 hijack-dns = *:53
 
-# GEO / ASN 数据库（NobyDa 含 Private+CN 体积轻量适合 iOS NE 内存限制；ASN 供 AI.list / Telegram.list / Twitter.list 匹配）
+# GEO / ASN 数据库（NobyDa 含 Private+CN 体积轻量适合 iOS NE 内存限制；ASN 供 AI.list / Telegram / Twitter 匹配）
 geoip-url = https://raw.githubusercontent.com/NobyDa/geoip/release/Private-GeoIP-CN.mmdb
 ipasn-url = https://gitlab.com/Loon0x00/loon_data/-/raw/main/geo/GeoLite2-ASN.mmdb?inline=false
 resource-parser = https://github.com/sub-store-org/Sub-Store/releases/latest/download/sub-store-parser.loon.min.js
@@ -32,9 +32,11 @@ allow-wifi-access = false
 wifi-access-http-port = 7222
 wifi-access-socks5-port = 7221
 
-skip-proxy = 127.0.0.0/8, 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, 169.254.0.0/16, 224.0.0.0/4, 255.255.255.255/32, localhost, *.local, *.home.arpa, captive.apple.com, sequoia.apple.com, seed-sequoia.siri.apple.com, passenger.t3go.cn
+# 不排除 192.168.31.0/24，确保外出时家庭网段能进入 Loon 并经内置 Tailscale 回家
+skip-proxy = 127.0.0.0/8, 192.168.1.0/24, 10.0.0.0/8, 172.16.0.0/12, 169.254.0.0/16, 224.0.0.0/4, 255.255.255.255/32, localhost, *.local, *.home.arpa, captive.apple.com, sequoia.apple.com, seed-sequoia.siri.apple.com, passenger.t3go.cn
 # 注意：切勿在 bypass-tun 中加入 198.18.0.0/15，该段为 Loon Fake-IP 专用地址池
 bypass-tun = 10.0.0.0/8, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 192.0.0.0/24, 192.0.2.0/24, 192.88.99.0/24, 198.51.100.0/24, 203.0.113.0/24, 224.0.0.0/4, 255.255.255.255/32
+include-tun = 192.168.31.0/24
 
 real-ip = *.lan, *.direct, *.arpa, *.home.arpa, router.asus.com, routerlogin.net, tplogin.cn, tplinkwifi.net, miwifi.com, www.miwifi.com, router.synology.com, *.ts.net, *.tailscale.com, *.srv.nintendo.net, *.stun.playstation.net, xbox.*.microsoft.com, *.xboxlive.com, *.battlenet.com.cn, *.battlenet.com, *.blzstatic.cn, *.battle.net, *.logon.battlenet.com.cn, *.logon.battle.net, stun.l.google.com, stun.*, global.turn.twilio.com, global.stun.twilio.com, captive.apple.com, *.push.apple.com, msftconnecttest.com, msftncsi.com, *.msftconnecttest.com, *.msftncsi.com, detectportal.firefox.com, pool.ntp.org, *.pool.ntp.org, *.ntp.org.cn, time.apple.com, music.163.com, *.music.163.com, *.126.net, y.qq.com, *.y.qq.com, *.music.migu.cn, *.mcdn.bilivideo.cn, *.cmpassport.com, open.e.189.cn, *.wosms.cn, *.jegotrip.com.cn, *.icitymobile.mobi, id6.me, *.pingan.com.cn, abchina.com, *.abchina.com, abchina.com.cn, *.abchina.com.cn, 95599.cn, *.95599.cn, icbc.com.cn, *.icbc.com.cn, ccb.com, *.ccb.com, ccb.cn, *.ccb.cn, boc.cn, *.boc.cn, cmbchina.com, *.cmbchina.com
 
@@ -46,7 +48,7 @@ dns.google = 8.8.8.8
 cloudflare-dns.com = 1.1.1.1
 one.one.one.one = 1.1.1.1
 
-# --- 2. 局域网管理页 & Tailscale MagicDNS ---
+# --- 2. 局域网管理页 & Tailscale 控制面 ---
 *.home.arpa = server:system
 miwifi.com = server:system
 www.miwifi.com = server:system
@@ -127,25 +129,54 @@ bytedance.com = server:"h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query"
 *.feishu.cn = server:"h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query"
 *.feishu.net = server:"h3://223.5.5.5/dns-query,https://223.6.6.6/dns-query"
 
+# --- 4. 境外高频个人域名使用 Cloudflare 与 Google DoH ---
+openrouter.ai = server:"https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"
+*.openrouter.ai = server:"https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"
+meslcloud.com = server:"https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"
+*.meslcloud.com = server:"https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"
+makerworld.com = server:"https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"
+*.makerworld.com = server:"https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"
+pages.dev = server:"https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"
+*.pages.dev = server:"https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"
+vercel.app = server:"https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"
+*.vercel.app = server:"https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"
+indevs.in = server:"https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"
+*.indevs.in = server:"https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"
+cnqq.de = server:"https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"
+*.cnqq.de = server:"https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"
+linux.do = server:"https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"
+*.linux.do = server:"https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"
+ldstatic.com = server:"https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"
+*.ldstatic.com = server:"https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"
+openlist.team = server:"https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"
+*.openlist.team = server:"https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"
+ecosia.org = server:"https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"
+*.ecosia.org = server:"https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"
+
 [Proxy]
-ts-home = tailscale,hostname=loon-iphone,accept-routes=true,accept-dns=true,magic-dns=true,exit-node=none
+# 内置 Tailscale：自动注入 MagicDNS 与在线 peer 路由
+ts-home = tailscale, hostname="loon-iphone", accept-routes=true, magic-dns=true
 
 [Remote Proxy]
-Subscription = http://192.168.31.2:3331/Hglld6HeaFxUIGg4DOjcpXrjBHk76W2iGMfh5aTK/download/collection/multAirport?target=Loon,parser-enabled=true,udp=true,block-quic=true,server-dns="quic://223.5.5.5,https://223.6.6.6/dns-query",enabled=true
+# 订阅走 Sub-Store（配合下方 Sub-Store.lpx 插件；多协议加密解析防抖动 + 节点级 QUIC 阻断）
+Steve = https://sub.store/download/collection/multAirport?target=Loon, parser-enabled=true, udp=true, block-quic=true, fast-open=false, vmess-aead=true, skip-cert-verify=default, enabled=true, flexible-sni=false, img-url=https://raw.githubusercontent.com/tugepaopao/Image-Storage/master/cartoon/Cute1/1688992.png, argument="Steve = https://sub.store/download/collection/multAirport?target=Loon", server-dns="quic://223.5.5.5,https://223.6.6.6/dns-query"
+# 备用：直连家庭局域网 Sub-Store（不依赖 Sub-Store.lpx 时可切此行）
+# Steve-LAN = http://192.168.31.2:3331/Hglld6HeaFxUIGg4DOjcpXrjBHk76W2iGMfh5aTK/download/collection/multAirport?target=Loon, parser-enabled=false, udp=true, block-quic=true, fast-open=false, vmess-aead=true, skip-cert-verify=default, enabled=false, flexible-sni=false, img-url=https://raw.githubusercontent.com/tugepaopao/Image-Storage/master/cartoon/Cute1/1688992.png, server-dns="quic://223.5.5.5,https://223.6.6.6/dns-query"
 
 [Remote Filter]
 # 过滤掉流量/官网/已弃用等提示节点，并把 US-Frontier 归入专属 AI 筛选器（对齐 Surge）
-🚀 有效节点 = NameRegex,Subscription,FilterKey = "(?i)^(?!.*(流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*$"
-🇺🇳 Frontier = NameRegex,Subscription,FilterKey = "(?i)^(?!.*(流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*US-Frontier"
-🇭🇰 = NameRegex,Subscription,FilterKey = "(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇭🇰|香港|Hong ?Kong|(?<![A-Za-z])HKG?(?![A-Za-z]))"
-🇺🇸 = NameRegex,Subscription,FilterKey = "(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇺🇸|美国|United States|America|(?<![A-Za-z])USA?(?![A-Za-z]))"
-🇯🇵 = NameRegex,Subscription,FilterKey = "(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇯🇵|日本|Japan|Tokyo|Osaka|东京|大阪|(?<![A-Za-z])JPN?(?![A-Za-z]))"
-🇰🇷 = NameRegex,Subscription,FilterKey = "(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇰🇷|韩国|韓國|韓国|南韩|南韓|South[ -]?Korea|Korea|Seoul|首尔|首爾|(?<![A-Za-z])(KR|KOR|ICN)(?![A-Za-z]))"
-🇹🇼 = NameRegex,Subscription,FilterKey = "(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇹🇼|台湾|臺灣|台灣|Taiwan|Taipei|Taichung|Tainan|Kaohsiung|Hsinchu|Taoyuan|台北|台中|台南|高雄|新竹|桃园|桃園|彰化|(?<![A-Za-z])(TWN?|TPE|TSA|KHH|RMQ|TNN)(?![A-Za-z]))"
-🇸🇬 = NameRegex,Subscription,FilterKey = "(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇸🇬|新加坡|Singapore|狮城|(?<![A-Za-z])SGP?(?![A-Za-z]))"
-🌍 = NameRegex,Subscription,FilterKey = "(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire))(?!.*(🇭🇰|香港|Hong ?Kong|(?<![A-Za-z])HKG?(?![A-Za-z])|🇺🇸|美国|United States|America|(?<![A-Za-z])USA?(?![A-Za-z])|🇯🇵|日本|Japan|Tokyo|Osaka|东京|大阪|(?<![A-Za-z])JPN?(?![A-Za-z])|🇹🇼|台湾|臺灣|台灣|Taiwan|Taipei|Taichung|Tainan|Kaohsiung|Hsinchu|Taoyuan|台北|台中|台南|高雄|新竹|桃园|桃園|彰化|(?<![A-Za-z])(TWN?|TPE|TSA|KHH|RMQ|TNN)(?![A-Za-z])|🇸🇬|新加坡|Singapore|狮城|(?<![A-Za-z])SGP?(?![A-Za-z])|🇰🇷|韩国|韓國|韓国|南韩|南韓|South[ -]?Korea|Korea|Seoul|首尔|首爾|(?<![A-Za-z])(KR|KOR|ICN)(?![A-Za-z]))).*$"
+🚀 有效节点 = NameRegex,Steve,FilterKey = "(?i)^(?!.*(流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*$"
+🇺🇳 Frontier = NameRegex,Steve,FilterKey = "(?i)^(?!.*(流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*US-Frontier"
+🇭🇰 = NameRegex,Steve,FilterKey = "(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇭🇰|香港|Hong ?Kong|(?<![A-Za-z])HKG?(?![A-Za-z]))"
+🇺🇸 = NameRegex,Steve,FilterKey = "(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇺🇸|美国|United States|America|(?<![A-Za-z])USA?(?![A-Za-z]))"
+🇯🇵 = NameRegex,Steve,FilterKey = "(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇯🇵|日本|Japan|Tokyo|Osaka|东京|大阪|(?<![A-Za-z])JPN?(?![A-Za-z]))"
+🇰🇷 = NameRegex,Steve,FilterKey = "(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇰🇷|韩国|韓國|韓国|南韩|南韓|South[ -]?Korea|Korea|Seoul|首尔|首爾|(?<![A-Za-z])(KR|KOR|ICN)(?![A-Za-z]))"
+🇹🇼 = NameRegex,Steve,FilterKey = "(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇹🇼|台湾|臺灣|台灣|Taiwan|Taipei|Taichung|Tainan|Kaohsiung|Hsinchu|Taoyuan|台北|台中|台南|高雄|新竹|桃园|桃園|彰化|(?<![A-Za-z])(TWN?|TPE|TSA|KHH|RMQ|TNN)(?![A-Za-z]))"
+🇸🇬 = NameRegex,Steve,FilterKey = "(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire)).*(🇸🇬|新加坡|Singapore|狮城|(?<![A-Za-z])SGP?(?![A-Za-z]))"
+🌍 = NameRegex,Steve,FilterKey = "(?i)^(?!.*(US-Frontier|流量|官网|连接|时间|到期|剩余|套餐|弃用|Traffic|Expire))(?!.*(🇭🇰|香港|Hong ?Kong|(?<![A-Za-z])HKG?(?![A-Za-z])|🇺🇸|美国|United States|America|(?<![A-Za-z])USA?(?![A-Za-z])|🇯🇵|日本|Japan|Tokyo|Osaka|东京|大阪|(?<![A-Za-z])JPN?(?![A-Za-z])|🇹🇼|台湾|臺灣|台灣|Taiwan|Taipei|Taichung|Tainan|Kaohsiung|Hsinchu|Taoyuan|台北|台中|台南|高雄|新竹|桃园|桃園|彰化|(?<![A-Za-z])(TWN?|TPE|TSA|KHH|RMQ|TNN)(?![A-Za-z])|🇸🇬|新加坡|Singapore|狮城|(?<![A-Za-z])SGP?(?![A-Za-z])|🇰🇷|韩国|韓國|韓国|南韩|南韓|South[ -]?Korea|Korea|Seoul|首尔|首爾|(?<![A-Za-z])(KR|KOR|ICN)(?![A-Za-z]))).*$"
 
 [Proxy Group]
+家庭网络 = ssid,default=ts-home,cellular=ts-home,"AirPort Extreme 5Game"=DIRECT
 🌐 全球直连 = select,DIRECT
 🜸 节点选择 = select,🚀 我的节点,🇭🇰 香港节点,🇺🇸 美国节点,🇯🇵 日本节点,🇰🇷 韩国节点,🇨🇳 台湾节点,🇸🇬 新加坡节点,🗺️ 其它区域,img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Rocket.png
 ✺ 人工智能 = select,🇺🇳 AI 节点,🇺🇸 美国节点,🇯🇵 日本节点,🇰🇷 韩国节点,🗺️ 其它区域,img-url = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Bot.png
@@ -174,25 +205,16 @@ Subscription = http://192.168.31.2:3331/Hglld6HeaFxUIGg4DOjcpXrjBHk76W2iGMfh5aTK
 🗺️ 其它区域 = url-test,🌍,url = https://cp.cloudflare.com/generate_204,interval = 300,tolerance = 50,img-url = https://raw.githubusercontent.com/Orz-3/mini/master/Color/UN.png
 
 [Rule]
-# > 局域网与 Tailscale（其余通用直连/代理/AI/Apple 已全部收敛至下方自维护 Remote Rule）
-PROCESS-NAME,tailscaled,DIRECT
-PROCESS-NAME,Tailscale,DIRECT
-IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
-IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
-IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
-IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
-DOMAIN-SUFFIX,home.arpa,DIRECT
-DOMAIN-SUFFIX,local,DIRECT
-DOMAIN-SUFFIX,tailscale.com,DIRECT
-DOMAIN-SUFFIX,tailscale.io,DIRECT
-DOMAIN-WILDCARD,xbox.*.microsoft.com,🌐 全球直连
+# > 家庭网段优先于通用 LAN：在家 Wi-Fi 直连，外出/蜂窝经内置 Tailscale 回家（对应 Surge Ponte）
+IP-CIDR,192.168.31.0/24,家庭网络,no-resolve
 # > 腾讯视频播放接口优先于广告拦截
 DOMAIN,vi.l.qq.com,🌐 全球直连
 # > Xbox 专用域名优先，共享账号登录仍走微软服务
+DOMAIN-WILDCARD,xbox.*.microsoft.com,🌐 全球直连
 DOMAIN-SUFFIX,xbox.com,△ ○ ⛌ □ 游戏平台
 DOMAIN-SUFFIX,xboxlive.com,△ ○ ⛌ □ 游戏平台
 DOMAIN-SUFFIX,xboxservices.com,△ ○ ⛌ □ 游戏平台
-# > 支付域名
+# > Stripe 国际支付
 DOMAIN-SUFFIX,stripe.com,₿ PayPal
 DOMAIN-SUFFIX,stripe.network,₿ PayPal
 DOMAIN-SUFFIX,stripecdn.com,₿ PayPal
@@ -200,7 +222,7 @@ DOMAIN-SUFFIX,stripeassets.com,₿ PayPal
 # > 海外 QUIC / STUN 防漏
 AND,((PROTOCOL,QUIC),(NOT,((GEOIP,CN,no-resolve)))),REJECT
 AND,((PROTOCOL,STUN),(NOT,((GEOIP,CN,no-resolve)))),🜸 节点选择
-# > Mac 本地应用路径分流
+# > Mac 本地应用路径分流（Loon4Mac 生效，iOS 自动忽略）
 PROCESS-NAME,/Applications/Claude.app/,✺ 人工智能
 PROCESS-NAME,/Applications/ChatGPT.app/,✺ 人工智能
 PROCESS-NAME,/Applications/Cursor.app/,✺ 人工智能
@@ -210,13 +232,13 @@ GEOIP,CN,🌐 全球直连
 FINAL,ᨒ ོ ☼ 手动选择
 
 [Remote Rule]
-# > 局域网
+# > 通用局域网（不再在本地 [Rule] 重复手写）
 https://ruleset.skk.moe/List/non_ip/lan.conf, policy=DIRECT, tag=LAN-Sukka, enabled=true
 https://ruleset.skk.moe/List/ip/lan.conf, policy=DIRECT, tag=LAN-IP-Sukka, enabled=true
-# > HTTPDNS 基础拦截独立于插件加载
+# > 线上 HTTPDNS 防绕过与广告拦截
 https://raw.githubusercontent.com/VirgilClyne/GetSomeFries/main/ruleset/HTTPDNS.Block.list, policy=REJECT, tag=HTTPDNS, enabled=true
 https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Surge-RULE-SET.list, policy=REJECT, tag=AWAvenue广告, enabled=true
-# > 国内 DNS、网银与个人固定直连
+# > 国内 DNS、网银防风控与个人固定直连
 https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Direct.list, policy=DIRECT, tag=核心固定直连, enabled=true
 # > 境外 DNS 与个人必走代理
 https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Proxy.list, policy=🜸 节点选择, tag=核心必走代理, enabled=true
@@ -236,6 +258,7 @@ https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/
 https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/Facebook/Facebook.list, policy=💬 社交平台, tag=Facebook, enabled=true
 https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/Whatsapp/Whatsapp.list, policy=💬 社交平台, tag=WhatsApp, enabled=true
 https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/Line/Line.list, policy=💬 社交平台, tag=Line, enabled=true
+# > Apple 服务（二分：需代理服务走苹果组，CDN 与基础服务固定全球直连）
 https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AppleProxy.list, policy= 苹果服务, tag=Apple代理服务, enabled=true
 https://ruleset.skk.moe/List/non_ip/apple_cn.conf, policy=🌐 全球直连, tag=Apple 中国 Sukka, enabled=true
 https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AppleDirect.list, policy=🌐 全球直连, tag=Apple直连与CDN, enabled=true
@@ -285,18 +308,18 @@ https://ruleset.skk.moe/List/ip/china_ip.conf, policy=🌐 全球直连, tag=Chi
 [Remote Rewrite]
 
 [Script]
-generic script-path=https://raw.githubusercontent.com/Loon0x00/LoonScript/main/MediaCheck/check.js, timeout=300, tag=流媒体-解锁查询, img-url=https://raw.githubusercontent.com/erdongchanyo/icon/main/Policy-Filter/GMedia.png
+generic then script("https://raw.githubusercontent.com/Loon0x00/LoonScript/main/MediaCheck/check.js") with tag="流媒体-解锁查询", img_url="https://raw.githubusercontent.com/erdongchanyo/icon/main/Policy-Filter/GMedia.png"
 
 [Remote Script]
 
 [Plugin]
-https://gist.githubusercontent.com/xiyuliu509/49ae65da4a3162f57ada1269c1690f55/raw, policy=🜸 节点选择, enabled=false
+https://gist.githubusercontent.com/xiyuliu509/49ae65da4a3162f57ada1269c1690f55/raw, policy=🜸 节点选择, enabled=true
 https://kelee.one/Tool/Loon/Lpx/Google.lpx, enabled=true
 https://kelee.one/Tool/Loon/Lpx/AppleWeatherEnhancer.lpx, enabled=true
 https://kelee.one/Tool/Loon/Lpx/BoxJs.lpx, enabled=true
 https://kelee.one/Tool/Loon/Lpx/Sub-Store.lpx, policy=DIRECT, enabled=true
 https://kelee.one/Tool/Loon/Lpx/Remove_ads_by_keli.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/BlockAdvertisers.lpx, enabled=false
+https://kelee.one/Tool/Loon/Lpx/BlockAdvertisers.lpx, enabled=true
 https://kelee.one/Tool/Loon/Lpx/Block_HTTPDNS.lpx, enabled=true
 
 [Mitm]
