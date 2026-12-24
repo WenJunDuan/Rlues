@@ -1,6 +1,6 @@
 # 分流规则与订阅来源
 
-八份[客户端模板](../conf/README.md)各自订阅上游基础表。仓库保留 10 份通用列表及对应的 Quantumult X 片段。日常维护集中在 Direct、Claude、AI、Proxy 的固定选路和例外。
+八份[客户端模板](../conf/README.md)各自订阅上游基础表。仓库保留 9 份通用列表及对应的 Quantumult X 片段。日常维护集中在 Direct、AI、Proxy 的固定选路和例外。
 
 **迁移顺序**　旧配置请先按本端模板加好下表的外部订阅与加密 DNS 引用，确认加载成功后再刷新 Google、Twitter、Telegram、AppleDirect。只刷新这四份仓库列表会漏掉已移交上游的规则。Loon 引用 7 份基础表，其他模板各引用 8 份。
 
@@ -34,8 +34,7 @@
 |---|---|---|
 | [Direct.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Direct.list) | 国内加密 DNS IP、各大银行、国服游戏与固定直连域名 → `DIRECT` | [Direct.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/Direct.snippet) |
 | [Proxy.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Proxy.list) | 境外加密 DNS IP、协作站点、开发容器及软件包源 → `节点选择` | [Proxy.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/Proxy.snippet) |
-| [Claude.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Claude.list) | Anthropic / Claude 专用域名、官方 IP 段与 ASN、身份核验和风控遥测（置于 AI 之前） → `人工智能` | [Claude.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/Claude.snippet) |
-| [AI.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AI.list) | ChatGPT、Codex、Cursor、Copilot 等专用服务 → `人工智能` | [AI.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/AI.snippet) |
+| [AI.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AI.list) | Claude、ChatGPT、Codex、Cursor、Copilot 等专用服务 → `人工智能` | [AI.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/AI.snippet) |
 | [Twitter.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Twitter.list) | 补充 X / Grok 域名、IP 和 ASN → `Grok服务` | [Twitter.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/Twitter.snippet) |
 | [Google.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Google.list) | 补充 Google 与 Gemini 服务 → `谷歌服务` | [Google.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/Google.snippet) |
 | [Telegram.list](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Telegram.list) | 补充客户端、下载域名和 IP → `电报服务` | [Telegram.snippet](https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/QuantumultX/Telegram.snippet) |

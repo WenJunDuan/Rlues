@@ -44,9 +44,6 @@ dns:
         match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Proxy.list
         value: secure
     - proxy_rule_set:
-        match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Claude.list
-        value: secure
-    - proxy_rule_set:
         match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AI.list
         value: secure
     - proxy_rule_set:
@@ -491,10 +488,6 @@ rules:
       policy: ↯ 测速工具
       no_resolve: true
   # > AI、Twitter/Grok、Telegram 与海外社交通讯
-  - rule_set:
-      match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Claude.list
-      policy: ✺ 人工智能
-      no_resolve: true
   - rule_set:
       match: https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AI.list
       policy: ✺ 人工智能

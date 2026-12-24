@@ -26,7 +26,7 @@
 #       - 节点筛选正则加词边界（修 Australia/Russia/Business→美国、德州/西雅图→欧盟、信息节点混入冷门）
 #       - DNS 全 IP 化（兑现设计原则 2）；去 AdGuard（会过滤广告域名）；proxy-server-nameserver 去直连 1.1.1.1
 #       - 移植 Fries：厂商分 DNS（nameserver-policy + inline 规则集）、always-real-ip → fake-ip-filter、HTTPDNS 阻断
-#       - 移植 Surge：AWAvenue 广告、apple_intelligence、ai/ip、reject/ip、个人域名、Claude 规则统一用 Rlues/Claude.list
+#       - 移植 Surge：AWAvenue 广告、apple_intelligence、ai/ip、reject/ip、个人域名、Claude 规则统一用 Rlues/AI.list
 #       - tun.dns-mode: native（v5.5 已撤回为留空，见 TUN 段）
 #       - allow-lan 加 lan-allowed-ips，防公共 Wi-Fi 下被他人白嫖代理
 # v5.2: 完整修复 TUN + Tailscale 共存
@@ -470,7 +470,7 @@ dns:
       - quic://223.5.5.5
 
     # 境外基础表与补充表显式走境外加密 DoH 防污染与防泄漏（对齐 Surge [Host]）
-    "rule-set:Proxy,Claude,AI,TwitterBase,Twitter,GoogleBase,Google,TelegramBase,Telegram,AppleProxy,Crypto":
+    "rule-set:Proxy,AI,TwitterBase,Twitter,GoogleBase,Google,TelegramBase,Telegram,AppleProxy,Crypto":
       - "https://1.1.1.1/dns-query#🎯 节点选择"
       - "https://8.8.8.8/dns-query#🎯 节点选择"
 
@@ -1216,12 +1216,6 @@ rule-providers:
       url: "https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Proxy.list",
       path: ./ruleset/Proxy.list,
     }
-  Claude:
-    {
-      <<: *RulesetClassical,
-      url: "https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Claude.list",
-      path: ./ruleset/Claude.list,
-    }
   AI:
     {
       <<: *RulesetClassical,
@@ -1601,7 +1595,6 @@ rules:
   - PROCESS-NAME,codex.exe,🤖 人工智能
 
   # 🤖 ===== 6. AI、X/Grok、Telegram 与海外社交通讯 =====
-  - RULE-SET,Claude,🤖 人工智能,no-resolve
   - RULE-SET,AI,🤖 人工智能,no-resolve
   - RULE-SET,TwitterBase,📱 X与Grok,no-resolve
   - RULE-SET,Twitter,📱 X与Grok,no-resolve

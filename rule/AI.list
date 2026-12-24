@@ -1,10 +1,63 @@
-# AI 专用分流规则（OpenAI ChatGPT/Codex/Sora + 主流 AI 编程与平台；Anthropic Claude 已拆分到 Claude.list）
-# 注：Gemini / Antigravity 归入 Google.list，Grok / xAI 归入 Twitter.list，国内大模型保持直连；Claude 见 Claude.list
+# AI 专用分流规则（Anthropic Claude + OpenAI ChatGPT/Codex/Sora + 主流 AI 编程与平台）
+# 注：Gemini / Antigravity 归入 Google.list，Grok / xAI 归入 Twitter.list，国内大模型保持直连
 
 # > 桌面端 AI 进程
+PROCESS-NAME,Claude
+PROCESS-NAME,Claude Helper
+PROCESS-NAME,claude
 PROCESS-NAME,ChatGPT
 PROCESS-NAME,codex
 PROCESS-NAME,Cursor
+
+# > Anthropic / Claude 核心、Artifacts、AntSpace
+DOMAIN-SUFFIX,anthropic.com
+DOMAIN-SUFFIX,anthropic.team
+DOMAIN-SUFFIX,claude.ai
+DOMAIN-SUFFIX,claude.com
+DOMAIN-SUFFIX,claude.app
+DOMAIN-SUFFIX,claude.dev
+DOMAIN-SUFFIX,claude.new
+DOMAIN-SUFFIX,claude.site
+DOMAIN-SUFFIX,clau.de
+DOMAIN-SUFFIX,ant.dev
+DOMAIN-SUFFIX,antspace.dev
+DOMAIN-SUFFIX,chatbotclaude.com
+DOMAIN-SUFFIX,claudeacademy.com
+DOMAIN-SUFFIX,claudemcpclient.com
+DOMAIN-SUFFIX,claudemcpcontent.com
+DOMAIN-SUFFIX,claudepages.dev
+DOMAIN-SUFFIX,claudestudio.com
+DOMAIN-SUFFIX,claudeusercontent.com
+
+# > Claude CDN / 静态资源 / 内容与政府云入口
+DOMAIN,servd-anthropic-website.b-cdn.net
+DOMAIN-SUFFIX,anthropic.com.cdn.cloudflare.net
+DOMAIN,anthropic-com.ghost.io
+DOMAIN,claude.fedstart.com
+DOMAIN,claude-staging.fedstart.com
+
+# > Claude 登录认证（仅 Anthropic 租户）
+DOMAIN,anthropic.auth0.com
+
+# > Claude 身份核验 / 年龄验证 / 人机验证（challenges.cloudflare.com 与 OpenAI 共用）
+DOMAIN-SUFFIX,withpersona.com
+DOMAIN-SUFFIX,frompersona.com
+DOMAIN-SUFFIX,yoti.com
+DOMAIN-SUFFIX,hcaptcha.com
+DOMAIN-SUFFIX,challenges.cloudflare.com
+
+# > Claude 反欺诈 / 统计与错误上报
+DOMAIN-SUFFIX,sift.com
+DOMAIN-SUFFIX,siftscience.com
+DOMAIN-SUFFIX,usefathom.com
+DOMAIN,browser-intake-us5-datadoghq.com
+
+# > Anthropic 官方 IP 段 / ASN 兜底
+IP-CIDR,160.79.104.0/21,no-resolve
+IP-CIDR,153.61.208.0/20,no-resolve
+IP-CIDR,153.61.224.0/22,no-resolve
+IP-CIDR6,2607:6bc0::/32,no-resolve
+IP-ASN,399358,no-resolve
 
 # > OpenAI / ChatGPT / Sora / Advanced Voice (LiveKit)
 DOMAIN-SUFFIX,openai.com
@@ -31,7 +84,6 @@ DOMAIN,production-openaicom-storage.azureedge.net
 DOMAIN-SUFFIX,openaicom.imgix.net
 DOMAIN-SUFFIX,arkoselabs.com
 DOMAIN-SUFFIX,funcaptcha.com
-DOMAIN-SUFFIX,challenges.cloudflare.com
 DOMAIN-SUFFIX,auth0.com
 DOMAIN-SUFFIX,statsig.com
 DOMAIN-SUFFIX,statsigapi.net

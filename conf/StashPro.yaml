@@ -532,14 +532,6 @@ rule-providers:
     path: ./ruleset/Proxy.list
     interval: 86400
 
-  Claude:
-    type: http
-    behavior: classical
-    format: text
-    url: "https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Claude.list"
-    path: ./ruleset/Claude.list
-    interval: 86400
-
   AI:
     type: http
     behavior: classical
@@ -980,7 +972,6 @@ rules:
   - RULE-SET,Proxy,🜸 节点选择,no-resolve
 
   # ===== 4. AI、Twitter/Grok、Telegram 与海外社交通讯 =====
-  - RULE-SET,Claude,✺ 人工智能,no-resolve
   - RULE-SET,AI,✺ 人工智能,no-resolve
   - RULE-SET,TwitterBase,𝕏 Grok服务,no-resolve
   - RULE-SET,Twitter,𝕏 Grok服务,no-resolve
