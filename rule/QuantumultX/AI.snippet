@@ -1,39 +1,5 @@
-; AI 专用分流规则（Anthropic Claude + OpenAI ChatGPT/Codex/Sora + 主流 AI 编程与平台）
-; 注：Gemini / Antigravity 归入 Google.list，Grok / xAI 归入 Twitter.list，国内大模型保持直连
-
-; > Anthropic / Claude 核心、Artifacts、AntSpace 与风控核验
-host-suffix, anthropic.com, proxy
-host-suffix, anthropic.team, proxy
-host-suffix, claude.ai, proxy
-host-suffix, claude.com, proxy
-host-suffix, claude.app, proxy
-host-suffix, claude.dev, proxy
-host-suffix, claude.new, proxy
-host-suffix, claude.site, proxy
-host-suffix, clau.de, proxy
-host-suffix, ant.dev, proxy
-host-suffix, antspace.dev, proxy
-host-suffix, chatbotclaude.com, proxy
-host-suffix, claudeacademy.com, proxy
-host-suffix, claudemcpclient.com, proxy
-host-suffix, claudemcpcontent.com, proxy
-host-suffix, claudepages.dev, proxy
-host-suffix, claudestudio.com, proxy
-host-suffix, claudeusercontent.com, proxy
-host, servd-anthropic-website.b-cdn.net, proxy
-host-suffix, anthropic.com.cdn.cloudflare.net, proxy
-host, anthropic-com.ghost.io, proxy
-host, claude.fedstart.com, proxy
-host, claude-staging.fedstart.com, proxy
-host-suffix, withpersona.com, proxy
-host-suffix, frompersona.com, proxy
-host-suffix, challenges.cloudflare.com, proxy
-host-suffix, sift.com, proxy
-host-suffix, siftscience.com, proxy
-host-suffix, usefathom.com, proxy
-ip-cidr, 160.79.104.0/21, proxy, no-resolve
-ip6-cidr, 2607:6bc0::/32, proxy, no-resolve
-ip-asn, 399358, proxy, no-resolve
+; AI 专用分流规则（OpenAI ChatGPT/Codex/Sora + 主流 AI 编程与平台；Anthropic Claude 已拆分到 Claude.list）
+; 注：Gemini / Antigravity 归入 Google.list，Grok / xAI 归入 Twitter.list，国内大模型保持直连；Claude 见 Claude.list
 
 ; > OpenAI / ChatGPT / Sora / Advanced Voice (LiveKit)
 host-suffix, openai.com, proxy
@@ -43,6 +9,9 @@ host-suffix, chat.com, proxy
 host-suffix, ai.com, proxy
 host-suffix, chatgpt.site, proxy
 host-suffix, chgpt.com, proxy
+host-suffix, searchgpt.com, proxy
+host-suffix, crixet.com, proxy
+host-suffix, openaifoundation.org, proxy
 host-suffix, oaistatic.com, proxy
 host-suffix, oaiusercontent.com, proxy
 host-suffix, oaistatsig.com, proxy
@@ -57,6 +26,7 @@ host, production-openaicom-storage.azureedge.net, proxy
 host-suffix, openaicom.imgix.net, proxy
 host-suffix, arkoselabs.com, proxy
 host-suffix, funcaptcha.com, proxy
+host-suffix, challenges.cloudflare.com, proxy
 host-suffix, auth0.com, proxy
 host-suffix, statsig.com, proxy
 host-suffix, statsigapi.net, proxy
@@ -67,6 +37,8 @@ host-suffix, launchdarkly.com, proxy
 host-suffix, observeit.net, proxy
 host-suffix, intercom.io, proxy
 host-suffix, intercomcdn.com, proxy
+host-suffix, intercomassets.com, proxy
+host-suffix, intercom-messenger.com, proxy
 host-suffix, datadoghq.com, proxy
 host-suffix, sentry.io, proxy
 host-keyword, openai, proxy
@@ -86,10 +58,13 @@ host, cloud.zed.dev, proxy
 host-suffix, jetbrains.ai, proxy
 host-suffix, githubcopilot.com, proxy
 host-suffix, copilot.microsoft.com, proxy
+host-suffix, copilot.com, proxy
+host-suffix, copilot.cloud.microsoft, proxy
 host-suffix, v0.dev, proxy
 host-suffix, v0.app, proxy
 host-suffix, bolt.new, proxy
 host-suffix, lovable.dev, proxy
+host-suffix, lovable.app, proxy
 host-suffix, replit.com, proxy
 host-suffix, devin.ai, proxy
 host-suffix, cognition.ai, proxy
@@ -97,8 +72,12 @@ host-suffix, manus.im, proxy
 host, gateway.ai.cloudflare.com, proxy
 host-suffix, perplexity.ai, proxy
 host-suffix, pplx.ai, proxy
+host-suffix, perplexity.com, proxy
+host, ppl-ai-file-upload.s3.amazonaws.com, proxy
+host, pplx-res.cloudinary.com, proxy
 host-suffix, poe.com, proxy
 host-suffix, meta.ai, proxy
+host-suffix, ai.meta.com, proxy
 host-suffix, character.ai, proxy
 host-suffix, c.ai, proxy
 host-suffix, you.com, proxy
@@ -137,13 +116,16 @@ host-suffix, clipdrop.co, proxy
 host-suffix, stability.ai, proxy
 host-suffix, civitai.com, proxy
 host-suffix, lmarena.ai, proxy
+host-suffix, arena.ai, proxy
 host-suffix, lmsys.org, proxy
 
 ; > Gamma、Dia 和 Cursor 资源
 host-suffix, gamma.app, proxy
 host-suffix, diabrowser.engineering, proxy
+host-suffix, diabrowser.com, proxy
 host-suffix, cursor-cdn.com, proxy
 
 ; > Copilot 补全接口先于 GitHub 通用规则
 host, copilot-proxy.githubusercontent.com, proxy
 host, origin-tracker.githubusercontent.com, proxy
+host, copilot-telemetry.githubusercontent.com, proxy

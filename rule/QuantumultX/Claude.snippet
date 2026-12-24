@@ -1,0 +1,63 @@
+; Anthropic / Claude 专用分流规则（核心域名、Artifacts、AntSpace、身份核验与风控遥测）
+; 注：从 AI.list 拆分而来，建议在客户端中置于 AI 规则之前；与 OpenAI 共用的第三方域名在 AI.list 中保留
+
+; > Anthropic / Claude 核心域名、Artifacts、AntSpace
+host-suffix, anthropic.com, proxy
+host-suffix, anthropic.team, proxy
+host-suffix, claude.ai, proxy
+host-suffix, claude.com, proxy
+host-suffix, claude.app, proxy
+host-suffix, claude.dev, proxy
+host-suffix, claude.new, proxy
+host-suffix, claude.site, proxy
+host-suffix, clau.de, proxy
+host-suffix, ant.dev, proxy
+host-suffix, antspace.dev, proxy
+host-suffix, chatbotclaude.com, proxy
+host-suffix, claudeacademy.com, proxy
+host-suffix, claudemcpclient.com, proxy
+host-suffix, claudemcpcontent.com, proxy
+host-suffix, claudepages.dev, proxy
+host-suffix, claudestudio.com, proxy
+host-suffix, claudeusercontent.com, proxy
+
+; > CDN / 静态资源 / 内容与政府云入口
+host, servd-anthropic-website.b-cdn.net, proxy
+host-suffix, anthropic.com.cdn.cloudflare.net, proxy
+host, anthropic-com.ghost.io, proxy
+host, claude.fedstart.com, proxy
+host, claude-staging.fedstart.com, proxy
+
+; > 登录认证（仅 Anthropic 租户，auth0.com 整体仍由 AI.list 处理）
+host, anthropic.auth0.com, proxy
+
+; > 身份核验 / 年龄验证 / 人机验证
+host-suffix, withpersona.com, proxy
+host-suffix, frompersona.com, proxy
+host-suffix, yoti.com, proxy
+host-suffix, hcaptcha.com, proxy
+host-suffix, challenges.cloudflare.com, proxy
+
+; > 反欺诈 / 特征开关 / 统计与遥测（与 OpenAI 共用的第三方服务在 AI.list 中保留）
+host-suffix, sift.com, proxy
+host-suffix, siftscience.com, proxy
+host-suffix, usefathom.com, proxy
+host-suffix, statsig.com, proxy
+host-suffix, statsigapi.net, proxy
+host-suffix, featuregates.org, proxy
+host-suffix, datadoghq.com, proxy
+host, browser-intake-us5-datadoghq.com, proxy
+host-suffix, sentry.io, proxy
+
+; > 客服（Intercom）
+host-suffix, intercom.io, proxy
+host-suffix, intercomcdn.com, proxy
+host-suffix, intercomassets.com, proxy
+host-suffix, intercom-messenger.com, proxy
+
+; > Anthropic 官方 IP 段 / ASN 兜底
+ip-cidr, 160.79.104.0/21, proxy, no-resolve
+ip-cidr, 153.61.208.0/20, proxy, no-resolve
+ip-cidr, 153.61.224.0/22, proxy, no-resolve
+ip6-cidr, 2607:6bc0::/32, proxy, no-resolve
+ip-asn, 399358, proxy, no-resolve

@@ -1,47 +1,10 @@
-# AI 专用分流规则（Anthropic Claude + OpenAI ChatGPT/Codex/Sora + 主流 AI 编程与平台）
-# 注：Gemini / Antigravity 归入 Google.list，Grok / xAI 归入 Twitter.list，国内大模型保持直连
+# AI 专用分流规则（OpenAI ChatGPT/Codex/Sora + 主流 AI 编程与平台；Anthropic Claude 已拆分到 Claude.list）
+# 注：Gemini / Antigravity 归入 Google.list，Grok / xAI 归入 Twitter.list，国内大模型保持直连；Claude 见 Claude.list
 
 # > 桌面端 AI 进程
-PROCESS-NAME,Claude
-PROCESS-NAME,Claude Helper
-PROCESS-NAME,claude
 PROCESS-NAME,ChatGPT
 PROCESS-NAME,codex
 PROCESS-NAME,Cursor
-
-# > Anthropic / Claude 核心、Artifacts、AntSpace 与风控核验
-DOMAIN-SUFFIX,anthropic.com
-DOMAIN-SUFFIX,anthropic.team
-DOMAIN-SUFFIX,claude.ai
-DOMAIN-SUFFIX,claude.com
-DOMAIN-SUFFIX,claude.app
-DOMAIN-SUFFIX,claude.dev
-DOMAIN-SUFFIX,claude.new
-DOMAIN-SUFFIX,claude.site
-DOMAIN-SUFFIX,clau.de
-DOMAIN-SUFFIX,ant.dev
-DOMAIN-SUFFIX,antspace.dev
-DOMAIN-SUFFIX,chatbotclaude.com
-DOMAIN-SUFFIX,claudeacademy.com
-DOMAIN-SUFFIX,claudemcpclient.com
-DOMAIN-SUFFIX,claudemcpcontent.com
-DOMAIN-SUFFIX,claudepages.dev
-DOMAIN-SUFFIX,claudestudio.com
-DOMAIN-SUFFIX,claudeusercontent.com
-DOMAIN,servd-anthropic-website.b-cdn.net
-DOMAIN-SUFFIX,anthropic.com.cdn.cloudflare.net
-DOMAIN,anthropic-com.ghost.io
-DOMAIN,claude.fedstart.com
-DOMAIN,claude-staging.fedstart.com
-DOMAIN-SUFFIX,withpersona.com
-DOMAIN-SUFFIX,frompersona.com
-DOMAIN-SUFFIX,challenges.cloudflare.com
-DOMAIN-SUFFIX,sift.com
-DOMAIN-SUFFIX,siftscience.com
-DOMAIN-SUFFIX,usefathom.com
-IP-CIDR,160.79.104.0/21,no-resolve
-IP-CIDR6,2607:6bc0::/32,no-resolve
-IP-ASN,399358,no-resolve
 
 # > OpenAI / ChatGPT / Sora / Advanced Voice (LiveKit)
 DOMAIN-SUFFIX,openai.com
@@ -51,6 +14,9 @@ DOMAIN-SUFFIX,chat.com
 DOMAIN-SUFFIX,ai.com
 DOMAIN-SUFFIX,chatgpt.site
 DOMAIN-SUFFIX,chgpt.com
+DOMAIN-SUFFIX,searchgpt.com
+DOMAIN-SUFFIX,crixet.com
+DOMAIN-SUFFIX,openaifoundation.org
 DOMAIN-SUFFIX,oaistatic.com
 DOMAIN-SUFFIX,oaiusercontent.com
 DOMAIN-SUFFIX,oaistatsig.com
@@ -65,6 +31,7 @@ DOMAIN,production-openaicom-storage.azureedge.net
 DOMAIN-SUFFIX,openaicom.imgix.net
 DOMAIN-SUFFIX,arkoselabs.com
 DOMAIN-SUFFIX,funcaptcha.com
+DOMAIN-SUFFIX,challenges.cloudflare.com
 DOMAIN-SUFFIX,auth0.com
 DOMAIN-SUFFIX,statsig.com
 DOMAIN-SUFFIX,statsigapi.net
@@ -75,6 +42,8 @@ DOMAIN-SUFFIX,launchdarkly.com
 DOMAIN-SUFFIX,observeit.net
 DOMAIN-SUFFIX,intercom.io
 DOMAIN-SUFFIX,intercomcdn.com
+DOMAIN-SUFFIX,intercomassets.com
+DOMAIN-SUFFIX,intercom-messenger.com
 DOMAIN-SUFFIX,datadoghq.com
 DOMAIN-SUFFIX,sentry.io
 DOMAIN-KEYWORD,openai
@@ -94,10 +63,13 @@ DOMAIN,cloud.zed.dev
 DOMAIN-SUFFIX,jetbrains.ai
 DOMAIN-SUFFIX,githubcopilot.com
 DOMAIN-SUFFIX,copilot.microsoft.com
+DOMAIN-SUFFIX,copilot.com
+DOMAIN-SUFFIX,copilot.cloud.microsoft
 DOMAIN-SUFFIX,v0.dev
 DOMAIN-SUFFIX,v0.app
 DOMAIN-SUFFIX,bolt.new
 DOMAIN-SUFFIX,lovable.dev
+DOMAIN-SUFFIX,lovable.app
 DOMAIN-SUFFIX,replit.com
 DOMAIN-SUFFIX,devin.ai
 DOMAIN-SUFFIX,cognition.ai
@@ -105,8 +77,12 @@ DOMAIN-SUFFIX,manus.im
 DOMAIN,gateway.ai.cloudflare.com
 DOMAIN-SUFFIX,perplexity.ai
 DOMAIN-SUFFIX,pplx.ai
+DOMAIN-SUFFIX,perplexity.com
+DOMAIN,ppl-ai-file-upload.s3.amazonaws.com
+DOMAIN,pplx-res.cloudinary.com
 DOMAIN-SUFFIX,poe.com
 DOMAIN-SUFFIX,meta.ai
+DOMAIN-SUFFIX,ai.meta.com
 DOMAIN-SUFFIX,character.ai
 DOMAIN-SUFFIX,c.ai
 DOMAIN-SUFFIX,you.com
@@ -145,13 +121,16 @@ DOMAIN-SUFFIX,clipdrop.co
 DOMAIN-SUFFIX,stability.ai
 DOMAIN-SUFFIX,civitai.com
 DOMAIN-SUFFIX,lmarena.ai
+DOMAIN-SUFFIX,arena.ai
 DOMAIN-SUFFIX,lmsys.org
 
 # > Gamma、Dia 和 Cursor 资源
 DOMAIN-SUFFIX,gamma.app
 DOMAIN-SUFFIX,diabrowser.engineering
+DOMAIN-SUFFIX,diabrowser.com
 DOMAIN-SUFFIX,cursor-cdn.com
 
 # > Copilot 补全接口先于 GitHub 通用规则
 DOMAIN,copilot-proxy.githubusercontent.com
 DOMAIN,origin-tracker.githubusercontent.com
+DOMAIN,copilot-telemetry.githubusercontent.com

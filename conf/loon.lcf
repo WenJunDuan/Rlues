@@ -23,7 +23,7 @@ doh-server = https://223.6.6.6/dns-query
 doh3-server = h3://223.5.5.5/dns-query
 hijack-dns = *:53
 
-# GEO / ASN 数据库（NobyDa 含 Private+CN 体积轻量适合 iOS NE 内存限制；ASN 供 AI.list / Telegram / Twitter 匹配）
+# GEO / ASN 数据库（NobyDa 含 Private+CN 体积轻量适合 iOS NE 内存限制；ASN 供 Claude.list / AI.list / Telegram / Twitter 匹配）
 geoip-url = https://raw.githubusercontent.com/NobyDa/geoip/release/Private-GeoIP-CN.mmdb
 ipasn-url = https://gitlab.com/Loon0x00/loon_data/-/raw/main/geo/GeoLite2-ASN.mmdb?inline=false
 resource-parser = https://github.com/sub-store-org/Sub-Store/releases/latest/download/sub-store-parser.loon.min.js
@@ -245,6 +245,7 @@ https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Proxy.list, policy=
 # > 测速工具（独立策略组，支持直连测宽带或切节点测代理带宽）
 https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/Speedtest/Speedtest.list, policy=↯ 测速工具, tag=Speedtest测速, enabled=true
 # > AI、Twitter/Grok、Telegram 与海外社交通讯
+https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Claude.list, policy=✺ 人工智能, tag=Claude自维护, enabled=true
 https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/AI.list, policy=✺ 人工智能, tag=AI全量自维护, enabled=true
 https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Loon/Twitter/Twitter.list, policy=𝕏 Grok服务, tag=Twitter blackmatrix7, enabled=true
 https://raw.githubusercontent.com/WenJunDuan/Rlues/main/rule/Twitter.list, policy=𝕏 Grok服务, tag=Twitter 补充, enabled=true
