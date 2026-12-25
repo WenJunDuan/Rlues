@@ -1,5 +1,12 @@
 # Athena CHANGELOG
 
+## 10.11.0 — 通用界面设计技能
+
+- 新增技能 `ui-design`：骨架、间距、断点、层级、点按区与交付前检查。融合 Apple HIG、Material 3、Fluent 2 的布局规范，加上 Quantum 项目包 `ui-consistency` 里与项目无关的部分。三家原数、出处和取舍写在 `references/layout.md`。
+- Material 3 官网四页读不到，数字取自 Android 官方文档的对应页，文中注明。
+- `rules/ui.md`：间距由「8px 网格」改为 4px 档位、大块落 8；做布局时指向 `ui-design`。
+- 项目包 `ui-consistency` 照旧只管 links，加一行：自己没写到的布局问题按 `ui-design`。
+
 ## 10.10.0 — pace 重新当主干，`.ai_state` 分层
 
 依据与逐条处置见 [记录](2026-12-22-pace-core.md)。

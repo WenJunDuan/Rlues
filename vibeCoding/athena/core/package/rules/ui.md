@@ -21,7 +21,8 @@ paths:
 - 键盘可达全部交互元素；focus 可见，不 `outline: none`。
 - 异步交互显式处理 loading / success / error / empty 四态；loading 时禁重复提交。
 - 表单错误显示在字段旁；错误消息说明发生了什么、该怎么办。
-- 颜色、间距、字号用项目 design token；间距 8px 网格；字号 ≤5 级。
+- 颜色、间距、字号用项目 design token；间距取 4px 档位，大块落在 8 的倍数；字号 ≤5 级。
+- 新做或改版页面、定断点、排层级时，先读 ui-design 技能。
 - 首屏 LCP <2.5s，INP <200ms；大图 lazy + `srcset`；>50ms 任务移出主线程。
 - 一页一个核心任务；长表单分步。
 - 对话框、表单、动画、性能等 Web 平台写法拿不准时查 Chrome 团队指南：`npx -y modern-web-guidance@latest search "<2–5 个英文词>"`，再 `retrieve "<id>"`。
