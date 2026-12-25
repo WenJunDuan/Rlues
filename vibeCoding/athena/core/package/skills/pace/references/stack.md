@@ -11,7 +11,7 @@
 | 要什么 | 用什么 |
 |---|---|
 | 第三方库的当前文档 | [context7](../../context7/SKILL.md)，查不到再开官方网页 |
-| Web 平台写法（弹窗、表单、动画、性能） | `npx -y modern-web-guidance@latest search "<英文词>"` |
+| Web 平台写法（弹窗、表单、动画、性能） | ui-design 技能的 web-platform |
 | 前端视觉 | `frontend-design` 插件；Codex 写 React / shadcn 用 `build-web-apps` |
 | 浏览器验证 | [playwright](../../playwright/SKILL.md)，断言为准，截图只作辅证 |
 | 语义检索代码 | `augment` 技能；精确字符串用 rg |

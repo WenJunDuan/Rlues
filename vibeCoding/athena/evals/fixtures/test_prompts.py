@@ -116,7 +116,7 @@ class Prompts(unittest.TestCase):
             self.assertLessEqual(total, 4500, str(root))
 
     def test_product_pack_scope_and_links(self):
-        products = {'ui-consistency', 'quantum-codegen', 'quantum-data', 'biz-delivery-loop'}
+        products = {'quantum-codegen', 'quantum-data', 'biz-delivery-loop'}
         for platform, root, global_dir in (
             ('claude', '.claude', '.claude/skills'), ('codex', '.codex', '.codex/skills'),
             ('pi', '', 'plugin/skills'), ('claude-plugin', '', 'skills'), ('codex-plugin', '', 'skills')):

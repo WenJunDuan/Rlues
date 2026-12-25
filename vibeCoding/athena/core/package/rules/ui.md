@@ -25,7 +25,7 @@ paths:
 - 新做或改版页面、定断点、排层级时，先读 ui-design 技能。
 - 首屏 LCP <2.5s，INP <200ms；大图 lazy + `srcset`；>50ms 任务移出主线程。
 - 一页一个核心任务；长表单分步。
-- 对话框、表单、动画、性能等 Web 平台写法拿不准时查 Chrome 团队指南：`npx -y modern-web-guidance@latest search "<2–5 个英文词>"`，再 `retrieve "<id>"`。
+- 用到弹窗、浮层、表单、动画、懒加载等平台能力时，先按 ui-design 的 web-platform 查 Chrome 团队指南，不凭记忆写。
 
 ## 例外
 内部工具保留键盘导航与对比度，其余可放宽；原型 / POC 不强制；第三方组件库样式可保留。
