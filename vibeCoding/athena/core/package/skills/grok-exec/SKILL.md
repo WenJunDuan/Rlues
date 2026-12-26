@@ -10,15 +10,15 @@ grok 是外部执行器：没有本端子 agent 的门禁挂载，它的自测�
 ## 派工
 
 1. 核名：`grok models` 查当前可用最新模型，不沿用记忆里的名字。
-2. 建 worktree：`git worktree add ../<repo>-grok-<slug> -b grok/<slug> main`；需要依赖时软链 `node_modules`。
+2. 建 worktree：`git worktree add ../<repo>-grok-<slug> -b grok/<slug> main`；需要依赖时装锁定依赖。
 3. 简报放仓库外临时目录，内容：AC 原文；允许写集；纪律（不读凭据、不 push、不改 `.ai_state`、不在仓库任何位置写证据文件）；提交粒度；最终回复行数上限；「不输出推理过程」。Bugfix 附三段式（当前 / 期望 / 不变行为）。
 4. 启动（长任务必须后台，前台工具有时限）：
    ```
-   ATHENA_QUIET=1 nohup grok --cwd <worktree> --prompt-file <brief> -m <核过的模型> --reasoning-effort xhigh --no-plan --always-approve \
+   ATHENA_QUIET=1 nohup grok --cwd <worktree> --prompt-file <brief> -m <核过的模型> --reasoning-effort high --no-plan --always-approve \
      --deny "Read(**/config.json)" --deny "Read(**/*.env)" --deny "Read(**/credentials/**)" --deny "Bash(git push:*)" \
      --disable-web-search --output-format json --max-turns 400 < /dev/null > <log> 2>&1 &
    ```
-5. 在 sprint 目录写 `external-writer.json`：`{writer: "grok", model, base, branch, brief}`（A1）。
+5. 在 sprint 目录写 `external-writer.json`：`{writer: "grok", model, base, branch, brief}`。
 
 ## 轮询与解析
 
@@ -36,6 +36,8 @@ grok 是外部执行器：没有本端子 agent 的门禁挂载，它的自测�
 ## 只读任务
 
 同一命令前加 `ATHENA_READONLY=1`，简报写「完整报告直接输出到最终回复，不写文件」；主 agent 落盘到 sprint log 或 docs。
+
+联网检索时去掉 `--disable-web-search`，改成 `--deny "Read(/Users/**)" --deny "Bash(*)" --deny "Write(**)" --deny "Edit(**)"`，简报里不写项目信息。写明「读不到图片就写读不到，先交报告」，否则会耗到轮数上限却没有报告。只要一条 X 帖子的原文，直接取 `https://api.fxtwitter.com/<用户>/status/<编号>`。
 
 ## 已知坑
 

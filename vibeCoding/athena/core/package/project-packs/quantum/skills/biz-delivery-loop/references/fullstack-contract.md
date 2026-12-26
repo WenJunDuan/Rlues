@@ -2,7 +2,7 @@
 
 > 何时读：要开始前后端加数据库的真实验收。
 
-流程由 biz-delivery-loop 编排 quantum-codegen、quantum-data 与 Convention Pack；并行与整合见 [execution.md](execution.md)。
+流程由 biz-delivery-loop 编排 quantum-codegen、quantum-data 与 Convention Pack；并行与整合见 execution（定位当前 `pace` skill 后读取其 `references/execution.md`）。
 
 ## 准入
 

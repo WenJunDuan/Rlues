@@ -9,35 +9,13 @@ description: 实跑接口或流程验证运行时，补驱动命令。
 
 真实执行入口是 `../athena-vm/scripts/runtime-run.py` 的 snapshot/doctor/run，协议见 `athena-vm/references/playbook.md` 与本 skill `references/playbook.md`。
 
-## 为什么存在
+## 什么时候做
 
-PACE 到 impl 为止, review + 单测只验证 **"我们想的问题实现没 / 单测过没"**, 不验证 **实际运行**.
-代码单测全绿 ≠ 真实接口跑得通 / 边界数据不炸 / 换个环境不挂.
+单测和审查只说明想到的问题解决了，不说明真实接口跑得通、边界数据不出错、换个环境不挂。Refactor 和 System 都做；Feature 碰外部接口、有状态或多环境时做；其余路径改动小，单测够用。
 
-## 触发 (按 PACE 级别)
+普通本平台 workflow 就能完成验证。VM 和另一模型平台是可选能力，环境不足只阻塞相应的验收。结论只有 PASS 和 REWORK（回 impl）；没跑过的、只是 SSH 连得上或配置存在的，写「待验证」。它不替代单测。
 
-| 路径 | runtime-verify | /goal 承载范围 |
-|---|---|---|
-| Hotfix | 跳过 (救火无时间) | — |
-| Bugfix / Quick | 跳过 (改动小, 单测够) | — |
-| Feature | **可选** (碰外部接口 / 有状态 / 多环境 → 做) | 用户显式要求或已有 Goal 时 |
-| Refactor | **强制** | 可选增强，不是唯一通道 |
-| System | **强制 + 完整 Sprint** | 可选增强 |
-
-> 不在小改动上强制 (rules/coding.md 反过度工程).
-
-普通本平台 workflow 可完成验证。VM 和另一模型平台均是可选能力，required 环境不足只阻塞相应验收。不可把 unknown、未运行或 SSH 可达当场景通过。
-
-可选：测试已绿且 ≥2 合格候选、`laav_enabled` 时，在进入 review 前跑 `/llm-as-a-verifier`。
-
-## VERDICT: PASS | REWORK(回 impl)
-
-## 不做
-
-- ❌ 不自造 loop 引擎；无 `/goal` 时用 runtime-run.py + 本会话继续
-- ❌ 不替代单测 (单测在 impl; 这里是运行时实跑)
-- ❌ 不把 SSH 可达、配置存在、未运行标成通过
-- ❌ Hotfix/Bugfix/Quick 不强制
+没有 `/goal` 时用 runtime-run.py 加本会话继续，不另造循环。测试已绿、有 ≥2 个合格候选且开了 `laav_enabled` 时，进 review 前可跑 `/llm-as-a-verifier`。
 
 ## 例外
 

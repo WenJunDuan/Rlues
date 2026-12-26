@@ -52,4 +52,4 @@ description: 选路径、派写者、验证审查、门禁拦截。
 
 H2 / H3 没有豁免，其余见 [gates.md](references/gates.md)。
 
-别的场景：状态文件、sprint 命令、中断恢复看 [state.md](references/state.md)；上下文、选工具看 [context.md](references/context.md)；真实 VM 验证 [athena-vm](../athena-vm/SKILL.md)；更新架构档 [architect-doc](../architect-doc/SKILL.md)（System 完成、Refactor ≥5 文件、新增子系统）；[决策记录](references/decisions.md)；[全栈切片准入](references/fullstack-contract.md)；[平台差异](references/platform.md)；[给提示词瘦身](references/instruction-audit.md)。
+别的场景：状态文件、sprint 命令、中断恢复看 [state.md](references/state.md)；上下文、选工具看 [context.md](references/context.md)；真实 VM 验证 [athena-vm](../athena-vm/SKILL.md)；更新架构档 [architect-doc](../architect-doc/SKILL.md)（System 完成、Refactor ≥5 文件、新增子系统）；[决策记录](references/decisions.md)；[平台差异](references/platform.md)；[给提示词瘦身](references/instruction-audit.md)。

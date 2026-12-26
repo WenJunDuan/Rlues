@@ -14,7 +14,7 @@
 
 ## 派工消息必带
 
-角色、绝对工作目录、基线提交、允许写集、AC、验证命令、交回内容；每次写明 model 与 effort（[models.md](../../athena-session/references/models.md)）；「commit 署名按你会话的 attribution 规则」。
+角色、绝对工作目录、基线提交、允许写集、AC、验证命令、交回内容；每次写明 model 与 effort，不靠继承（[models.md](../../athena-session/references/models.md)）；「commit 署名按你会话的 attribution 规则」。
 
 ## 外部写者
 

@@ -1,5 +1,20 @@
 # Athena CHANGELOG
 
+## 10.12.0 — 按 Opus 5.6 的特点修矛盾、补上限
+
+依据：官方《Unhobbling agent harnesses》（2026-12-08）、《Getting the most out of Opus 5.6》（2026-12-21）和 `/claude-api prompt-audit` 的判据，加一轮 Fable 5.2 只读审查。没有做前后成本对比。
+
+- 修互相矛盾的：无人值守「卡住就停」改成「转做别的，全部卡住才停」；审查「一刀一轮」改成与多刀会话一致的「最多 3 轮、结尾集中审」；清理代理与 polish 技能用同一张检查表；写者能不能执行 athena 分清外部与本端。
+- 写者例外扩到所有被派发的代理，不再只认 `codex exec`。
+- 补上限：通过的检查不重跑，没要求不做新旧对比，难复现的 bug 与迁移例外；简报写明怎么评、时间或轮数上限、有没有人答疑；三端代理都写明轮数上限。
+- 补做法：多份资料先列对不上的地方；截图直接附上；返工只改点名处、沿用原验收清单；给人看的成品先做粗版再挑刺，最多两轮；无人值守时环境问题要记下来。
+- 主会话要带一大批代理或连续几天无人值守时用 Fable 5.2，写者不变。
+- `ui-consistency` 并进 `ui-design`：入口一屏，布局、元素、动效、对话、网页平台、审查六份专题按需读；项目特有的留在项目仓。`modern-web-guidance` 的用法收进 web-platform，不再另装技能。
+- 删去重复与过时的：runtime-verify 的强调与重复条目、roadmap 的伪代码、grok-exec 里已删规则的编号；grok-exec 补联网检索的写法。
+- Codex 与 Pi 的 architect、Pi 的 generator 与 Claude 版对齐。
+- 全栈切片准入只服务 Quantum 项目包，移进该包的 biz-delivery-loop。
+- 安全边界、先确认的规定、完成条件都没动。
+
 ## 10.11.0 — 通用界面设计技能
 
 - 新增技能 `ui-design`：骨架、间距、断点、层级、点按区与交付前检查。融合 Apple HIG、Material 3、Fluent 2 的布局规范，加上 Quantum 项目包 `ui-consistency` 里与项目无关的部分。三家原数、出处和取舍写在 `references/layout.md`。

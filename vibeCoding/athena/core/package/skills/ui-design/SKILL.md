@@ -14,7 +14,7 @@ description: 做界面、改样式、审查页面时用。
 | 开合、按压、拖拽、滚动、轮询，卡顿或发热 | [motion.md](references/motion.md) |
 | 对话界面：输入框、消息流、思考与工具卡 | [chat.md](references/chat.md) |
 | 写 HTML、CSS、前端脚本，或换掉老写法 | [web-platform.md](references/web-platform.md) |
-| 审查整站或多个页面 | [audit.md](references/audit.md) |
+| 审查多个页面；交一件给人看的成品 | [audit.md](references/audit.md) |
 
 ## 听谁的
 

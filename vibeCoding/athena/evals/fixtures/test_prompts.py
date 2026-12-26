@@ -48,7 +48,7 @@ class Prompts(unittest.TestCase):
                 self.assertIn('AC 写行为，不写命令', t)          # K15 (10.4): AC shape
                 self.assertIn('范围内的后续现在做完', t)         # K3: named early-stop shape
                 self.assertIn('不悄悄缩小、扩大或替换', t)     # K12 (10.1.5)
-                self.assertIn('一刀一轮，只对 AC', t)            # K16 (10.4): review contract v2
+                self.assertIn('只对 AC，最多 3 轮', t)            # K16 (10.12): agrees with the routes.md closing review
                 self.assertIn('事实带出处', t)                   # NV-C16
                 self.assertIn('.ai_state/_index.md', t)          # K1: state entry pointer
 
