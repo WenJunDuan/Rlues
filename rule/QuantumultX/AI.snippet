@@ -28,8 +28,13 @@ host, anthropic-com.ghost.io, proxy
 host, claude.fedstart.com, proxy
 host, claude-staging.fedstart.com, proxy
 
-; > Claude 登录认证（仅 Anthropic 租户）
+; > Claude 登录认证（Anthropic 租户 + WorkOS / Clerk SSO）
 host, anthropic.auth0.com, proxy
+host-suffix, workos.com, proxy
+host-suffix, workoscdn.com, proxy
+host, workos.imgix.net, proxy
+host-suffix, clerk.com, proxy
+host-suffix, clerk.accounts.dev, proxy
 
 ; > Claude 身份核验 / 年龄验证 / 人机验证（challenges.cloudflare.com 与 OpenAI 共用）
 host-suffix, withpersona.com, proxy
@@ -42,7 +47,11 @@ host-suffix, challenges.cloudflare.com, proxy
 host-suffix, sift.com, proxy
 host-suffix, siftscience.com, proxy
 host-suffix, usefathom.com, proxy
+host-suffix, datadoghq.eu, proxy
+host, browser-intake-us3-datadoghq.com, proxy
 host, browser-intake-us5-datadoghq.com, proxy
+host, browser-intake-ap1-datadoghq.com, proxy
+host, browser-intake-ap2-datadoghq.com, proxy
 
 ; > Anthropic 官方 IP 段 / ASN 兜底
 ip-cidr, 160.79.104.0/21, proxy, no-resolve

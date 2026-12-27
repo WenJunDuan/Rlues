@@ -36,8 +36,13 @@ DOMAIN,anthropic-com.ghost.io
 DOMAIN,claude.fedstart.com
 DOMAIN,claude-staging.fedstart.com
 
-# > Claude 登录认证（仅 Anthropic 租户）
+# > Claude 登录认证（Anthropic 租户 + WorkOS / Clerk SSO）
 DOMAIN,anthropic.auth0.com
+DOMAIN-SUFFIX,workos.com
+DOMAIN-SUFFIX,workoscdn.com
+DOMAIN,workos.imgix.net
+DOMAIN-SUFFIX,clerk.com
+DOMAIN-SUFFIX,clerk.accounts.dev
 
 # > Claude 身份核验 / 年龄验证 / 人机验证（challenges.cloudflare.com 与 OpenAI 共用）
 DOMAIN-SUFFIX,withpersona.com
@@ -50,7 +55,11 @@ DOMAIN-SUFFIX,challenges.cloudflare.com
 DOMAIN-SUFFIX,sift.com
 DOMAIN-SUFFIX,siftscience.com
 DOMAIN-SUFFIX,usefathom.com
+DOMAIN-SUFFIX,datadoghq.eu
+DOMAIN,browser-intake-us3-datadoghq.com
 DOMAIN,browser-intake-us5-datadoghq.com
+DOMAIN,browser-intake-ap1-datadoghq.com
+DOMAIN,browser-intake-ap2-datadoghq.com
 
 # > Anthropic 官方 IP 段 / ASN 兜底
 IP-CIDR,160.79.104.0/21,no-resolve
