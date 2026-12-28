@@ -28,6 +28,9 @@
     "skills/roadmap/": "plugin/skills/roadmap/",
     "skills/athena-vm/": "plugin/skills/athena-vm/",
     "skills/athena-requirements/": "plugin/skills/athena-requirements/",
+    "skills/server-maintenance/": "plugin/skills/server-maintenance/",
+    "skills/openresty-deploy/": "plugin/skills/openresty-deploy/",
+    "skills/server-components/": "plugin/skills/server-components/",
     "project-packs/": "project-packs/"
   }
 }
