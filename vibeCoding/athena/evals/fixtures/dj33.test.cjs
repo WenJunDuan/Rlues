@@ -172,3 +172,8 @@ test('AC7 PreToolUse 冷启动含 Node、Git、解析与渲染 p95 < 50 ms', t =
   t.diagnostic('ms min/p50/p95/max ' + [0, 19, 37, 39].map(i => samples[i].toFixed(2)).join('/'));
   assert.ok(samples[37] < 50);
 });
+
+test('G-141 路径里的 n/a 三个字符不算占位词，单独写才算', () => {
+  for (const text of ['admin/admin.quota 页面能改额度', '读 src/admin/admin.ts 后返回 200']) assert.equal(h1.placeholder(text), false, text);
+  for (const text of ['n/a', 'N/A。', '结果：n/a', 'TBD', '功能正常']) assert.equal(h1.placeholder(text), true, text);
+});

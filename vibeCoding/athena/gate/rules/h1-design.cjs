@@ -10,7 +10,9 @@ const attribution = require('../lib/attribution.cjs');
 const DESIGN_PATHS = new Set(['Bugfix', 'Quick', 'Feature', 'Refactor', 'System']);
 const STAGES = new Set(['plan', 'design', 'impl']);
 const PLACEHOLDER_PREFIXES = ['todo', 'tbd', 'fixme', 'wip', 'placeholder', '待定', '待补', '占位', '暂定', '...', '…'];
-const PLACEHOLDER_PHRASES = ['works correctly', 'works as expected', '功能正常', '正常工作', 'n/a'];
+const PLACEHOLDER_PHRASES = ['works correctly', 'works as expected', '功能正常', '正常工作'];
+// 按整词认：路径 admin/admin.quota 里也有这三个字符。
+const NOT_APPLICABLE = /(?<![\w/.-])n\/a(?![\w/.-])/;
 const AC_ID = /^AC[1-9]\d*$/;
 const LINE = /^\s*[-*]\s+(?:\[[ xX]\]\s+)?\**(AC\d+)\**\s*[:：]\s*(.*)$/;
 const CANDIDATE = /^\s*(?:[-*|]\s*)?(?:\[[ xX]\]\s+)?\**AC(?:[-_\s]*\d|n?\s*[:：])/i;
@@ -19,7 +21,7 @@ const LEGAL = '合法形态：行首 `- AC1: <可观测结果>`（或 `* AC1:`�
 function placeholder(text) {
   const t = String(text).trim().toLowerCase().replace(/[.。!！;；,，]+$/, '').trim();
   if (!t) return true;
-  return PLACEHOLDER_PREFIXES.some(p => t.startsWith(p)) || PLACEHOLDER_PHRASES.some(p => t === p || t.includes(p));
+  return PLACEHOLDER_PREFIXES.some(p => t.startsWith(p)) || PLACEHOLDER_PHRASES.some(p => t.includes(p)) || NOT_APPLICABLE.test(t);
 }
 
 /** Acceptance criteria of a design: [{id, text}] outside code fences. */
